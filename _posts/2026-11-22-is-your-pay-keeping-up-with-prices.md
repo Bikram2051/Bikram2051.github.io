@@ -91,7 +91,7 @@ In the twelve months to September 2026 the Wage Price Index rose 3.5%, the CPI 4
 - The three households are illustrations built on our assumptions, not anyone's real budget.
 - None of the official numbers is wrong. They measure different things. The gap is in which question you ask.
 
-The biggest cost behind the gap is housing, so the next episode looks at what it takes to rent or buy a home on a median wage.
+The biggest cost behind the gap is housing, so [the third episode]({% post_url 2026-11-29-rent-or-buy-on-a-median-wage %}) looks at what it takes to rent or buy a home on a median wage.
 
 ## Sources
 
