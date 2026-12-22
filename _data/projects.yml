@@ -154,5 +154,5 @@ more:
       A full-stack PHP and MySQL store with server-side validation and an order dashboard.
     tools: PHP, MySQL
     links:
-      - label: View the repository
-        url: https://github.com/Bikram2051/university-web-app-php-java
+      - label: Open the live demo
+        url: https://echosphere-7i5.pages.dev/
