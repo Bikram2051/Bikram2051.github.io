@@ -6,16 +6,13 @@ image: /assets/og/median-ep6-post.png
 date: 2026-12-20 09:30:00 +1100
 ---
 
-Inflation gets reported as a single number. One percentage, one month, one direction. But nobody buys the Consumer Price Index. You buy bread, or insurance, or a tank of petrol, and those have not moved together at all.
+In late November the news was that inflation had jumped higher than expected, to 4.9%. But inflation gets reported as a single number, and nobody buys the Consumer Price Index. You buy bread, or insurance, or a tank of petrol, and those have not moved together at all.
 
 So this episode does the thing the headline cannot. The ABS publishes a separate price index for each of the 87 expenditure classes in the CPI. We took all 87, measured each one over the five years to September 2026, and lined them up against wages.
 
 51 of the 87 rose faster than pay. Weighted by what households actually spend, those 51 come to about three quarters of the basket.
 
-{%- comment -%}
-Add this line once Ep6 is live on YouTube, with the real video id:
-{% include youtube.html id="VIDEO_ID" title="Cost of Living Australia: We Checked All 87 Prices vs Pay" %}
-{%- endcomment -%}
+{% include youtube.html id="wg0ikNlK9bQ" title="Cost of living in Australia: we checked all 87 prices vs pay | EP06" %}
 
 ## This year first
 
@@ -29,6 +26,8 @@ Before the five-year view, the current numbers, because they moved again in late
 </dl>
 
 Those periods do not line up exactly. The CPI is now monthly and runs to October; the wage and living-cost figures are quarterly and run to September. The direction is clear enough regardless: this year prices are again rising faster than pay rates.
+
+For households with a mortgage, the squeeze has been stronger. The employee households' living cost index rose 5.1% mainly because mortgage interest charges rose 8.2% in the June quarter and another 5.7% in the September quarter.
 
 ## Five years: 24.6% against 19.0%
 
@@ -133,12 +132,21 @@ The CPI tracks the price of buying things, including new homes, but by design it
 
 Employee households came off worst, mainly because mortgage interest is a larger share of their spending and it rose sharply as rates went up. Set that 31.4% against the 19.0% rise in wage rates and the gap is about 12 points, over five years, for the households whose income is wages.
 
+## Three takeaways
+
+1. Over five years, prices rose about 25% and wage rates about 19%. The typical worker's actual pay did a little better than wage rates, but still fell just short.
+2. 51 of the 87 price categories rose faster than wages, and they cover about three quarters of the typical household budget.
+3. The biggest rises are concentrated in things that are hard to avoid: energy, insurance, housing and grocery staples.
+
 ## What this does not show
 
 - Five-year changes, not a forecast. Nothing here says what happens next.
 - The basket weights are the ABS's December 2024 contributions, used as a stand-in for current spending. Your own basket is not the average basket, and that is rather the point of the episode.
 - The essentials basket is our estimate, not an ABS index, and its 34 categories are listed above.
 - The 51-of-87 count uses the Wage Price Index as the comparison. Measured against actual median pay, which rose a little faster, the count would shift slightly.
+- The median pay comparison runs over four years, August 2021 to August 2025, because August 2025 is the latest Employee Earnings release.
+
+If prices move this unevenly, what is in your own basket matters more than the headline. Next week, Episode 7 looks at what it really costs to live in Australia as an international student, and what you can legally earn while you study.
 
 ## Sources
 
@@ -147,6 +155,8 @@ Employee households came off worst, mainly because mortgage interest is a larger
 - ABS, [Selected Living Cost Indexes, Australia, September 2026](https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/selected-living-cost-indexes-australia/sep-2026): the five household types.
 - ABS, [Employee earnings, August 2025](https://www.abs.gov.au/statistics/labour/earnings-and-working-conditions/employee-earnings/aug-2025): median weekly earnings.
 
+None of these organisations endorses Median Australia or this analysis.
+
 Based on ABS data (CC BY 4.0). Median Australia calculations. General information only, not financial advice.
 
-New episodes come out every couple of weeks on [Median Australia](https://www.youtube.com/@MedianAustralia).
+New episodes come out every Sunday on [Median Australia](https://www.youtube.com/@MedianAustralia).

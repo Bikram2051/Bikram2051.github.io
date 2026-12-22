@@ -99,7 +99,7 @@ On one income, a typical new lease takes more than half your take-home pay, buyi
 
 That is not a headline. It is what the numbers show, on our assumptions. And if you are on one income, including single parents, every figure here is tougher than it reads.
 
-Next, Episode 4 looks at AI and work, sector by sector: which jobs are changing, and what it means for the middle.
+Next, [Episode 4]({% post_url 2026-12-06-is-ai-taking-jobs-in-australia %}) looks at AI and work, sector by sector: which jobs are changing, and what it means for the middle.
 
 ## Sources
 
@@ -119,4 +119,4 @@ None of these organisations endorses Median Australia or this analysis.
 
 Based on ABS data (CC BY 4.0). Median Australia calculations and scenarios. General information only, not financial advice. This does not take into account your objectives, financial situation or needs.
 
-New episodes come out every couple of weeks on [Median Australia](https://www.youtube.com/@MedianAustralia).
+New episodes come out every Sunday on [Median Australia](https://www.youtube.com/@MedianAustralia).
