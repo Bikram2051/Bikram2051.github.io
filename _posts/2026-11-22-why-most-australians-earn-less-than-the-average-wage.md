@@ -91,4 +91,4 @@ A median does not follow one person. The middle employee of 2025 is a different 
 
 Based on ABS data (CC BY 4.0). Median Australia calculations. General information only, not financial advice.
 
-New episodes come out every couple of weeks on [Median Australia](https://www.youtube.com/@MedianAustralia).
+New episodes come out every Sunday on [Median Australia](https://www.youtube.com/@MedianAustralia).
