@@ -1,0 +1,32 @@
+# The courses on the Learn page, in order. The tabs on top of each course use this list too.
+- id: data-engineering
+  title: Data Engineering A–Z
+  short: Data Engineering
+  url: /learn/data-engineering/
+  figure: fig-course-data-engineering.html
+  context: Course 1. 26 short parts, about 45 hours. Start here. It begins with a blank laptop.
+  summary: >-
+    You build one data pipeline from nothing. It downloads the crash files, cleans them with SQL and
+    checks every number twice. Then it runs by itself every week.
+  more:
+    - >-
+      Later lessons put it in the cloud and get the data ready for AI tools. The last part shows the
+      other tools that job ads ask for, such as Snowflake, Airflow and Kafka.
+  tools: Python, SQL, DuckDB, dbt, Dagster, GitHub Actions, Azure, Databricks
+  start: Start data engineering
+
+- id: machine-learning
+  title: Crash ML Tutorial
+  short: Machine Learning
+  url: /learn/machine-learning/
+  figure: fig-course-machine-learning.html
+  context: Course 2. 16 parts, about seven weeks at two lessons a week. Finish lessons 1 to 12 of the first course before this one.
+  summary: >-
+    You teach a model to read crash reports and guess how likely each driver was to be killed or badly
+    hurt. First you write the learning loop by hand, so nothing feels like magic. Then you use the tools
+    that real teams use.
+  more:
+    - >-
+      You score the model fairly, look inside it, turn it into a web API and watch how it ages.
+  tools: Python, numpy, scikit-learn, MLflow, FastAPI, Dagster
+  start: Start machine learning

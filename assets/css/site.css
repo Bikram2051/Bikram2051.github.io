@@ -152,7 +152,7 @@ table { border-collapse: collapse; }
 .theme-toggle:hover { color: var(--ink); }
 @media (max-width: 45rem) {
   .site-nav { order: 3; width: 100%; }
-  .site-nav ul { gap: 1.35rem; }
+  .site-nav ul { gap: 0.3rem clamp(0.7rem, 25vw - 4.8rem, 1.35rem); flex-wrap: wrap; }
 }
 
 /* Buttons */

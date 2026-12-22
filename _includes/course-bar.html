@@ -1,0 +1,26 @@
+<script>
+  // A link such as /learn/data-engineering/#drill jumps straight there. Smooth scrolling starts once the page has loaded.
+  document.documentElement.style.scrollBehavior = "auto";
+  addEventListener("load", function () { setTimeout(function () { document.documentElement.style.scrollBehavior = ""; }, 150); });
+</script>
+<a class="sitebar__skip" href="#start">Skip to the course</a>
+<header class="sitebar">
+  <div class="sitebar__in">
+    <a class="sitebar__name" href="/">Bikram Bhattarai</a>
+    <nav class="sitebar__nav" aria-label="Main">
+      {% include nav.html contact="/#contact" %}
+    </nav>
+    <div class="sitebar__tools">
+      <a class="sitebar__resume" href="/assets/Bikram-Bhattarai-Resume.pdf">Resume</a>
+      <button class="sitebar__theme" type="button" data-theme-toggle hidden>Dark</button>
+    </div>
+  </div>
+</header>
+<nav class="coursetabs" aria-label="Courses">
+  <div class="coursetabs__in">
+    {% for c in site.data.courses %}
+    <a href="{{ c.url }}"{% if page.url == c.url %} aria-current="page"{% endif %}><span class="coursetabs__n" aria-hidden="true">{{ forloop.index }}</span><span class="coursetabs__long">{{ c.title }}</span><span class="coursetabs__short">{{ c.short }}</span></a>
+    {% endfor %}
+  </div>
+</nav>
+<script src="/assets/js/site.js?v={{ site.time | date: '%Y%m%d%H%M' }}" defer></script>

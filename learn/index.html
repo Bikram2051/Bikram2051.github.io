@@ -1,0 +1,45 @@
+---
+layout: default
+title: Learn
+description: Two free, hands-on courses in plain English, both built on real Victorian road crash data. Data engineering from a blank laptop to a weekly pipeline, then machine learning on top of it.
+permalink: /learn/
+image: /assets/og/learn.png
+---
+<header class="wrap page-head">
+  <h1 class="page-head__title">Learn</h1>
+  <p class="page-head__lede">Two free courses in plain English. You build real things with real data: Victoria's public record of road crashes. Start with data engineering. The machine learning course carries on from it.</p>
+</header>
+
+<section class="section" style="padding-top: 1.5rem">
+  <div class="wrap work">
+    {% for c in site.data.courses %}
+    <article class="work__item" id="{{ c.id }}">
+      <div class="work__body">
+        <h2 class="work__title"><a href="{{ c.url }}">{{ c.title }}</a></h2>
+        <p class="work__context">{{ c.context }}</p>
+        <p>{{ c.summary }}</p>
+        {% for para in c.more %}<p>{{ para }}</p>{% endfor %}
+        <p class="work__tools"><b>Tools</b> {{ c.tools }}</p>
+        <p class="hero__actions">
+          <a class="btn" href="{{ c.url }}">{{ c.start }}</a>
+          <a href="{{ c.url }}#drill">Interview questions</a>
+        </p>
+      </div>
+      <div class="work__figure">{% include {{ c.figure }} %}</div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section section--wash" aria-labelledby="know-title">
+  <div class="wrap">
+    <div class="section__head"><h2 class="section__title" id="know-title">Good to know</h2></div>
+    <dl class="facts">
+      <div><dt>Cost</dt><dd>Free. The Azure lessons are optional and cost less than one cent.</dd></div>
+      <div><dt>You need</dt><dd>A Windows computer. The first course has notes for Mac too.</dd></div>
+      <div><dt>Your progress</dt><dd>Saved in your browser. No account needed.</dd></div>
+      <div><dt>The data</dt><dd><a href="/learn/data-engineering/#credits">Victoria road crash data</a>, &copy; State of Victoria, shared under CC&nbsp;BY&nbsp;4.0.</dd></div>
+    </dl>
+    <p class="lede">The code was tested on Linux in December 2026. The steps are written for Windows, so if one doesn't work for you, please <a href="#contact">tell me</a>.</p>
+  </div>
+</section>

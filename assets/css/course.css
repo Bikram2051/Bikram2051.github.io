@@ -1,0 +1,119 @@
+/* The two course pages: their typefaces, the site menu on top, and the tabs between the courses.
+   Each course keeps its own styles inside its page, so every class here starts with
+   "sitebar" or "coursetabs" to stay out of their way. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../fonts/archivo-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Overpass";
+  src: url("../fonts/overpass-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Overpass Mono";
+  src: url("../fonts/overpass-mono-var.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Literata";
+  src: url("../fonts/literata-var.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Same colours as site.css */
+:root {
+  --bar-paper: #ffffff;
+  --bar-ink: #0d1b33;
+  --bar-slate: #52627a;
+  --bar-brand: #2540d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bar-paper: #0c1526;
+    --bar-ink: #e9eef6;
+    --bar-slate: #a3b2c9;
+    --bar-brand: #8fa0ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bar-paper: #0c1526;
+  --bar-ink: #e9eef6;
+  --bar-slate: #a3b2c9;
+  --bar-brand: #8fa0ff;
+}
+
+/* Site menu */
+.sitebar {
+  background: var(--bar-paper); color: var(--bar-ink);
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem; line-height: 1.55; font-synthesis: none; -webkit-font-smoothing: antialiased;
+}
+.sitebar__in {
+  display: flex; align-items: center; gap: 1rem 2rem; flex-wrap: wrap;
+  max-width: 78rem; margin-inline: auto; padding: 1.35rem clamp(1.15rem, 4vw, 3rem);
+}
+.sitebar a { color: inherit; text-decoration: none; }
+.sitebar__name { font-weight: 760; font-stretch: 84%; font-size: 1.3rem; letter-spacing: -0.01em; margin-right: auto; }
+.sitebar__nav ul { display: flex; gap: 1.6rem; list-style: none; margin: 0; padding: 0; }
+.sitebar__nav li { margin: 0; max-width: none; }
+.sitebar__nav a { font-weight: 520; padding-block: 0.35rem; }
+.sitebar__nav a:hover, .sitebar__name:hover { color: var(--bar-brand); }
+.sitebar__nav a[aria-current="page"] { box-shadow: 0 2px 0 var(--bar-brand); }
+.sitebar__tools { display: flex; align-items: center; gap: 0.6rem; }
+.sitebar__resume { font-weight: 620; font-size: 0.9375rem; line-height: 1.2; padding: 0.42rem 0.8rem; border: 2px solid var(--bar-ink); border-radius: 3px; }
+.sitebar__resume:hover { background: var(--bar-ink); }
+.sitebar a.sitebar__resume:hover { color: var(--bar-paper); }
+.sitebar__theme { font: inherit; font-size: 0.9375rem; font-weight: 520; color: var(--bar-slate); background: none; border: 0; padding: 0.45rem 0.4rem; cursor: pointer; border-radius: 3px; }
+.sitebar__theme:hover { color: var(--bar-ink); }
+.sitebar a:focus-visible, .sitebar button:focus-visible { outline: 3px solid var(--bar-brand); outline-offset: 3px; border-radius: 2px; }
+.sitebar__skip {
+  position: absolute; left: 0.75rem; top: -4rem; z-index: 20; padding: 0.6rem 0.9rem; border-radius: 3px;
+  background: var(--bar-ink); color: var(--bar-paper); font: 520 1rem "Archivo", system-ui, sans-serif;
+}
+.sitebar__skip:focus { top: 0.75rem; }
+
+/* Tabs between the courses, in the courses' own colours */
+.coursetabs { background: var(--bar-paper); border-bottom: 1px solid var(--line); }
+.coursetabs__in { display: flex; gap: 6px; align-items: flex-end; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.coursetabs a {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: -1px; padding: 9px 16px 10px; white-space: nowrap;
+  font: 700 15px var(--font-display); color: var(--muted); text-decoration: none;
+  border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0;
+}
+.coursetabs a:hover { color: var(--ink); background: var(--accent-soft); }
+.coursetabs a[aria-current="page"] { color: var(--ink); background: var(--bg); border-color: var(--line); }
+.coursetabs a:focus-visible { outline: 3px solid var(--warn); outline-offset: -3px; }
+.coursetabs__n {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 22px; padding: 0 6px;
+  border-radius: 5px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 12px;
+}
+.coursetabs__short { display: none; }
+
+@media (max-width: 45rem) {
+  .sitebar__in { gap: 0.7rem 1rem; padding-block: 1rem 0.9rem; }
+  .sitebar__nav { order: 3; width: 100%; }
+  .sitebar__nav ul { gap: 0.3rem clamp(0.7rem, 25vw - 4.8rem, 1.35rem); flex-wrap: wrap; }
+}
+@media (max-width: 460px) {
+  .coursetabs__in { padding: 0 8px; }
+  .coursetabs a { flex: 1; justify-content: center; padding: 9px 8px 10px; }
+  .coursetabs__long { display: none; }
+  .coursetabs__short { display: inline; }
+}
+@media (max-width: 380px) {
+  .coursetabs__n { display: none; }
+  main :not(pre, td, th) > code { overflow-wrap: break-word; }
+}
+@media print { .sitebar, .coursetabs, .sitebar__skip { display: none; } }

@@ -11,12 +11,15 @@ It is a Jekyll site, built by GitHub Pages on every push to `main`. No build ste
 | `index.html` | Home page |
 | `projects/` | Work index and the vehicle weight case study |
 | `articles/` | Articles index |
+| `learn/` | The Learn page, and one file per course |
 | `_posts/` | One Markdown file per article |
 | `_data/projects.yml` | Text for every project on the site |
 | `_data/crash.json` | Numbers behind the case study charts, taken from the project's output tables |
+| `_data/courses.yml` | Name, link and short text of each course, for the Learn page and the tabs on top of the courses |
 | `_data/elsewhere.yml` | Links to posts made on LinkedIn, X or Facebook |
 | `_layouts/`, `_includes/` | Page templates, header, footer and figures |
-| `assets/css/site.css` | All styles, light and dark |
+| `assets/css/site.css` | Styles for the site, light and dark |
+| `assets/css/course.css` | Fonts, menu and tabs on the course pages. Each course keeps its own styles inside its file |
 | `assets/js/charts.js` | Small SVG chart helpers (dot plot, line chart), no libraries |
 | `assets/js/crash.js` | Charts for the case study |
 
@@ -50,6 +53,12 @@ The player comes from youtube-nocookie.com, loads only when it scrolls near the 
 
 Add an entry to `_data/elsewhere.yml` with the date, where it was posted, a title and the link. It appears on the Articles page under "Posted elsewhere".
 
+## Change a course
+
+Each course is one file: `learn/data-engineering.html` or `learn/machine-learning.html`. Edit the text, commit, and it is live in about a minute.
+
+Leave the `{% raw %}` and `{% endraw %}` marks where they are. The lessons show dbt code with `{{ }}` in it, and those marks stop Jekyll from treating it as its own.
+
 ## Run it locally
 
 ```bash
@@ -65,4 +74,4 @@ The charts are plain SVG drawn by `assets/js/charts.js`. Each one has a table of
 
 ## Typefaces
 
-Archivo and Source Serif 4, both under the SIL Open Font License, served from `assets/fonts/`.
+Archivo and Source Serif 4. The course pages use Archivo, Overpass, Overpass Mono and Literata. All are under the SIL Open Font License and served from `assets/fonts/`.
