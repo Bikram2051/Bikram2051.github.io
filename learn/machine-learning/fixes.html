@@ -23,6 +23,12 @@ description: >-
         <tr><td><a href="/learn/machine-learning/tuning/">Lesson 6</a> runs for many minutes</td><td>A slower laptop, and about 80 models to fit</td><td>While you try things out, use <code>n_iter=5</code> and <code>n_splits=3</code></td></tr>
         <tr><td>A 422 from the API you didn't expect</td><td>A field is spelled wrong or has a value that isn't on the menu</td><td>Read <code>loc</code> (which field) and <code>msg</code> (what it accepts)</td></tr>
         <tr><td><code>train_and_score</code> fails with the check red</td><td>The new model didn't pass</td><td>Read <code>problems</code> in <code>data\models\last_attempt.json</code></td></tr>
+        <tr><td><code>No module named 'torch'</code> or <code>'statsmodels'</code></td><td>Part 6 needs two more tools</td><td>Add them to <code>requirements.txt</code>, then <code>pip install -r requirements.txt</code></td></tr>
+        <tr><td><code>Input X contains NaN</code></td><td>There's an empty cell in the table, and k-means can't measure a distance to nothing</td><td>Fill it or drop the row before you scale</td></tr>
+        <tr><td>Every number in the forecast is <code>NaN</code></td><td>The series has a gap. Holt-Winters gives only a warning about it</td><td><code>co2.interpolate()</code> before you forecast</td></tr>
+        <tr><td><code>mat1 and mat2 shapes cannot be multiplied</code></td><td>A picture went into <code>nn.Linear</code> while it was still 8 by 8</td><td>Put <code>nn.Flatten()</code> in front of the first <code>nn.Linear</code></td></tr>
+        <tr><td><code>size mismatch for 0.weight</code> when loading a network</td><td>The saved weights belong to a network of another shape</td><td>Build the same network as in training, then load the weights</td></tr>
+        <tr><td><code>Can't call numpy() on Tensor that requires grad</code></td><td>The tensor still remembers how it was made</td><td><code>.detach().numpy()</code></td></tr>
         <tr><td>Your numbers are a little different from ours</td><td>There's a newer release</td><td>That's fine. Check the snapshot name in the model card</td></tr>
       </tbody>
     </table>

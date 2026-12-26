@@ -114,8 +114,9 @@
     - An answer when someone asks why it said that
     - A web API, tests, and a gate that a worse model can't get through
     - A yearly check that shows when the model is getting old
-  tools: Python, numpy, scikit-learn, MLflow, FastAPI, Dagster
-  time: "7"
+    - A network in PyTorch that reads handwriting
+  tools: Python, numpy, scikit-learn, PyTorch, MLflow, FastAPI, Dagster
+  time: "9"
   time_label: weeks, at two lessons a week
   start: Start machine learning
   intro: { page: start-here, was: start, code: GO, title: "Start here", time: "15 minutes" }
@@ -146,7 +147,7 @@
             - { page: explain-the-model, was: lesson-7, code: L7, title: "Open the box", time: "1 to 2 hours" }
             - { page: neural-network-by-hand, was: lesson-8, code: L8, title: "A neural network by hand", time: "1 to 2 hours" }
     - level: Professional
-      about: Ship the model, test it, schedule it and watch it age.
+      about: Ship the model and watch it age. Then go beyond one table.
       modules:
         - name: Part 5, ship it
           lessons:
@@ -155,7 +156,12 @@
             - { page: model-tests, was: lesson-11, code: L11, title: "Test it, every push", time: "1 hour" }
             - { page: dagster, was: lesson-12, code: L12, title: "Put it on Dagster", time: "1 hour" }
             - { page: monitoring, was: lesson-13, code: L13, title: "Watch it age", time: "1 hour" }
-        - name: Part 6, get hired
+        - name: Part 6, beyond one table
+          lessons:
+            - { page: clustering, code: L14, title: "Find groups nobody labelled", time: "1 hour" }
+            - { page: time-series, code: L15, title: "Forecast next year", time: "1 to 2 hours" }
+            - { page: pytorch, code: L16, title: "Read handwriting with PyTorch", time: "1 to 2 hours" }
+        - name: Part 7, get hired
           lessons:
             - { page: from-project-to-job, was: hired, code: J, title: "From project to job", time: "reading" }
             - { page: interview-drill, was: drill, code: Q, title: "Interview drill", time: "out loud" }

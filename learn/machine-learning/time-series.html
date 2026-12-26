@@ -1,0 +1,211 @@
+---
+title: "Forecast next year"
+description: >-
+  You'll forecast the next 12 months of something that moves with the seasons, test seven forecasters fairly, and see why trees can't follow a line that keeps climbing.
+script: ml-time-series
+---
+{% raw %}
+<p class="hook">A clever model lost to "the same as last year, plus a bit". Would you have noticed?</p>
+  <p class="goal"><strong>Goal:</strong> you'll forecast the next 12 months of something that moves with the seasons. You'll test seven forecasters fairly, from a one-line guess to boosted trees. And you'll find out why trees can't follow a line that keeps climbing, and how to fix it.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>A <strong>time series</strong> is one number, written down again and again over time. Sales per day. Patients per hour. Crashes per month. Here the rows aren't strangers to each other, as your drivers were. This month looks a lot like last month, and a lot like the same month last year.</p>
+  <p>Three things hide inside most of them. The <strong>trend</strong> is where the line is heading. The <strong>season</strong> is the shape that comes back every year or every week. The rest is <strong>noise</strong>, which nobody can guess. A forecast is good if it catches the first two and is honest about the third.</p>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">CO2 in the air at Mauna Loa, month by month</p><div class="chart-scroll"><svg id="c-co2" class="lc" viewBox="0 0 720 300" role="img" aria-label="CO2 in the air at Mauna Loa, month by month"><line class="grid" x1="64" x2="640" y1="258.0" y2="258.0"/><text class="axis" x="56" y="262.0" text-anchor="end">310</text><line class="grid" x1="64" x2="640" y1="189.4" y2="189.4"/><text class="axis" x="56" y="193.4" text-anchor="end">330</text><line class="grid" x1="64" x2="640" y1="120.9" y2="120.9"/><text class="axis" x="56" y="124.9" text-anchor="end">350</text><line class="grid" x1="64" x2="640" y1="52.3" y2="52.3"/><text class="axis" x="56" y="56.3" text-anchor="end">370</text><text class="axis" x="88.1" y="278" text-anchor="middle">1960</text><text class="axis" x="219.8" y="278" text-anchor="middle">1970</text><text class="axis" x="351.5" y="278" text-anchor="middle">1980</text><text class="axis" x="483.1" y="278" text-anchor="middle">1990</text><text class="axis" x="614.8" y="278" text-anchor="middle">2000</text><text class="axis ttl" x="64" y="296">year. Up: parts of CO2 in a million parts of air (ppm)</text><path class="s s1" d="M64.0,237.1 L65.1,233.3 L66.2,232.6 L67.3,235.7 L68.4,238.8 L69.5,240.9 L70.6,246.0 L71.7,246.0 L72.8,246.3 L73.9,241.9 L75.0,239.1 L76.1,235.0 L77.2,235.0 L78.3,231.6 L79.4,229.5 L80.5,230.6 L81.6,235.7 L82.7,241.2 L83.7,245.0 L84.8,246.3 L85.9,241.2 L87.0,239.1 L88.1,236.1 L89.2,234.0 L90.3,231.9 L91.4,226.8 L92.5,224.1 L93.6,225.8 L94.7,230.2 L95.8,238.1 L96.9,243.6 L98.0,245.0 L99.1,240.9 L100.2,236.7 L101.3,234.3 L102.4,231.9 L103.5,228.9 L104.6,225.8 L105.7,222.0 L106.8,224.4 L107.9,229.5 L109.0,234.7 L110.1,240.9 L111.2,239.8 L112.3,237.1 L113.4,234.0 L114.5,230.9 L115.6,228.5 L116.7,224.7 L117.8,221.7 L118.9,220.6 L120.0,222.0 L121.1,225.8 L122.1,231.6 L123.2,237.1 L124.3,239.1 L125.4,235.7 L126.5,232.3 L127.6,228.2 L128.7,227.1 L129.8,224.1 L130.9,219.3 L132.0,216.5 L133.1,218.6 L134.2,225.1 L135.3,231.9 L136.4,237.1 L137.5,237.1 L138.6,234.0 L139.7,229.2 L140.8,225.8 L141.9,223.4 L143.0,221.3 L144.1,218.9 L145.2,216.9 L146.3,217.5 L147.4,222.7 L148.5,228.9 L149.6,235.4 L150.7,234.0 L151.8,231.6 L152.9,228.2 L154.0,225.8 L155.1,222.3 L156.2,220.6 L157.3,216.9 L158.4,216.5 L159.5,217.5 L160.5,220.3 L161.6,228.2 L162.7,231.3 L163.8,233.0 L164.9,227.5 L166.0,226.1 L167.1,222.0 L168.2,218.2 L169.3,215.5 L170.4,211.0 L171.5,210.0 L172.6,211.0 L173.7,213.8 L174.8,223.0 L175.9,228.2 L177.0,229.9 L178.1,224.1 L179.2,219.9 L180.3,215.5 L181.4,215.5 L182.5,213.4 L183.6,209.0 L184.7,206.9 L185.8,209.7 L186.9,215.1 L188.0,220.6 L189.1,226.1 L190.2,225.8 L191.3,221.3 L192.4,217.2 L193.5,214.8 L194.6,213.1 L195.7,210.3 L196.8,206.6 L197.9,204.9 L198.9,205.5 L200.0,210.0 L201.1,217.2 L202.2,223.0 L203.3,222.7 L204.4,219.3 L205.5,213.8 L206.6,210.3 L207.7,209.0 L208.8,204.5 L209.9,201.1 L211.0,198.7 L212.1,201.1 L213.2,203.8 L214.3,211.7 L215.4,215.5 L216.5,217.5 L217.6,214.1 L218.7,209.7 L219.8,206.2 L220.9,203.1 L222.0,199.7 L223.1,195.9 L224.2,196.6 L225.3,197.7 L226.4,202.1 L227.5,207.6 L228.6,213.1 L229.7,213.1 L230.8,209.7 L231.9,206.2 L233.0,202.8 L234.1,201.1 L235.2,199.0 L236.3,197.3 L237.3,193.5 L238.4,194.6 L239.5,199.0 L240.6,205.9 L241.7,212.1 L242.8,211.7 L243.9,207.3 L245.0,203.5 L246.1,200.7 L247.2,197.7 L248.3,197.3 L249.4,190.8 L250.5,189.4 L251.6,192.5 L252.7,196.3 L253.8,202.5 L254.9,206.9 L256.0,205.5 L257.1,201.8 L258.2,198.0 L259.3,194.2 L260.4,191.1 L261.5,188.1 L262.6,183.9 L263.7,181.2 L264.8,182.9 L265.9,187.4 L267.0,191.8 L268.1,198.0 L269.2,199.0 L270.3,195.9 L271.4,194.2 L272.5,191.8 L273.6,187.4 L274.7,184.3 L275.7,180.5 L276.8,179.1 L277.9,181.9 L279.0,185.7 L280.1,192.2 L281.2,198.3 L282.3,198.3 L283.4,194.9 L284.5,190.5 L285.6,188.7 L286.7,185.0 L287.8,182.6 L288.9,178.1 L290.0,176.1 L291.1,177.8 L292.2,183.3 L293.3,189.4 L294.4,194.6 L295.5,195.3 L296.6,191.5 L297.7,186.7 L298.8,183.6 L299.9,180.5 L301.0,177.4 L302.1,174.3 L303.2,173.0 L304.3,174.3 L305.4,179.5 L306.5,187.0 L307.6,191.5 L308.7,192.5 L309.8,188.1 L310.9,183.9 L312.0,179.5 L313.1,177.8 L314.1,173.3 L315.2,168.9 L316.3,166.5 L317.4,168.2 L318.5,173.0 L319.6,179.5 L320.7,183.9 L321.8,185.3 L322.9,181.2 L324.0,176.1 L325.1,172.3 L326.2,170.9 L327.3,166.8 L328.4,163.4 L329.5,162.3 L330.6,162.3 L331.7,167.1 L332.8,173.7 L333.9,180.2 L335.0,180.5 L336.1,176.4 L337.2,172.3 L338.3,168.2 L339.4,166.5 L340.5,162.0 L341.6,158.9 L342.7,157.2 L343.8,157.9 L344.9,163.7 L346.0,168.9 L347.1,175.7 L348.2,176.1 L349.3,171.9 L350.4,166.5 L351.5,162.3 L352.5,161.3 L353.6,154.8 L354.7,152.4 L355.8,150.7 L356.9,152.1 L358.0,157.2 L359.1,163.4 L360.2,169.2 L361.3,168.9 L362.4,165.1 L363.5,161.3 L364.6,157.9 L365.7,153.8 L366.8,150.3 L367.9,146.9 L369.0,145.5 L370.1,147.9 L371.2,153.8 L372.3,160.6 L373.4,166.5 L374.5,165.8 L375.6,160.6 L376.7,156.5 L377.8,152.7 L378.9,149.7 L380.0,145.9 L381.1,143.1 L382.2,141.4 L383.3,143.8 L384.4,148.6 L385.5,156.5 L386.6,162.0 L387.7,162.3 L388.8,157.5 L389.9,153.8 L390.9,150.7 L392.0,146.6 L393.1,144.5 L394.2,138.3 L395.3,135.9 L396.4,137.0 L397.5,142.1 L398.6,147.9 L399.7,155.5 L400.8,155.1 L401.9,151.4 L403.0,144.9 L404.1,142.5 L405.2,140.1 L406.3,137.3 L407.4,129.8 L408.5,129.8 L409.6,132.2 L410.7,137.3 L411.8,143.8 L412.9,151.4 L414.0,150.0 L415.1,145.2 L416.2,141.1 L417.3,138.3 L418.4,134.9 L419.5,129.8 L420.6,126.7 L421.7,125.0 L422.8,127.0 L423.9,133.2 L425.0,140.4 L426.1,144.9 L427.2,145.5 L428.3,140.7 L429.3,135.9 L430.4,133.9 L431.5,131.8 L432.6,128.7 L433.7,122.6 L434.8,120.5 L435.9,122.9 L437.0,128.4 L438.1,135.3 L439.2,138.7 L440.3,141.1 L441.4,135.9 L442.5,131.5 L443.6,127.7 L444.7,126.0 L445.8,122.6 L446.9,117.8 L448.0,115.0 L449.1,117.1 L450.2,122.9 L451.3,127.4 L452.4,133.2 L453.5,133.2 L454.6,128.1 L455.7,124.6 L456.8,119.5 L457.9,114.7 L459.0,113.7 L460.1,108.5 L461.2,106.5 L462.3,107.8 L463.4,113.3 L464.5,119.8 L465.6,125.0 L466.7,124.3 L467.7,120.9 L468.8,116.1 L469.9,111.3 L471.0,110.6 L472.1,108.5 L473.2,102.3 L474.3,101.7 L475.4,103.4 L476.5,107.5 L477.6,115.4 L478.7,121.2 L479.8,120.9 L480.9,116.7 L482.0,112.3 L483.1,108.5 L484.2,105.1 L485.3,102.0 L486.4,99.6 L487.5,96.5 L488.6,99.9 L489.7,104.7 L490.8,110.9 L491.9,117.8 L493.0,116.7 L494.1,111.6 L495.2,106.8 L496.3,104.7 L497.4,101.7 L498.5,96.2 L499.6,91.4 L500.7,89.3 L501.8,92.7 L502.9,99.9 L504.0,107.5 L505.1,113.7 L506.1,113.3 L507.2,108.2 L508.3,103.7 L509.4,100.6 L510.5,97.9 L511.6,93.8 L512.7,89.7 L513.8,88.3 L514.9,89.7 L516.0,96.9 L517.1,104.1 L518.2,110.6 L519.3,109.2 L520.4,106.5 L521.5,102.3 L522.6,97.9 L523.7,96.2 L524.8,92.1 L525.9,89.0 L527.0,85.9 L528.1,88.3 L529.2,95.5 L530.3,102.7 L531.4,107.8 L532.5,106.8 L533.6,102.3 L534.7,97.5 L535.8,92.4 L536.9,90.3 L538.0,86.9 L539.1,82.5 L540.2,81.1 L541.3,83.5 L542.4,88.3 L543.5,95.5 L544.5,100.6 L545.6,100.3 L546.7,94.8 L547.8,89.7 L548.9,86.6 L550.0,83.5 L551.1,81.1 L552.2,74.9 L553.3,73.9 L554.4,75.6 L555.5,80.4 L556.6,88.6 L557.7,93.4 L558.8,93.8 L559.9,88.3 L561.0,84.2 L562.1,79.7 L563.2,75.6 L564.3,72.5 L565.4,70.5 L566.5,68.4 L567.6,69.8 L568.7,74.6 L569.8,82.1 L570.9,88.6 L572.0,87.9 L573.1,84.2 L574.2,78.3 L575.3,75.9 L576.4,73.2 L577.5,70.8 L578.6,65.0 L579.7,63.6 L580.8,67.7 L581.9,71.5 L582.9,78.0 L584.0,86.2 L585.1,83.8 L586.2,78.3 L587.3,72.2 L588.4,68.4 L589.5,65.3 L590.6,61.2 L591.7,57.4 L592.8,55.4 L593.9,56.4 L595.0,60.5 L596.1,67.0 L597.2,73.2 L598.3,71.8 L599.4,67.4 L600.5,62.9 L601.6,58.8 L602.7,56.1 L603.8,53.7 L604.9,48.9 L606.0,49.5 L607.1,51.6 L608.2,55.7 L609.3,63.6 L610.4,70.5 L611.5,69.1 L612.6,63.9 L613.7,59.5 L614.8,55.7 L615.9,54.3 L617.0,50.9 L618.1,47.1 L619.2,46.8 L620.3,46.8 L621.3,52.6 L622.4,59.5 L623.5,64.3 L624.6,63.6 L625.7,58.8 L626.8,54.3 L627.9,51.6 L629.0,47.8 L630.1,45.1 L631.2,42.7 L632.3,39.3 L633.4,41.7 L634.5,47.8 L635.6,54.3 L636.7,59.5 L637.8,58.8 L638.9,54.3 L640.0,48.9"/><text class="dl s1" x="650.0" y="52.9">CO2</text></svg></div></div><figcaption>Real measurements from Hawaii, 1958 to 2001. Two things jump out. The line climbs, and it goes up and down once every year.</figcaption></figure>
+  <p>Plants cause the wave. They take CO2 out of the air as they grow in the northern summer, and it comes back in winter. People cause the climb.</p>
+
+  <h2 id="why-this-data">Why this data, and not crashes?</h2>
+  <p>To trust a test, you want many years to test on. Your crash files only start in 2012. So this lesson borrows a long, famous series: the CO2 measured on a mountain in Hawaii every week since 1958. It comes inside a Python tool called <code>statsmodels</code>, so there's nothing to download. At the end, you'll point the same code at your own crashes.</p>
+
+  <h2 id="test-it-like-real-life">Test it like real life</h2>
+  <p>You can't shuffle time. If you train on March and May and then "guess" April, you've peeked. You did a time split once, in <a href="/learn/machine-learning/scoring-a-model/">lesson 3</a>. Here you'll do it twelve times.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 262" role="img" aria-label="Walking forward in time. Train on 1958 to 1989 and forecast 1990. Then train up to 1990 and forecast 1991. Then train up to 1991 and forecast 1992, and so on until 2001. Every forecast only sees the years before it.">
+        <text class="t s" x="84" y="28">the past it may use</text>
+        <text class="t s" x="706" y="28" text-anchor="end">the year it must guess</text>
+        <g data-say="Stand at the end of 1989. Forecast 1990. Then look at what really happened.">
+          <text class="t s" x="14" y="61">look back</text>
+          <rect class="box hot" x="84" y="44" width="250" height="26" rx="4"></rect><text class="t b" x="209" y="61" text-anchor="middle">1958 to 1989</text>
+          <rect class="box warnbox" x="340" y="44" width="64" height="26" rx="4"></rect><text class="t b" x="372" y="61" text-anchor="middle">1990</text>
+        </g>
+        <g data-say="Now stand at the end of 1990. One more year to learn from. Forecast 1991.">
+          <text class="t s" x="14" y="105">look back</text>
+          <rect class="box hot" x="84" y="88" width="320" height="26" rx="4"></rect><text class="t b" x="244" y="105" text-anchor="middle">1958 to 1990</text>
+          <rect class="box warnbox" x="410" y="88" width="64" height="26" rx="4"></rect><text class="t b" x="442" y="105" text-anchor="middle">1991</text>
+        </g>
+        <g data-say="Then 1992. The forecast never sees a single month from its own year.">
+          <text class="t s" x="14" y="149">look back</text>
+          <rect class="box hot" x="84" y="132" width="390" height="26" rx="4"></rect><text class="t b" x="279" y="149" text-anchor="middle">1958 to 1991</text>
+          <rect class="box warnbox" x="480" y="132" width="64" height="26" rx="4"></rect><text class="t b" x="512" y="149" text-anchor="middle">1992</text>
+        </g>
+        <g data-say="Twelve years, twelve exams. The average of all the misses is the score.">
+          <text class="t s" x="84" y="196">and so on, up to 2001</text>
+          <rect class="box soft" x="84" y="212" width="622" height="36" rx="8"></rect>
+          <text class="t b" x="395" y="235" text-anchor="middle">12 years × 12 months = 144 guesses to mark</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>This is called <strong>walk-forward testing</strong>, or a backtest. It copies how a forecast is used in real life: you stand somewhere in time, and you can't see ahead.</figcaption>
+  </figure>
+
+  <h2 id="the-code">The code</h2>
+  <p>One new tool. Add it to <code>requirements.txt</code> and install it:</p>
+  <figure class="code"><figcaption><span>Text <span class="sep" aria-hidden="true"></span> requirements.txt</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln add"><span class="c"># The machine learning course, part 6</span></span>
+<span class="ln add">statsmodels==0.15.0</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">pip install -r requirements.txt</span>
+<span class="ln">pip check</span></code></pre></figure>
+  <p>Every forecaster is a small function. It gets the past, and it gives back 12 numbers. That way they all take the very same exam.</p>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l15_forecast.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 15: guess the next 12 months, and prove the guess is any good.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l15_forecast</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">import statsmodels.api as sm</span>
+<span class="ln">from sklearn.ensemble import HistGradientBoostingRegressor</span>
+<span class="ln">from sklearn.linear_model import LinearRegression</span>
+<span class="ln">from statsmodels.tsa.holtwinters import ExponentialSmoothing</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># CO2 in the air at Mauna Loa, Hawaii, every week from 1958 to 2001. We make it one number a month.</span></span>
+<span class="ln">weekly = sm.datasets.co2.load_pandas().data["co2"]</span>
+<span class="ln">co2 = weekly.resample("MS").mean()</span>
+<span class="ln">print(f"{len(co2)} months, {co2.isna().sum()} of them empty")</span>
+<span class="ln">co2 = co2.interpolate()<span class="c">  # fill a gap with the straight line between its neighbours</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Every forecaster gets the past and returns the next 12 months. It never sees more than that.</span></span>
+<span class="ln">def same_as_last_month(past):</span>
+<span class="ln">    return np.repeat(past.iloc[-1], 12)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def same_as_last_year(past):</span>
+<span class="ln">    return past.iloc[-12:].to_numpy()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def last_year_plus_growth(past):</span>
+<span class="ln">    growth = past.iloc[-12:].mean() - past.iloc[-24:-12].mean()</span>
+<span class="ln">    return past.iloc[-12:].to_numpy() + growth</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def holt_winters(past):</span>
+<span class="ln">    model = ExponentialSmoothing(past, trend="add", seasonal="add", seasonal_periods=12)</span>
+<span class="ln">    return model.fit().forecast(12).to_numpy()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def learn_from_lags(past, model, use_change):</span>
+<span class="ln">    """Turn a series into a table: each row holds the 12 months before, the label is the next one."""</span>
+<span class="ln">    series = past.diff().dropna() if use_change else past</span>
+<span class="ln">    values = series.to_numpy()</span>
+<span class="ln">    table = np.array([values[i - 12 : i] for i in range(12, len(values))])</span>
+<span class="ln">    model.fit(table, values[12:])</span>
+<span class="ln">    recent = list(values[-12:])</span>
+<span class="ln">    for _ in range(12):<span class="c">  # guess one month, then use the guess to make the next one</span></span>
+<span class="ln">        recent.append(model.predict(np.array(recent[-12:])[None, :])[0])</span>
+<span class="ln">    ahead = np.array(recent[-12:])</span>
+<span class="ln">    return past.iloc[-1] + ahead.cumsum() if use_change else ahead</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">forecasters = {</span>
+<span class="ln">    "same as last month": same_as_last_month,</span>
+<span class="ln">    "same as last year": same_as_last_year,</span>
+<span class="ln">    "last year + growth": last_year_plus_growth,</span>
+<span class="ln">    "Holt-Winters": holt_winters,</span>
+<span class="ln">    "line on 12 lags": lambda past: learn_from_lags(past, LinearRegression(), False),</span>
+<span class="ln">    "trees on 12 lags": lambda past: learn_from_lags(</span>
+<span class="ln">        past, HistGradientBoostingRegressor(random_state=0), False</span>
+<span class="ln">    ),</span>
+<span class="ln">    "trees on the changes": lambda past: learn_from_lags(</span>
+<span class="ln">        past, HistGradientBoostingRegressor(random_state=0), True</span>
+<span class="ln">    ),</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Walk forward: stand at the end of each year, forecast the next one, then look at what happened.</span></span>
+<span class="ln">years = range(1990, 2002)</span>
+<span class="ln">misses = {name: [] for name in forecasters}</span>
+<span class="ln">for year in years:</span>
+<span class="ln">    past, future = co2[: f"{year - 1}-12"], co2[str(year)].to_numpy()</span>
+<span class="ln">    for name, forecast in forecasters.items():</span>
+<span class="ln">        misses[name].append(forecast(past) - future)</span>
+<span class="ln"></span>
+<span class="ln">print(f"\naverage miss in ppm, {len(years)} years, 12 months each")</span>
+<span class="ln">print(f"{'':22s} all    first month  last month")</span>
+<span class="ln">for name, miss in misses.items():</span>
+<span class="ln">    size = np.abs(miss)</span>
+<span class="ln">    print(f"{name:22s} {size.mean():.2f}   {size[:, 0].mean():11.2f}  {size[:, -1].mean():10.2f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># How sure are we? Use the misses of the first 8 years to draw a band, and test it on the last 4.</span></span>
+<span class="ln">miss = np.array(misses["Holt-Winters"])</span>
+<span class="ln">low, high = np.quantile(miss[:8], [0.05, 0.95])</span>
+<span class="ln">inside = ((miss[8:] &gt;= low) &amp; (miss[8:] &lt;= high)).mean()</span>
+<span class="ln">print(f"\n90% band: {-high:+.2f} to {-low:+.2f} ppm around the forecast")</span>
+<span class="ln">print(f"it held {inside:.0%} of the {miss[8:].size} months in 1998 to 2001")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l15_forecast</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>526 months, 5 of them empty
+
+average miss in ppm, 12 years, 12 months each
+                       all    first month  last month
+same as last month     2.13          1.05        1.54
+same as last year      1.50          1.45        1.54
+last year + growth     0.68          0.41        0.72
+Holt-Winters           0.45          0.25        0.60
+line on 12 lags        0.63          0.33        0.55
+trees on 12 lags       1.72          0.66        1.00
+trees on the changes   0.42          0.25        0.52
+
+90% band: -0.68 to +0.80 ppm around the forecast
+it held 75% of the 48 months in 1998 to 2001</code></pre></figure>
+
+  <h2 id="what-it-says">What it says</h2>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">Average miss over 144 months, in ppm (lower is better)</p><div class="chart-scroll"><svg class="bc" viewBox="0 0 720 226" role="img" aria-label="Average miss over 144 months, in ppm (lower is better)"><text class="lab" x="180" y="23" text-anchor="end">trees on the changes</text><path class="bar" d="M190,12 H272.8 A4,4 0 0 1 276.8,16 V22 A4,4 0 0 1 272.8,26 H190 Z"><title>trees on the changes: 0.42</title></path><text class="val" x="284.8" y="23">0.42</text><text class="lab" x="180" y="53" text-anchor="end">Holt-Winters</text><path class="bar" d="M190,42 H279.0 A4,4 0 0 1 283.0,46 V52 A4,4 0 0 1 279.0,56 H190 Z"><title>Holt-Winters: 0.45</title></path><text class="val" x="291.0" y="53">0.45</text><text class="lab" x="180" y="83" text-anchor="end">line on 12 lags</text><path class="bar" d="M190,72 H316.1 A4,4 0 0 1 320.1,76 V82 A4,4 0 0 1 316.1,86 H190 Z"><title>line on 12 lags: 0.63</title></path><text class="val" x="328.1" y="83">0.63</text><text class="lab" x="180" y="113" text-anchor="end">last year + growth</text><path class="bar" d="M190,102 H326.5 A4,4 0 0 1 330.5,106 V112 A4,4 0 0 1 326.5,116 H190 Z"><title>last year + growth: 0.68</title></path><text class="val" x="338.5" y="113">0.68</text><text class="lab" x="180" y="143" text-anchor="end">same as last year</text><path class="bar" d="M190,132 H495.9 A4,4 0 0 1 499.9,136 V142 A4,4 0 0 1 495.9,146 H190 Z"><title>same as last year: 1.50</title></path><text class="val" x="507.9" y="143">1.50</text><text class="lab" x="180" y="173" text-anchor="end">trees on 12 lags</text><path class="bar" d="M190,162 H541.3 A4,4 0 0 1 545.3,166 V172 A4,4 0 0 1 541.3,176 H190 Z"><title>trees on 12 lags: 1.72</title></path><text class="val" x="553.3" y="173">1.72</text><text class="lab" x="180" y="203" text-anchor="end">same as last month</text><path class="bar" d="M190,192 H626.0 A4,4 0 0 1 630.0,196 V202 A4,4 0 0 1 626.0,206 H190 Z"><title>same as last month: 2.13</title></path><text class="val" x="638.0" y="203">2.13</text></svg></div></div><figcaption>Seven forecasters, the same twelve exams. Real scores from this lesson.</figcaption></figure>
+  <p>Start with the simple ones, because they set the bar. <strong>Last year plus growth</strong> takes last year's 12 numbers and adds how much the average rose. That's two lines of code, and it misses by just 0.68. If your model can't beat that, don't ship it.</p>
+  <p><strong>Holt-Winters</strong> is a classic from around 1960. It keeps a running note of the level, the growth and the season, and it trusts new months more than old ones. It misses by 0.45. For one series with a clear season, it's still a great first choice.</p>
+  <p>Now the trees. In <a href="/learn/machine-learning/trees-and-boosting/">lesson 5</a> they were the stars. Here they miss by 1.72, worse than copying last year. What went wrong?</p>
+
+  <h2 id="why-trees-get-stuck">Why trees get stuck</h2>
+  <p>A tree puts each row in a box and answers with the average of what it saw in that box. So it can never say a number higher than the highest one it learned from. But this line sets a new record almost every year. For 1998, the most the trees ever guessed was 365.2. The real peak was 369.1.</p>
+  <p>The fix is one line: <code>past.diff()</code>. Don't ask for next month's number. Ask how much it will <em>change</em>. The changes look the same in 1965 and in 1995, so the trees have seen them all before. Then add the changes back up. The same model now misses by 0.42, the best score on the list.</p>
+  <div class="widget" id="fc">
+    <h3>Pick a forecaster and a year</h3>
+    <div class="controls"><div class="seg wrap" id="fc-m"><button type="button" aria-pressed="true">same as last month</button><button type="button" aria-pressed="false">same as last year</button><button type="button" aria-pressed="false">last year + growth</button><button type="button" aria-pressed="false">Holt-Winters</button><button type="button" aria-pressed="false">line on 12 lags</button><button type="button" aria-pressed="false">trees on 12 lags</button><button type="button" aria-pressed="false">trees on the changes</button></div></div>
+    <div class="controls"><label class="lbl" for="fc-r">Year to forecast</label><input type="range" id="fc-r" min="1990" max="2001" step="1" value="1998"><b id="fc-y">1998</b></div>
+    <svg class="wsvg" id="fc-svg" viewBox="0 0 660 320" role="img" aria-label="Forecast against what happened"></svg>
+    <div class="readout"><span>average miss, this year <b id="fc-miss"></b></span><span>all 12 years <b id="fc-all"></b></span></div>
+    <p class="wmsg" id="fc-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">Blue is what happened, in ppm. Orange is the guess, made at the end of the year before. All of it comes from this lesson's code. Try "trees on 12 lags", then "trees on the changes".</p>
+
+  <h2 id="how-sure-are-you">How sure are you?</h2>
+  <p>A forecast with no range is only half an answer. "369" sounds certain. "369, give or take 0.8" is honest. The last part of the code builds that range from the model's own misses. It takes the first 8 years, finds the band that held 90% of them, and tries that band on the last 4 years.</p>
+  <p>It held 75%, not 90%. Why? Look at 1998 in the box above. CO2 rose by 2.9 ppm that year, more than in any other year in this data. Nothing in the past eight years looked like that. This is the most useful thing in the whole lesson. <strong>A forecast range only covers the kind of surprise you've had before.</strong></p>
+
+  <aside class="note careful">
+    <p class="note-label">Three ways to fool yourself with time</p>
+    <p><strong>Shuffling.</strong> A random split lets the model peek at next month. Always cut by time.</p>
+    <p><strong>Late facts.</strong> "Rain next week" is a great feature, if you know it when you forecast. You don't. You only have a forecast of the rain.</p>
+    <p><strong>No simple rival.</strong> A miss of 0.63 sounds small. Only next to 0.68 for the two-line guess do you see that the straight line barely earned its place.</p>
+  </aside>
+
+  <h2 id="now-try-your-crashes">Now try your crashes</h2>
+  <p>Swap the CO2 for your own data. These lines count the crashes in each month, straight from your warehouse:</p>
+  <figure class="code"><figcaption><span>Python</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln">crashes = duckdb.connect("data/warehouse.duckdb", read_only=True).sql("""</span>
+<span class="ln">    select date_trunc('month', accident_date) as month, count(*) as crashes</span>
+<span class="ln">    from stg_accidents group by 1 order by 1</span>
+<span class="ln">""").df().set_index("month")["crashes"].asfreq("MS").astype(float)</span></code></pre></figure>
+  <p>Drop the newest months if the release isn't complete yet, and test on the years from 2019. Before you run it, write down one guess: what will the lockdowns of 2020 do to your range? We don't show a result here on purpose. This one is yours to find, and it's a good story for an interview.</p>
+
+  <div class="quiz" data-quiz="lesson-15">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-15-1"><p class="qtext" id="q-lesson-15-1">Why can't you split a time series at random?</p><div class="qopts"><button type="button" class="qopt">Random splits are too slow</button><button type="button" class="qopt" data-ok>The model would learn from months that come after the ones it guesses</button><button type="button" class="qopt">The months must stay in alphabetical order</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>In real life you never have next month's number. Cut by time, and walk forward.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-15-2"><p class="qtext" id="q-lesson-15-2">Trees learned from numbers up to 366.7. The real value climbs to 369. What can they answer at most?</p><div class="qopts"><button type="button" class="qopt" data-ok>About 366.7, the top of what they saw</button><button type="button" class="qopt">369, if there are enough trees</button><button type="button" class="qopt">Any number, like a straight line can</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A tree answers with averages of what it has seen. Teach it the changes instead of the level.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-15-3"><p class="qtext" id="q-lesson-15-3">Your new model misses by 0.63. Is that good?</p><div class="qopts"><button type="button" class="qopt">Yes, it's under 1</button><button type="button" class="qopt">No, it should be zero</button><button type="button" class="qopt" data-ok>You can't say until you compare it with a simple guess</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>"Last year plus growth" got 0.68 with two lines. A score only means something next to a simple rival.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Shops forecast sales, hospitals forecast beds, and power companies forecast tomorrow's demand for every half hour. The people who are good at it all do the same two things first: they plot the series, and they build the dumb forecast. Many projects end there, because the dumb one is good enough.</p>
+  </aside>
+{% endraw %}

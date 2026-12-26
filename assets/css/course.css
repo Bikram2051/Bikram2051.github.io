@@ -328,6 +328,8 @@ svg .edge.acc { stroke: var(--accent); stroke-width: 2; }
 svg .edge.muted { stroke: var(--line); }
 svg .flag { fill: var(--warn); }
 svg .okdot { fill: var(--accent); }
+svg .km-a { fill: var(--series-1); }
+svg .km-b { fill: var(--series-2); }
 svg .acc-fill { fill: var(--accent); }
 svg .ink-on-acc { fill: var(--on-accent); font: 720 12px var(--sans); }
 svg .muted-fill { fill: var(--line); }
@@ -395,7 +397,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .cm .badc { background: var(--warn-soft); }
 .thr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1.1rem; align-items: start; }
 @media (max-width: 45rem) { .thr-grid { grid-template-columns: 1fr; } }
-.calc-out, .wbig { font: 760 2.2rem/1.1 var(--sans); font-stretch: 84%; color: var(--accent); }
+.calc-out, /* The box you draw a digit in (lesson 16) */
+.dg-grid { display: grid; grid-template-columns: 12.5rem 7rem minmax(0, 1fr); gap: 1rem 1.4rem; align-items: start; margin: 0.8rem 0; }
+.dg-grid p { font-size: 0.875rem; font-weight: 640; margin: 0 0 0.35rem; }
+#dg-pad, #dg-small { display: block; width: 100%; height: auto; background: var(--surface); border: 1.5px solid var(--mark-quiet); border-radius: 4px; }
+#dg-pad { cursor: crosshair; touch-action: none; }
+#dg-pad path { fill: none; stroke: var(--ink); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.dg-row { display: grid; grid-template-columns: 1rem minmax(0, 1fr) 2.8rem; gap: 0.6rem; align-items: center; margin-bottom: 0.2rem; font: 500 0.875rem var(--font-mono); }
+.dg-row .wb-track { height: 0.8rem; }
+.dg-row span { text-align: right; }
+.dg-row.is-top .wb-fill { background: var(--series-2); }
+@media (max-width: 45rem) { .dg-grid { grid-template-columns: minmax(0, 12.5rem) minmax(0, 6rem); } .dg-grid > :last-child { grid-column: 1 / -1; } }
+.wbig { font: 760 2.2rem/1.1 var(--sans); font-stretch: 84%; color: var(--accent); }
 .wbig { margin: 0.4rem 0 0; }
 .wbig.off { color: var(--ink); }
 .formula { font: 400 0.8125rem var(--font-mono); color: var(--muted); overflow-x: auto; white-space: nowrap; }

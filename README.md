@@ -70,10 +70,12 @@ Leave the `{% raw %}` and `{% endraw %}` marks where they are. The lessons show 
 2. Add one line for it in `_data/courses.yml`, in the part where it belongs:
 
 ```yaml
-- { page: clustering, code: L14, title: "Find groups", time: "1 to 2 hours" }
+- { page: clustering, code: L14, title: "Find groups nobody labelled", time: "1 hour" }
 ```
 
 That's all. The dashboard, the lesson list, Previous and Next, the counts and the search pick it up by themselves.
+
+If the lesson has something to try that needs a script of its own, put the script in `assets/js/courses/` and name it at the top of the lesson, for example `script: ml-clustering`. Only that lesson loads it.
 
 ### Add a course
 

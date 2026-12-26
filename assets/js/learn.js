@@ -39,13 +39,15 @@
       });
     });
   }
-  // The road on a course's front page: a stop fills in when every lesson up to the next one is done
+  // The road on a course's front page: a stop fills in when every lesson up to the next one is done.
+  // The last stop runs to the end of its part.
   function road() {
     var c = COURSES[document.body.getAttribute('data-course')], stops = all('.route a.stop');
     if (!c || !stops.length) return;
     var ticks = done(c), from = stops.map(function (a) { var bits = a.getAttribute('href').split('/'); for (var i = 0; i < c.lessons.length; i++) if (bits.indexOf(c.lessons[i][1]) > -1) return i; return -1; });
     stops.forEach(function (a, i) {
-      var part = c.lessons.slice(from[i], i + 1 < from.length ? from[i + 1] : from[i] + 1);
+      var last = i + 1 === from.length, name = from[i] > -1 && c.lessons[from[i]][3];
+      var part = c.lessons.slice(from[i], last ? c.lessons.length : from[i + 1]).filter(function (l) { return !last || l[3] === name; });
       a.classList.toggle('is-done', from[i] > -1 && part.every(function (l) { return ticks[l[0]]; }));
     });
   }
@@ -96,8 +98,16 @@
       });
     });
     var wanted = function () { var h = location.hash.slice(1); return tabs.some(function (t) { return t.getAttribute('data-tab') === h; }) ? h : ''; };
+    // A link to one course lands with both tabs in view, not below them
+    var land = function () {
+      var panel = document.getElementById(wanted());
+      if (!panel) return;
+      panel.style.scrollMarginTop = Math.round(panel.getBoundingClientRect().top - bar.getBoundingClientRect().top + 24) + 'px';
+      panel.scrollIntoView({ behavior: 'instant', block: 'start' });
+    };
     choose(wanted() || tabs[0].getAttribute('data-tab'));
-    addEventListener('hashchange', function () { if (wanted()) choose(wanted(), 'link'); });
+    if (wanted()) { land(); addEventListener('load', land); }
+    addEventListener('hashchange', function () { if (wanted()) { choose(wanted(), 'link'); land(); } });
   }
 
   /* ---------- the big numbers count up once ---------- */

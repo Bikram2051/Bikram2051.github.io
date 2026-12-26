@@ -12,18 +12,26 @@ description: >-
     <dt id="api">API</dt><dd>A way for one program to ask another for something over the web. Ours answers <code>POST /predict</code> (<a href="/learn/machine-learning/model-api/">L10</a>).</dd>
     <dt id="asset-check">Asset check</dt><dd>A test on a Dagster asset. If it's a blocking check and it fails, everything after it stops (<a href="/learn/machine-learning/dagster/">L12</a>).</dd>
     <dt id="auc-roc-auc">AUC (ROC AUC)</dt><dd>Take one KSI driver and one other. It's the chance that the model gives the KSI driver the higher risk. 0.5 is a coin toss (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
+    <dt id="autograd">Autograd</dt><dd>The part of PyTorch that works out every slope for you. It does the blame-passing from <a href="/learn/machine-learning/neural-network-by-hand/">L8</a> (<a href="/learn/machine-learning/pytorch/">L16</a>).</dd>
     <dt id="average-precision">Average precision</dt><dd>A score for rare things that mixes precision and recall. Compare it with how common the thing is, not with 1 (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
     <dt id="backpropagation">Backpropagation</dt><dd>Finding each weight's share of the blame, from the answer back to the start (<a href="/learn/machine-learning/neural-network-by-hand/">L8</a>).</dd>
+    <dt id="batch">Batch</dt><dd>A handful of rows the model learns from in one step, such as 32 pictures (<a href="/learn/machine-learning/neural-network-by-hand/">L8</a>, <a href="/learn/machine-learning/pytorch/">L16</a>).</dd>
     <dt id="batch-scoring">Batch scoring</dt><dd>Scoring every record in one go and saving the results. The other way is one request at a time (<a href="/learn/machine-learning/dagster/">L12</a>).</dd>
     <dt id="calibration">Calibration</dt><dd>Do the numbers match real life? Of the drivers given 20%, do about 20% get hurt? (<a href="/learn/machine-learning/scoring-a-model/">L3</a>, <a href="/learn/machine-learning/monitoring/">L13</a>)</dd>
+    <dt id="clustering">Clustering</dt><dd>Finding groups in data that has no labels (<a href="/learn/machine-learning/clustering/">L14</a>).</dd>
     <dt id="confusion-matrix">Confusion matrix</dt><dd>Four counts for one threshold: caught, false alarms, missed, and rightly left alone (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
+    <dt id="convolutional-network-cnn">Convolutional network (CNN)</dt><dd>A network that slides small windows over a picture and looks for the same pattern everywhere (<a href="/learn/machine-learning/pytorch/">L16</a>).</dd>
     <dt id="cross-validation">Cross-validation</dt><dd>Practice exams made from the training data. You use them to pick settings without touching the test set (<a href="/learn/machine-learning/tuning/">L6</a>).</dd>
     <dt id="drift">Drift</dt><dd>When the world moves away from what the model learned. The facts can change, or the results, or both (<a href="/learn/machine-learning/monitoring/">L13</a>).</dd>
     <dt id="epoch">Epoch</dt><dd>One full pass over the training data (<a href="/learn/machine-learning/neural-network-by-hand/">L8</a>).</dd>
+    <dt id="exponential-smoothing-holt-winters">Exponential smoothing (Holt-Winters)</dt><dd>A classic forecast that keeps notes of the level, the growth and the season, and trusts new months more (<a href="/learn/machine-learning/time-series/">L15</a>).</dd>
     <dt id="feature">Feature</dt><dd>A fact the model may use to make its guess, such as the speed zone (<a href="/learn/machine-learning/features-table/">S0</a>, <a href="/learn/machine-learning/features-and-leakage/">L4</a>).</dd>
+    <dt id="fine-tuning">Fine-tuning</dt><dd>Taking a model that someone else trained on a lot of data, and teaching it your own last step (<a href="/learn/machine-learning/pytorch/">L16</a>).</dd>
     <dt id="gradient-descent">Gradient descent</dt><dd>Learning by taking small steps downhill, again and again (<a href="/learn/machine-learning/a-line-that-learns/">L1</a>).</dd>
     <dt id="hyperparameter">Hyperparameter</dt><dd>A setting you choose before training, such as how deep a tree can grow. A parameter is a number the model learns (<a href="/learn/machine-learning/tuning/">L6</a>).</dd>
+    <dt id="k-means">K-means</dt><dd>Drop k flags, let every row join the nearest one, move each flag to the middle of its group, and repeat (<a href="/learn/machine-learning/clustering/">L14</a>).</dd>
     <dt id="label">Label</dt><dd>The answer the model learns to guess. Ours is <code>is_ksi</code> (<a href="/learn/machine-learning/features-table/">S0</a>).</dd>
+    <dt id="lag">Lag</dt><dd>The value from some steps ago, used as a feature. "Sales 12 months ago" is a lag of 12 (<a href="/learn/machine-learning/time-series/">L15</a>).</dd>
     <dt id="leakage">Leakage</dt><dd>A fact that sneaks in, though you wouldn't know it when the model has to guess. It makes scores look too good (<a href="/learn/machine-learning/features-and-leakage/">L4</a>).</dd>
     <dt id="learning-rate">Learning rate</dt><dd>The size of each step downhill. If it's too big, the model goes wild (<a href="/learn/machine-learning/a-line-that-learns/">L1</a>).</dd>
     <dt id="log-loss">Log loss</dt><dd>A way to score a yes or no guess. Being sure and wrong costs the most. 0.693 means "knows nothing" (<a href="/learn/machine-learning/logistic-regression/">L2</a>).</dd>
@@ -31,19 +39,28 @@ description: >-
     <dt id="model-card">Model card</dt><dd>A one-page note about a model: what it's for, its data, its scores for each group, and its weak spots (<a href="/learn/machine-learning/explain-the-model/">L7</a>, <a href="/learn/machine-learning/train-gate-track/">L9</a>).</dd>
     <dt id="odds-ratio">Odds ratio</dt><dd>How many times the odds multiply when a fact goes up by one (<a href="/learn/machine-learning/logistic-regression/">L2</a>).</dd>
     <dt id="one-hot-encoding">One-hot encoding</dt><dd>Turning a word into columns of 0s and 1s, with one column for each value (<a href="/learn/machine-learning/features-and-leakage/">L4</a>).</dd>
+    <dt id="optimiser">Optimiser</dt><dd>The part that takes the step downhill. Adam is the usual first choice (<a href="/learn/machine-learning/pytorch/">L16</a>).</dd>
     <dt id="overfitting">Overfitting</dt><dd>Learning the old data by heart, so new data is guessed badly (<a href="/learn/machine-learning/trees-and-boosting/">L5</a>).</dd>
     <dt id="partial-dependence">Partial dependence</dt><dd>The average guess if everyone had the same value for one fact (<a href="/learn/machine-learning/explain-the-model/">L7</a>).</dd>
+    <dt id="pca">PCA</dt><dd>Principal component analysis. It squeezes many columns into a few new ones and keeps as much of the difference between rows as it can (<a href="/learn/machine-learning/clustering/">L14</a>).</dd>
     <dt id="permutation-importance">Permutation importance</dt><dd>How far the score drops when you shuffle one column (<a href="/learn/machine-learning/explain-the-model/">L7</a>).</dd>
     <dt id="pipeline">Pipeline</dt><dd>The prep steps and the model glued into one object, so they always run together (<a href="/learn/machine-learning/features-and-leakage/">L4</a>).</dd>
     <dt id="precision">Precision</dt><dd>Of the cases you flagged, how many were right (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
+    <dt id="prediction-interval">Prediction interval</dt><dd>The range around a forecast. It only covers the kind of surprise you've had before (<a href="/learn/machine-learning/time-series/">L15</a>).</dd>
     <dt id="psi">PSI</dt><dd>Population Stability Index. It shows how far a column has moved. Under 0.1 is steady. Over 0.25 means act (<a href="/learn/machine-learning/monitoring/">L13</a>).</dd>
     <dt id="quality-gate">Quality gate</dt><dd>A pass mark you set first. A new model must meet it before it takes over (<a href="/learn/machine-learning/train-gate-track/">L9</a>).</dd>
-    <dt id="recall">Recall</dt><dd>Of all the real cases, how many the model caught (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
     <dt id="recalibration">Recalibration</dt><dd>Fixing the size of the guesses without training again. Ours moves them all by the same amount (<a href="/learn/machine-learning/monitoring/">L13</a>).</dd>
+    <dt id="recall">Recall</dt><dd>Of all the real cases, how many the model caught (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
     <dt id="relu">ReLU</dt><dd>A simple rule: keep a number if it's above zero, else make it zero. It lets a network bend (<a href="/learn/machine-learning/neural-network-by-hand/">L8</a>).</dd>
+    <dt id="seasonality">Seasonality</dt><dd>The shape that comes back every year, week or day (<a href="/learn/machine-learning/time-series/">L15</a>).</dd>
     <dt id="sigmoid">Sigmoid</dt><dd>The curve shaped like an S. It turns any number into a chance between 0 and 1 (<a href="/learn/machine-learning/logistic-regression/">L2</a>).</dd>
+    <dt id="silhouette-score">Silhouette score</dt><dd>Are you closer to your own group than to the next one? Near 1 means clear groups, near 0 means a blur (<a href="/learn/machine-learning/clustering/">L14</a>).</dd>
+    <dt id="supervised-and-unsupervised-learning">Supervised and unsupervised learning</dt><dd>Supervised means the data has the answers in it. Unsupervised means it doesn't, and you look for patterns instead (<a href="/learn/machine-learning/clustering/">L14</a>).</dd>
+    <dt id="tensor">Tensor</dt><dd>A numpy array that can also remember how it was made. PyTorch needs that to find the slopes (<a href="/learn/machine-learning/pytorch/">L16</a>).</dd>
     <dt id="test-set">Test set</dt><dd>Data you hold back and use once, at the end, to see how the model does in real life (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
     <dt id="threshold">Threshold</dt><dd>The line you draw. Above it, you flag the case. People choose it, not the model (<a href="/learn/machine-learning/scoring-a-model/">L3</a>).</dd>
+    <dt id="time-series">Time series</dt><dd>One number written down again and again over time, such as crashes per month (<a href="/learn/machine-learning/time-series/">L15</a>).</dd>
     <dt id="training-serving-skew">Training/serving skew</dt><dd>When you prepare data one way in training and another way in use. Pipelines stop this (<a href="/learn/machine-learning/scoring-a-model/">L3</a>, <a href="/learn/machine-learning/features-and-leakage/">L4</a>).</dd>
+    <dt id="walk-forward-testing-backtest">Walk-forward testing (backtest)</dt><dd>Stand at one point in time, forecast the next step, check it, move on and repeat (<a href="/learn/machine-learning/time-series/">L15</a>).</dd>
   </dl>
 {% endraw %}
