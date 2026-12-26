@@ -1,0 +1,205 @@
+---
+title: "Rules that don't lie"
+description: >-
+  Five rules that pick out the fair two-car crashes, written in SQL. They can't be fooled by missing values. And you can change the limits from the command line.
+---
+{% raw %}
+<p class="hook">12,357 vehicles have no recorded weight. Without one small fix, some of them would pass the weight check. Ouch.</p>
+  <p class="goal"><strong>Goal:</strong> five rules that pick out the fair two-car crashes, written in SQL. They can't be fooled by missing values. And you can change the limits from the command line.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>We want to compare light cars with heavy cars, and it has to be fair. So a crash only counts if it has two ordinary passenger vehicles. Both need a weight that makes sense, one driver and a usable year. A bus hitting a bike tells you nothing about car weight! These five rules are called the <strong>business logic</strong>. They're the choices that make a number mean what people think it means. If you only get one part of a pipeline right, make it this one.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th class="r">Step</th><th>A crash passes if…</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td class="r">1</td><td>it has exactly two vehicles</td><td>one "other car" per driver</td></tr>
+        <tr><td class="r">2</td><td>both are cars, station wagons, utes, panel vans or taxis</td><td>we compare like with like</td></tr>
+        <tr><td class="r">3</td><td>both weights are between 600 and 3,500 kg</td><td>outside that, it's a typing mistake or not a car</td></tr>
+        <tr><td class="r">4</td><td>each vehicle has just one driver on record</td><td>one result per vehicle</td></tr>
+        <tr><td class="r">5</td><td>both cars have a usable year</td><td>we need it for the car's age</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="1-the-trap-a-car-with-no-weight-passes-the-weight-check">1. The trap: a car with no weight passes the weight check</h2>
+  <p>A crash passes step 3 if <em>every</em> vehicle's weight is OK. In SQL, <code>bool_and()</code> asks, "is every value true?" But what if a weight is blank? "Is it between 600 and 3,500?" isn't true or false. It's NULL, which means "don't know". And <code>bool_and()</code> <strong>skips NULLs</strong>, like all SQL totals do. So a crash with one 1,400 kg car and one mystery car sails right through! Try it:</p>
+
+  <div class="widget" id="nt">
+    <h3>Try it: the NULL trap</h3>
+    <p style="font-size: 14px; margin: 0 0 6px;">Pick a weight for each car in a two-car crash.</p>
+    <div class="controls"><span class="lbl">Car A</span><div class="seg" id="nt-a" role="group" aria-label="Car A weight"><button type="button" aria-pressed="true" data-w="1400">1,400 kg</button><button type="button" aria-pressed="false" data-w="">blank</button><button type="button" aria-pressed="false" data-w="300">300 kg</button></div></div>
+    <div class="controls"><span class="lbl">Car B</span><div class="seg" id="nt-b" role="group" aria-label="Car B weight"><button type="button" aria-pressed="false" data-w="1300">1,300 kg</button><button type="button" aria-pressed="true" data-w="">blank</button><button type="button" aria-pressed="false" data-w="4200">4,200 kg</button></div></div>
+    <div class="nt-row">
+      <div class="nt-col"><h5>Without coalesce</h5><div id="nt-raw"></div></div>
+      <div class="nt-col"><h5>With coalesce(…, false)</h5><div id="nt-fixed"></div></div>
+    </div>
+    <p class="widget-cap" id="nt-say"></p>
+  </div>
+
+  <p>The fix is one word. <code>coalesce(x, false)</code> means "use x, but if x is NULL, use false". Now a car with no weight fails the weight check, and that's the honest answer. Put the vehicle checks in <code>dbt_project/models/intermediate/int_vehicle_checks.sql</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/intermediate/int_vehicle_checks.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- One row per vehicle, with a true/false answer to each vehicle rule.</span></span>
+<span class="ln"><span class="c">--</span></span>
+<span class="ln"><span class="c">-- Every answer is wrapped in coalesce(..., false). Without it, a blank type or</span></span>
+<span class="ln"><span class="c">-- weight gives NULL ("don't know"), and bool_and() in the next model SKIPS</span></span>
+<span class="ln"><span class="c">-- NULLs, so a car with no recorded weight would quietly pass. It must fail.</span></span>
+<span class="ln">with drivers as (</span>
+<span class="ln">    select accident_no, vehicle_id, count(*) as drivers</span>
+<span class="ln">    from {{ ref('stg_persons') }}</span>
+<span class="ln">    where road_user_type = 'Drivers'</span>
+<span class="ln">    group by accident_no, vehicle_id</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">select</span>
+<span class="ln">    v.accident_no,</span>
+<span class="ln">    v.vehicle_id,</span>
+<span class="ln">    v.vehicle_type,</span>
+<span class="ln">    coalesce(</span>
+<span class="ln">        v.vehicle_type in ('Car', 'Station Wagon', 'Utility', 'Panel Van', 'Taxi'),</span>
+<span class="ln">        false</span>
+<span class="ln">    ) as is_passenger,</span>
+<span class="ln">    v.tare_weight_kg,</span>
+<span class="ln">    coalesce(</span>
+<span class="ln">        v.tare_weight_kg between {{ var('tare_weight_min_kg') }} and {{ var('tare_weight_max_kg') }},</span>
+<span class="ln">        false</span>
+<span class="ln">    ) as is_tare_ok,</span>
+<span class="ln">    coalesce(d.drivers, 0) as drivers,</span>
+<span class="ln">    v.year_made,</span>
+<span class="ln">    a.accident_year,</span>
+<span class="ln">    case</span>
+<span class="ln">        when v.year_made_text is null then 'blank'</span>
+<span class="ln">        when v.year_made is null then 'not a number'</span>
+<span class="ln">        when v.year_made in (0, 1900) then 'placeholder'</span>
+<span class="ln">        when v.year_made &gt; a.accident_year then 'later than crash'</span>
+<span class="ln">        else 'ok'</span>
+<span class="ln">    end as year_check,</span>
+<span class="ln">    v.snapshot</span>
+<span class="ln">from {{ ref('stg_vehicles') }} as v</span>
+<span class="ln">inner join {{ ref('stg_accidents') }} as a</span>
+<span class="ln">    on a.accident_no = v.accident_no</span>
+<span class="ln">left join drivers as d</span>
+<span class="ln">    on d.accident_no = v.accident_no</span>
+<span class="ln">    and d.vehicle_id = v.vehicle_id</span></code></pre></figure>
+  <p>The part called <code>drivers</code> counts the drivers in each vehicle. The <code>left join</code> keeps vehicles that have none, so they get 0 and fail step 4. The <code>case</code> gives each year a verdict in words. Words are much easier to count and check than true or false.</p>
+  <p>Next come the answers for each crash, in <code>dbt_project/models/intermediate/int_crash_selection.sql</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/intermediate/int_crash_selection.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- One row per crash: which of the five selection steps it passes.</span></span>
+<span class="ln"><span class="c">-- A crash passes a step only if it passed every step before it.</span></span>
+<span class="ln">with per_crash as (</span>
+<span class="ln">    select</span>
+<span class="ln">        accident_no,</span>
+<span class="ln">        count(*)                    as vehicles,</span>
+<span class="ln">        bool_and(is_passenger)      as all_passenger,</span>
+<span class="ln">        bool_and(is_tare_ok)        as all_tare_ok,</span>
+<span class="ln">        bool_and(drivers = 1)       as all_one_driver,</span>
+<span class="ln">        bool_and(year_check = 'ok') as all_years_ok</span>
+<span class="ln">    from {{ ref('int_vehicle_checks') }}</span>
+<span class="ln">    group by accident_no</span>
+<span class="ln">),</span>
+<span class="ln"></span>
+<span class="ln">answers as (</span>
+<span class="ln"><span class="c">    -- A crash with no vehicle rows at all still counts, and fails step 1.</span></span>
+<span class="ln">    select</span>
+<span class="ln">        a.accident_no,</span>
+<span class="ln">        a.snapshot,</span>
+<span class="ln">        coalesce(c.vehicles = 2, false)    as two_vehicles,</span>
+<span class="ln">        coalesce(c.all_passenger, false)   as all_passenger,</span>
+<span class="ln">        coalesce(c.all_tare_ok, false)     as all_tare_ok,</span>
+<span class="ln">        coalesce(c.all_one_driver, false)  as all_one_driver,</span>
+<span class="ln">        coalesce(c.all_years_ok, false)    as all_years_ok</span>
+<span class="ln">    from {{ ref('stg_accidents') }} as a</span>
+<span class="ln">    left join per_crash as c</span>
+<span class="ln">        on c.accident_no = a.accident_no</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">select</span>
+<span class="ln">    accident_no,</span>
+<span class="ln">    two_vehicles as passed_step_1,</span>
+<span class="ln">    two_vehicles and all_passenger as passed_step_2,</span>
+<span class="ln">    two_vehicles and all_passenger and all_tare_ok as passed_step_3,</span>
+<span class="ln">    two_vehicles and all_passenger and all_tare_ok and all_one_driver as passed_step_4,</span>
+<span class="ln">    two_vehicles and all_passenger and all_tare_ok and all_one_driver and all_years_ok</span>
+<span class="ln">        as passed_step_5,</span>
+<span class="ln">    snapshot</span>
+<span class="ln">from answers</span></code></pre></figure>
+  <p>Each step builds on the one before. A crash passes step 4 only if it passed 1, 2 and 3. And what about a crash with no vehicles on file? The <code>left join</code> from <code>stg_accidents</code> keeps it in the list, and it fails. That's better than having it vanish without a word.</p>
+  <p>Last, their tests, in <code>dbt_project/models/intermediate/_intermediate.yml</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/intermediate/_intermediate.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">version: 2</span>
+<span class="ln"></span>
+<span class="ln">models:</span>
+<span class="ln">  - name: int_vehicle_checks</span>
+<span class="ln">    description: One row per vehicle, with the vehicle-level rules as true/false.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: is_passenger</span>
+<span class="ln">        data_tests: [not_null]</span>
+<span class="ln">      - name: is_tare_ok</span>
+<span class="ln">        data_tests: [not_null]</span>
+<span class="ln">      - name: year_check</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: ["ok", "blank", "not a number", "placeholder", "later than crash"]</span>
+<span class="ln"></span>
+<span class="ln">  - name: int_crash_selection</span>
+<span class="ln">    description: One row per crash, with the five selection steps as true/false.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: accident_no</span>
+<span class="ln">        data_tests: [unique, not_null]</span></code></pre></figure>
+  <p><code>not_null</code> on <code>is_tare_ok</code> guards against the trap. If anyone ever takes out the <code>coalesce</code>, this test fails. <code>accepted_values</code> speaks up if a new, strange verdict appears.</p>
+
+  <h2 id="2-break-it-on-purpose">2. Break it on purpose</h2>
+  <p>Take out the <code>coalesce(</code> … <code>, false)</code> around <code>is_tare_ok</code>. Save the file and run <code>dbt build</code>:</p>
+  <figure class="out bad"><figcaption>Real output with the coalesce removed. (It's from the finished project, so your step numbers will be lower.)</figcaption><pre><code>13:56:58  16 of 27 FAIL 12357 not_null_int_vehicle_checks_is_tare_ok ..................... [FAIL 12357 in 0.06s]
+...
+13:56:58  17 of 27 SKIP relation main.int_crash_selection ................................ [SKIP]
+13:56:58  19 of 27 SKIP test unique_int_crash_selection_accident_no ...................... [SKIP]
+13:56:58  18 of 27 SKIP test not_null_int_crash_selection_accident_no .................... [SKIP]
+13:56:58  20 of 27 SKIP relation main.fct_driver_pairs ................................... [SKIP]
+13:56:58  21 of 27 SKIP relation main.rpt_selection_flow ................................. [SKIP]
+...
+13:56:58  26 of 27 SKIP relation main.rpt_metrics ........................................ [SKIP]
+...
+13:56:58  [ERROR]: in test not_null_int_vehicle_checks_is_tare_ok (models/intermediate/_intermediate.yml)
+13:56:58    Got 12357 results, configured to fail if != 0
+...
+13:56:58  Done. PASS=15 WARN=0 ERROR=1 SKIP=11 NO-OP=0 REUSED=0 TOTAL=27</code></pre></figure>
+  <p>Now 12,357 vehicles have a NULL answer. Those are the same 12,357 blank weights you counted in <a href="/learn/data-engineering/sql-from-zero/">lesson 6</a>! The test fails, and dbt <strong>skips everything after it</strong>. So no wrong number ever reaches a report. Put the <code>coalesce</code> back and build again.</p>
+
+  <h2 id="3-limits-you-can-change-without-touching-the-code">3. Limits you can change without touching the code</h2>
+  <p>The limits of 600 and 3,500 kg aren't typed into the SQL. They're <strong>variables</strong> in <code>dbt_project.yml</code>, and the SQL reads them with <code>{{ var('tare_weight_min_kg') }}</code>. So you can ask "what if the limit were 700 kg?" and not edit a single file:</p>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> in dbt_project</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">dbt build --vars "{tare_weight_min_kg: 700}"</span></code></pre></figure>
+  <p>How much does the answer move when you change a limit? Checking that is called a <strong>sensitivity analysis</strong>. We ran it eleven times, and these are the real results:</p>
+
+  <div class="widget" id="sens">
+    <h3>Try it: move the weight limits</h3>
+    <div class="controls">
+      <div class="seg" id="sens-which" role="group" aria-label="Which limit">
+        <button type="button" aria-pressed="true" data-which="min">lowest weight</button>
+        <button type="button" aria-pressed="false" data-which="max">highest weight</button>
+      </div>
+      <input type="range" id="sens-range" min="0" max="6" step="1" value="2" aria-label="Limit value">
+      <span class="lbl" id="sens-label"></span>
+    </div>
+    <div class="sens-grid">
+      <div>Step 3: weights in range<b id="sens-3"></b><span class="delta" id="sens-3d"></span></div>
+      <div>Step 4: one driver each<b id="sens-4"></b><span class="delta" id="sens-4d"></span></div>
+      <div>Step 5: the model sample<b id="sens-5"></b><span class="delta" id="sens-5d"></span></div>
+    </div>
+    <p class="widget-cap" id="sens-say"></p>
+  </div>
+  <p>From 400 to 800 kg, the answer hardly moves. Then it drops fast. At 1,000 kg you lose almost 5,000 crashes, because lots of real small cars weigh less than a tonne. So 600 kg is a safe choice, and now you can prove it. That's just the kind of proof people will ask you for.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>NULLs come up in nearly every SQL interview, often as a puzzle like this one. Good engineers decide what "unknown" should mean for each rule, and they write it in the code. Then they add a test that fails if anyone changes it. They also use variables for their limits. That way, "we picked 600 because…" is something anyone can check again.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-8">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-8-1"><p class="qtext" id="q-lesson-8-1"><code>bool_and</code> looks at two cars. One weight is fine. The other is unknown (NULL). What does it say?</p><div class="qopts"><button type="button" class="qopt" data-ok>true, because it skips the NULL</button><button type="button" class="qopt">false, because one of the two cars is unknown</button><button type="button" class="qopt">An error, because NULL isn't allowed</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>That's the whole trap. It only looks at the one good car and says "all fine".</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-8-2"><p class="qtext" id="q-lesson-8-2">What does <code>coalesce(x, false)</code> do?</p><div class="qopts"><button type="button" class="qopt">It turns every value into false</button><button type="button" class="qopt" data-ok>It uses x, but if x is NULL, it uses false</button><button type="button" class="qopt">It looks for rows where x is NULL and deletes them all</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>So a car with no weight now fails the check. That's the honest answer, because we just don't know.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-8-3"><p class="qtext" id="q-lesson-8-3">Your boss asks, "What if the lowest weight were 700 kg?" What do you do?</p><div class="qopts"><button type="button" class="qopt">Open every SQL file, find the old number and type in the new one</button><button type="button" class="qopt">Say that nobody can know</button><button type="button" class="qopt" data-ok>Change the variable on the command line and run it again</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The limits are variables, so you can try any number and not edit a single file.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

@@ -1,0 +1,441 @@
+---
+title: "Other engines and warehouses"
+description: >-
+  When a job ad names a tool, you'll know what it's for. And you'll be able to say how this pipeline would change if a company used that tool.
+---
+{% raw %}
+<p class="hook">Job ads name dozens of tools. The secret? They all do the same few jobs, and you've already done every one.</p>
+  <p class="goal"><strong>Goal:</strong> when a job ad names a tool, you'll know what it's for. And you'll be able to say how this pipeline would change if a company used that tool.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>Every company picks its own tools, but the jobs never change. Bring data in. Store it. Clean it. Check it. Run it on a timer. Ship changes safely. You've now done each of those jobs once! The next three parts swap one tool at a time and show you what changes. That's what people really want to know when they ask, "Have you used X?" If you know the job, a new tool is mostly a new way to spell it.</p>
+  </div>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 900 250" role="img" aria-label="Six jobs and the tools for each. Bring data in: Python in this course; Fivetran, Airbyte, Data Factory, Kafka, Event Hubs. Store and query: DuckDB and an Azure lake; Snowflake, BigQuery, Redshift, Databricks, Fabric, Iceberg. Transform: dbt; SQLMesh, PySpark, Polars. Orchestrate: Dagster; Airflow, Prefect, Data Factory, Databricks Jobs. Ship changes: Git and GitHub Actions; Azure DevOps, Docker. Build the cloud: az commands; Terraform, Bicep, OpenTofu.">
+        <path class="edge dash" d="M10 98 H890"/>
+        <g data-say="Every data team has the same six jobs to do." data-each>
+          <rect class="box soft" x="10" y="10" width="140" height="46" rx="9"/>
+          <text class="t b" x="80" y="39" text-anchor="middle">Bring data in</text>
+          <rect class="box soft" x="158" y="10" width="140" height="46" rx="9"/>
+          <text class="t b" x="228" y="39" text-anchor="middle">Store and query</text>
+          <rect class="box soft" x="306" y="10" width="140" height="46" rx="9"/>
+          <text class="t b" x="376" y="39" text-anchor="middle">Transform</text>
+          <rect class="box soft" x="454" y="10" width="140" height="46" rx="9"/>
+          <text class="t b" x="524" y="39" text-anchor="middle">Orchestrate</text>
+          <rect class="box soft" x="602" y="10" width="140" height="46" rx="9"/>
+          <text class="t b" x="672" y="39" text-anchor="middle">Ship changes</text>
+          <rect class="box soft" x="750" y="10" width="140" height="46" rx="9"/>
+          <text class="t b" x="820" y="39" text-anchor="middle">Build the cloud</text>
+        </g>
+        <g data-say="These are the tools you used for them in this course." data-each>
+          <text class="t b acc" x="80" y="84" text-anchor="middle">Python (L4)</text>
+          <text class="t b acc" x="228" y="84" text-anchor="middle">DuckDB + lake</text>
+          <text class="t b acc" x="376" y="84" text-anchor="middle">dbt</text>
+          <text class="t b acc" x="524" y="84" text-anchor="middle">Dagster</text>
+          <text class="t b acc" x="672" y="84" text-anchor="middle">GitHub Actions</text>
+          <text class="t b acc" x="820" y="84" text-anchor="middle">az commands</text>
+        </g>
+        <g data-say="Fivetran and Airbyte bring data in without code. Kafka brings it in as it happens." data-each>
+          <text class="t s" x="80" y="122" text-anchor="middle">Fivetran</text>
+          <text class="t s" x="80" y="144" text-anchor="middle">Airbyte</text>
+          <text class="t s" x="80" y="166" text-anchor="middle">Data Factory</text>
+          <text class="t s" x="80" y="188" text-anchor="middle">Kafka</text>
+          <text class="t s" x="80" y="210" text-anchor="middle">Event Hubs</text>
+        </g>
+        <g data-say="Snowflake, BigQuery and Redshift are warehouses you rent." data-each>
+          <text class="t s" x="228" y="122" text-anchor="middle">Snowflake</text>
+          <text class="t s" x="228" y="144" text-anchor="middle">BigQuery</text>
+          <text class="t s" x="228" y="166" text-anchor="middle">Redshift</text>
+          <text class="t s" x="228" y="188" text-anchor="middle">Databricks (L17)</text>
+          <text class="t s" x="228" y="210" text-anchor="middle">Fabric OneLake</text>
+          <text class="t s" x="228" y="232" text-anchor="middle">Iceberg tables</text>
+        </g>
+        <g data-say="SQLMesh, PySpark and Polars do what your dbt models do." data-each>
+          <text class="t s" x="376" y="122" text-anchor="middle">SQLMesh</text>
+          <text class="t s" x="376" y="144" text-anchor="middle">PySpark (L17)</text>
+          <text class="t s" x="376" y="166" text-anchor="middle">Polars</text>
+        </g>
+        <g data-say="Airflow is the one job ads name most often." data-each>
+          <text class="t s" x="524" y="122" text-anchor="middle">Airflow</text>
+          <text class="t s" x="524" y="144" text-anchor="middle">Prefect</text>
+          <text class="t s" x="524" y="166" text-anchor="middle">Data Factory</text>
+          <text class="t s" x="524" y="188" text-anchor="middle">Databricks Jobs</text>
+        </g>
+        <g data-say="Docker packs your code so it runs the same anywhere." data-each>
+          <text class="t s" x="672" y="122" text-anchor="middle">Azure DevOps</text>
+          <text class="t s" x="672" y="144" text-anchor="middle">Docker images</text>
+        </g>
+        <g data-say="Terraform writes your cloud down as code." data-each>
+          <text class="t s" x="820" y="122" text-anchor="middle">Terraform</text>
+          <text class="t s" x="820" y="144" text-anchor="middle">Bicep</text>
+          <text class="t s" x="820" y="166" text-anchor="middle">OpenTofu</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Blue is what this course uses. Below the line is what you may meet in job ads. The six jobs stay the same, whichever tools a company picks.</figcaption>
+  </figure>
+
+  <h2 id="the-map-one-layer-at-a-time">The map, one layer at a time</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>This pipeline</th><th>Asked for most</th><th>New or growing</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Languages</strong></td><td>SQL, Python</td><td>SQL, Python</td><td>Polars, DuckDB</td><td>S1</td></tr>
+        <tr><td><strong>Storage and warehouses</strong></td><td>DuckDB, Azure Data Lake, Databricks</td><td>Snowflake, Databricks, BigQuery, Redshift</td><td>Microsoft Fabric (OneLake), Apache Iceberg</td><td>S1</td></tr>
+        <tr><td><strong>Transformation</strong></td><td>dbt, Spark SQL</td><td>dbt, PySpark</td><td>SQLMesh</td><td>S2</td></tr>
+        <tr><td><strong>Orchestration</strong></td><td>Dagster, scheduled GitHub Actions</td><td>Apache Airflow, Azure Data Factory</td><td>Dagster, Prefect</td><td>S2</td></tr>
+        <tr><td><strong>Ingestion and streaming</strong></td><td>Python and the portal's API</td><td>Fivetran, Apache Kafka</td><td>Airbyte, Azure Event Hubs</td><td>S3</td></tr>
+        <tr><td><strong>DevOps and infrastructure</strong></td><td>Git, GitHub Actions, Docker, Terraform</td><td>Git, Docker, CI/CD (GitHub Actions, Azure DevOps)</td><td>Terraform</td><td>S3</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Where do the two middle columns come from? They sum up Australian data engineering ads from late 2026. But they come from an AI search result, not from counting the ads. So use this as a rough map. Before you choose what to learn next, read twenty real ads for jobs you'd like. Then count the tools yourself.</p>
+
+  <h2 id="what-the-labels-mean">What the labels mean</h2>
+  <ul>
+    <li><span class="pill ours">In this course</span> means you built it in lessons <a href="/learn/data-engineering/set-up-your-computer/">1</a> to <a href="/learn/data-engineering/ai-ready-data/">18</a>. Here we add what interviewers ask about it.</li>
+    <li><span class="pill pass">Tested here</span> means we ran this code on the real December 2026 release. The output is real.</li>
+    <li><span class="pill">Sketch</span> means we didn't run it, because it needs an account we didn't use. The shape is right, but expect to fix small things when you try it.</li>
+  </ul>
+  <p>The examples you can run live in a folder called <code>other_stacks</code>. They have their own shopping list. Put those tools in a second environment, so the ones you tested for the course don't change. Run <code>python -m pipeline.run</code> once first, because every example reads what your pipeline made.</p>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> a second environment for the other stacks</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m venv .venv-stacks</span>
+<span class="ln">.\.venv-stacks\Scripts\Activate.ps1</span>
+<span class="ln">python -m pip install -r requirements.txt -r other_stacks/requirements.txt</span>
+<span class="ln">python -m pip check</span></code></pre></figure>
+  <figure class="code"><figcaption><span>other_stacks/requirements.txt</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># Extras for "Same pipeline, other stacks". Install them into a second environment,</span></span>
+<span class="ln"><span class="c"># so the course's pinned versions in .venv stay exactly as tested:</span></span>
+<span class="ln"><span class="c">#   python -m venv .venv-stacks</span></span>
+<span class="ln"><span class="c">#   .\.venv-stacks\Scripts\Activate.ps1</span></span>
+<span class="ln"><span class="c">#   python -m pip install -r requirements.txt -r other_stacks/requirements.txt</span></span>
+<span class="ln"><span class="c"># SQLMesh and Airflow each need an environment of their own (see the guide).</span></span>
+<span class="ln">polars==2.2.0</span>
+<span class="ln">sqlglot==30.41.0</span>
+<span class="ln">pyiceberg[sql-sqlite,pyarrow]==0.12.0</span>
+<span class="ln">prefect==3.9.8</span></code></pre></figure>
+  <p>When you go back to the main lessons, switch over with <code>.\.venv\Scripts\Activate.ps1</code>. The line <code>.venv*/</code> in your <code>.gitignore</code> keeps both environments out of Git.</p>
+
+  <div class="tech">
+    <h2 id="one-question-five-kinds-of-sql-tested-here">One question, five kinds of SQL <span class="pill pass">Tested here</span></h2>
+    <p><strong>What it is.</strong> SQL is one language, but each warehouse speaks it with its own accent. The accents differ just where our models need them most. How do you turn text into a number? How do you ask "are all of these true?" How do you count only some rows? A <strong>transpiler</strong> is a tool that rewrites SQL from one accent to another. SQLGlot is a well-known free one. SQLMesh, which you'll meet in S2, is built on it.</p>
+    <p><strong>With our pipeline.</strong> This script gives SQLGlot three lines from your dbt models and asks for five accents:</p>
+    <figure class="code"><figcaption><span>other_stacks/dialects.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""The same dbt SQL in other warehouses' dialects, translated by SQLGlot.</span>
+<span class="ln"></span>
+<span class="ln">python -m other_stacks.dialects      (in .venv-stacks: see other_stacks/requirements.txt)</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import sqlglot</span>
+<span class="ln"></span>
+<span class="ln">OURS = """</span>
+<span class="ln">select</span>
+<span class="ln">    accident_no,</span>
+<span class="ln">    try_cast(trunc(try_cast(nullif(trim(TARE_WEIGHT), '') as double)) as integer) as tare_weight_kg,</span>
+<span class="ln">    bool_and(is_tare_ok) as all_tare_ok,</span>
+<span class="ln">    count(*) filter (where drivers = 1) as one_driver_vehicles</span>
+<span class="ln">from int_vehicle_checks</span>
+<span class="ln">group by accident_no</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">for target in ["snowflake", "bigquery", "redshift", "databricks", "tsql"]:</span>
+<span class="ln">    print(f"-- {target}")</span>
+<span class="ln">    print(sqlglot.transpile(OURS, read="duckdb", write=target, pretty=True)[0], "\n")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> in .venv-stacks</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m other_stacks.dialects</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output with SQLGlot 30.41.0</figcaption><pre><code>-- sqlglot 30.41.0
+-- snowflake
+SELECT
+  accident_no,
+  CAST(TRUNC(TRY_CAST(NULLIF(TRIM(TARE_WEIGHT), '') AS DOUBLE)) AS INT) AS tare_weight_kg,
+  BOOLAND_AGG(is_tare_ok) AS all_tare_ok,
+  COUNT_IF(drivers = 1) AS one_driver_vehicles
+FROM int_vehicle_checks
+GROUP BY
+  accident_no
+
+-- bigquery
+SELECT
+  accident_no,
+  SAFE_CAST(TRUNC(SAFE_CAST(NULLIF(TRIM(TARE_WEIGHT), '') AS FLOAT64)) AS INT64) AS tare_weight_kg,
+  LOGICAL_AND(is_tare_ok) AS all_tare_ok,
+  COUNTIF(drivers = 1) AS one_driver_vehicles
+FROM int_vehicle_checks
+GROUP BY
+  accident_no
+
+-- redshift
+SELECT
+  accident_no,
+  TRY_CAST(TRUNC(TRY_CAST(NULLIF(TRIM(TARE_WEIGHT), '') AS DOUBLE PRECISION)) AS INTEGER) AS tare_weight_kg,
+  BOOL_AND(is_tare_ok) AS all_tare_ok,
+  COUNT(*) FILTER(WHERE
+    drivers = 1) AS one_driver_vehicles
+FROM int_vehicle_checks
+GROUP BY
+  accident_no
+
+-- databricks
+SELECT
+  accident_no,
+  TRY_CAST(CAST(TRY_CAST(NULLIF(TRIM(TARE_WEIGHT), '') AS DOUBLE) AS BIGINT) AS INT) AS tare_weight_kg,
+  BOOL_AND(is_tare_ok) AS all_tare_ok,
+  COUNT(*) FILTER(WHERE
+    drivers = 1) AS one_driver_vehicles
+FROM int_vehicle_checks
+GROUP BY
+  accident_no
+
+-- tsql
+SELECT
+  accident_no,
+  TRY_CAST(ROUND(TRY_CAST(NULLIF(TRIM(TARE_WEIGHT), '') AS FLOAT), 0, 1) AS INTEGER) AS tare_weight_kg,
+  LOGICAL_AND(is_tare_ok) AS all_tare_ok,
+  COUNT(IIF(drivers = 1, 1, NULL)) AS one_driver_vehicles
+FROM int_vehicle_checks
+GROUP BY
+  accident_no</code></pre></figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Warehouse</th><th>Text to a number</th><th>"All true"</th><th>Count if</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td>Snowflake</td><td>✓ <code>TRY_CAST</code>, <code>TRUNC</code></td><td>✓ <code>BOOLAND_AGG</code></td><td>✓ <code>COUNT_IF</code></td><td>ready to test</td></tr>
+          <tr><td>BigQuery</td><td>✓ <code>SAFE_CAST</code></td><td>✓ <code>LOGICAL_AND</code></td><td>✓ <code>COUNTIF</code></td><td>ready to test</td></tr>
+          <tr><td>Redshift</td><td>✓ <code>TRY_CAST</code></td><td>✓ <code>BOOL_AND</code></td><td>✗ kept <code>FILTER (WHERE ...)</code>, but Redshift's guide doesn't list it</td><td>fix by hand</td></tr>
+          <tr><td>Databricks</td><td>✓ casts, no <code>TRUNC</code></td><td>✓ <code>BOOL_AND</code></td><td>✓ <code>FILTER</code></td><td>ready to test</td></tr>
+          <tr><td>SQL Server, Fabric Warehouse (T-SQL)</td><td>✓ <code>ROUND(x, 0, 1)</code> cuts decimals</td><td>✗ <code>LOGICAL_AND</code> doesn't exist in T-SQL</td><td>✓ <code>COUNT(IIF(...))</code></td><td>fix by hand</td></tr>
+        </tbody>
+      </table>
+    </div>
+  <div class="widget" id="sw">
+    <h3>Swap the warehouse and see what changes</h3>
+    <p class="wsub">Pick a warehouse. This is the real output from SQLGlot 30.41 for three lines of our SQL.</p>
+    <div class="controls"><span class="seg wrap" id="sw-w"><button type="button" aria-pressed="true" data-w="0">DuckDB (ours)</button><button type="button" aria-pressed="false" data-w="1">Snowflake</button><button type="button" aria-pressed="false" data-w="2">BigQuery</button><button type="button" aria-pressed="false" data-w="3">Redshift</button><button type="button" aria-pressed="false" data-w="4">Databricks</button><button type="button" aria-pressed="false" data-w="5">SQL Server, Fabric</button></span></div>
+    <pre class="screen" id="sw-out"></pre>
+    <p class="wmsg" id="sw-msg" aria-live="polite"></p>
+  </div>
+    <p>We also tried an older version, SQLGlot 27.28.1, on the same question. It got something wrong for <em>every</em> warehouse. For Snowflake it wrote broken SQL (<code>COUNT(IFF(drivers = 1, *, NULL))</code>). For BigQuery it kept <code>FILTER</code>, but BigQuery counts with <code>COUNTIF</code>. For Redshift it used a plain <code>CAST</code>, which stops with an error on bad text and doesn't give NULL. For Databricks it wrote a <code>TRUNC</code> that Spark won't take. (We tested it: <em>"The trunc requires 2 parameters"</em>.) And for T-SQL it used three things that T-SQL doesn't have. These tools keep getting better, but they don't know your data. Let the tool do the typing. Then run the result on the real warehouse, against your practice crashes from <a href="/learn/data-engineering/test-every-number/">lesson 10</a>, before you trust it.</p>
+    <p>Two habits help your SQL travel. First, use words that every warehouse knows. Write <code>COUNT(CASE WHEN drivers = 1 THEN 1 END)</code>, not <code>FILTER</code>. Write <code>MIN(CASE WHEN tare_weight_kg BETWEEN 600 AND 3500 THEN 1 ELSE 0 END) = 1</code>, not <code>bool_and</code>. Second, if something has to differ, put it in a dbt macro with one version for each warehouse. S2 shows you how.</p>
+  </div>
+
+  <div class="tech">
+    <h2 id="polars-tested-here">Polars <span class="pill pass">Tested here</span></h2>
+    <p><strong>What it is.</strong> Polars does the same job as pandas, but it's built for speed. It uses every part of your computer's chip at once. It also has a <strong>lazy</strong> mode. It plans the whole question before it starts, just as a database does, so it can skip what it doesn't need. If you know pandas, two things may trip you up. There are no row labels. And you write <strong>expressions</strong>, like <code>pl.col("tare").is_between(600, 3500)</code>.</p>
+    <p><strong>With our pipeline.</strong> Polars could take over from pandas in lesson 10's recount. It could even do the job of dbt. Here it builds the funnel a fourth way, from the raw tables that DuckDB hands over (<code>.pl()</code>). Two things matter most. Blank keys never match in a join, just as in SQL. And <code>fill_null(False)</code> shuts the NULL trap from <a href="/learn/data-engineering/dbt-rules-and-nulls/">lesson 8</a>.</p>
+    <figure class="code"><figcaption><span>other_stacks/polars_funnel.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""The selection funnel again, in Polars instead of SQL or pandas.</span>
+<span class="ln"></span>
+<span class="ln">python -m other_stacks.polars_funnel      (in .venv-stacks: see other_stacks/requirements.txt)</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln">import polars as pl</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">PASSENGER = ["Car", "Station Wagon", "Utility", "Panel Van", "Taxi"]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def clean(name):</span>
+<span class="ln">    """Blank or spaces-only text becomes null, like dbt's clean() macro."""</span>
+<span class="ln">    text = pl.col(name).str.strip_chars()</span>
+<span class="ln">    return pl.when(text == "").then(None).otherwise(text)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def to_int(expr):</span>
+<span class="ln">    """Text to a whole number, decimals cut off; anything else becomes null."""</span>
+<span class="ln">    number = expr.cast(pl.Float64, strict=False)</span>
+<span class="ln">    ok = number.is_finite() &amp; (number.abs() &lt; 2_147_483_648)</span>
+<span class="ln">    return pl.when(ok).then(number.cast(pl.Int64)).otherwise(None)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">    raw = {t: con.sql(f"select * from raw.{t}").pl() for t in settings.TABLES}<span class="c">  # DuckDB hands Polars its tables</span></span>
+<span class="ln"></span>
+<span class="ln">accidents = raw["accident"].select(</span>
+<span class="ln">    clean("ACCIDENT_NO").alias("accident_no"),</span>
+<span class="ln">    to_int(pl.col("ACCIDENT_DATE").str.strip_chars().str.slice(0, 4)).alias("accident_year"),</span>
+<span class="ln">)</span>
+<span class="ln">vehicles = raw["vehicle"].select(</span>
+<span class="ln">    clean("ACCIDENT_NO").alias("accident_no"), clean("VEHICLE_ID").alias("vehicle_id"),</span>
+<span class="ln">    clean("VEHICLE_TYPE_DESC").alias("vehicle_type"), to_int(clean("TARE_WEIGHT")).alias("tare"),</span>
+<span class="ln">    clean("VEHICLE_YEAR_MANUF").alias("year_text"), to_int(clean("VEHICLE_YEAR_MANUF")).alias("year_made"),</span>
+<span class="ln">)</span>
+<span class="ln">drivers = (</span>
+<span class="ln">    raw["person"].filter(clean("ROAD_USER_TYPE_DESC") == "Drivers")</span>
+<span class="ln">    .group_by(clean("ACCIDENT_NO").alias("accident_no"), clean("VEHICLE_ID").alias("vehicle_id"))</span>
+<span class="ln">    .len("drivers")</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">checks = (</span>
+<span class="ln">    vehicles.join(accidents, on="accident_no")                     <span class="c">  # null keys never match, as in SQL</span></span>
+<span class="ln">    .join(drivers, on=["accident_no", "vehicle_id"], how="left")</span>
+<span class="ln">    .with_columns(</span>
+<span class="ln">        is_passenger=pl.col("vehicle_type").is_in(PASSENGER).fill_null(False),</span>
+<span class="ln">        is_tare_ok=pl.col("tare").is_between(600, 3500).fill_null(False), <span class="c">  # the NULL trap, closed</span></span>
+<span class="ln">        one_driver=pl.col("drivers").fill_null(0) == 1,</span>
+<span class="ln">        year_ok=pl.when(pl.col("year_text").is_null()).then(False)</span>
+<span class="ln">        .when(pl.col("year_made").is_null()).then(False)</span>
+<span class="ln">        .when(pl.col("year_made").is_in([0, 1900])).then(False)</span>
+<span class="ln">        .when(pl.col("year_made") &gt; pl.col("accident_year")).then(False)</span>
+<span class="ln">        .otherwise(True),</span>
+<span class="ln">    )</span>
+<span class="ln">)</span>
+<span class="ln">per_crash = checks.group_by("accident_no").agg(</span>
+<span class="ln">    pl.len().alias("vehicles"), pl.col("is_passenger").all(), pl.col("is_tare_ok").all(),</span>
+<span class="ln">    pl.col("one_driver").all(), pl.col("year_ok").all(),</span>
+<span class="ln">)</span>
+<span class="ln">steps = accidents.join(per_crash, on="accident_no", how="left").with_columns(</span>
+<span class="ln">    s1=(pl.col("vehicles") == 2).fill_null(False),</span>
+<span class="ln">).with_columns(</span>
+<span class="ln">    s2=pl.col("s1") &amp; pl.col("is_passenger").fill_null(False),</span>
+<span class="ln">).with_columns(</span>
+<span class="ln">    s3=pl.col("s2") &amp; pl.col("is_tare_ok").fill_null(False),</span>
+<span class="ln">).with_columns(</span>
+<span class="ln">    s4=pl.col("s3") &amp; pl.col("one_driver").fill_null(False),</span>
+<span class="ln">).with_columns(</span>
+<span class="ln">    s5=pl.col("s4") &amp; pl.col("year_ok").fill_null(False),</span>
+<span class="ln">)</span>
+<span class="ln">polars_counts = [steps.height] + [int(steps[f"s{i}"].sum()) for i in range(1, 6)]</span>
+<span class="ln"></span>
+<span class="ln">with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">    dbt_counts = [r[0] for r in con.execute("select crashes from rpt_selection_flow order by step_number").fetchall()]</span>
+<span class="ln"></span>
+<span class="ln">print(f"{'step':&gt;4}  {'dbt (SQL)':&gt;10}  {'Polars':&gt;10}")</span>
+<span class="ln">for i, (a, b) in enumerate(zip(dbt_counts, polars_counts)):</span>
+<span class="ln">    print(f"{i:&gt;4}  {a:&gt;10,}  {b:&gt;10,}{'' if a == b else '   &lt;-- DIFFERENT'}")</span>
+<span class="ln">print("Same funnel in Polars." if dbt_counts == polars_counts else "The funnels differ.")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> in .venv-stacks</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m other_stacks.polars_funnel</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output with Polars 2.2.0, full December 2026 release</figcaption><pre><code>step   dbt (SQL)      Polars
+   0     203,100     203,100
+   1     115,016     115,016
+   2      71,950      71,950
+   3      69,291      69,291
+   4      65,286      65,286
+   5      64,109      64,109
+Same funnel in Polars.
+
+real	0m2.658s
+user	0m1.280s
+sys	0m0.525s</code></pre></figure>
+    <p>Polars is growing fast, but people still download pandas about ten times as often. In the 30 days to the middle of December 2026, there were about 708 million downloads of <a href="https://pepy.tech/project/pandas">pandas</a> and 72 million of <a href="https://pepy.tech/projects/polars">Polars</a>. So learn pandas first for interviews. Reach for Polars or DuckDB when one computer needs to go faster.</p>
+    <div class="fit"><div><b>Choose it when</b>your data fits on one computer but pandas is too slow for it.</div><div><b>Skip it when</b>your team's code is all pandas, or the work is already in SQL.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="duckdb-in-this-course">DuckDB <span class="pill ours">In this course</span></h2>
+    <p><strong>What it is.</strong> A database for big questions that runs inside your own program. There's no server, just one file. It stores data by column and works through thousands of values at a time. That's why <a href="/learn/data-engineering/load-a-warehouse/">lesson 5</a> loads a million rows in seconds. It can also read CSV, Parquet and JSON files right where they are, even in the cloud (<a href="/learn/data-engineering/azure-data-lake/">lesson 15</a>).</p>
+    <p><strong>Its limits.</strong> Only one program can write to it at a time, and it runs on one computer. So it can't be the shared warehouse for fifty people. That's when a company moves to Snowflake, BigQuery or Databricks.</p>
+    <p><strong>What's growing around it.</strong> MotherDuck runs DuckDB for you in the cloud. DuckLake is a new kind of table from the DuckDB team. It keeps the history of a table in a normal SQL database. Version 1.0 came out in April 2026 (<a href="https://duckdb.org/2026/04/13/ducklake-10">DuckDB blog</a>).</p>
+    <div class="fit"><div><b>Choose it when</b>the data fits on one computer (up to hundreds of gigabytes), or for tests and quick looks at files.</div><div><b>Skip it when</b>lots of people or programs must write to the same data at once.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="snowflake-sketch">Snowflake <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> A warehouse in the cloud that someone else runs for you. Your tables sit in Snowflake's storage. When you ask a question, a <strong>virtual warehouse</strong> does the work. That's a group of rented computers, from X-Small to 6X-Large. You pay for storage, and you pay by the second while a warehouse runs. So they go to sleep when nobody is asking. Files come in through a <strong>stage</strong>, a kind of waiting room, and then <code>COPY INTO</code> loads them. Know these names too. Time Travel shows a table as it was. A zero-copy clone is an instant copy for testing. Snowpark lets you use Python next to the data. It also works with Iceberg tables, and Iceberg v3 has been ready for everyone since May 2026 (<a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-05-07-iceberg-v3-ga">Snowflake release notes</a>).</p>
+    <p><strong>With our pipeline.</strong> <a href="/learn/data-engineering/download-the-data/">Lesson 4</a> stays the same: download, fingerprint, receipt. Lesson 5 becomes a stage and <code>COPY INTO</code>. dbt gets a new plug-in (see S2), and three lines of SQL change, as the table above showed. The recount reads through Snowflake's Python tool. Dagster and GitHub Actions don't change at all. Snowflake also runs on Azure in Australia East, close to your data.</p>
+<figure class="code"><figcaption><span>SQL <span class="sep" aria-hidden="true"></span> lesson 5 the Snowflake way (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">create schema if not exists raw;</span>
+<span class="ln">create stage raw.crash_files</span>
+<span class="ln">  file_format = (type = csv skip_header = 1 field_optionally_enclosed_by = '"');</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">-- from the Snowflake CLI on your laptop (PUT doesn't work from the web worksheet):</span></span>
+<span class="ln">put file://data/raw/ckan_2026-12-14/accident.csv @raw.crash_files;</span>
+<span class="ln"></span>
+<span class="ln">create or replace table raw.accident (ACCIDENT_NO varchar, ACCIDENT_DATE varchar /* ...every column, as text */);</span>
+<span class="ln">copy into raw.accident from @raw.crash_files/accident.csv.gz; <span class="c">  -- PUT compressed the file on the way up</span></span>
+<span class="ln">select count(*) from raw.accident;                            <span class="c">  -- check it against the receipt: 203,100</span></span></code></pre></figure>
+    <div class="fit"><div><b>Choose it when</b>many teams share one warehouse, and nobody wants to look after servers.</div><div><b>Skip it when</b>your data is small or money is tight. A sleeping Snowflake costs little, but a busy one is never free.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="google-bigquery-sketch">Google BigQuery <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> Google's warehouse in the cloud. It's <strong>serverless</strong>, so there are no computers for you to pick or start. You pay for storage. On the normal plan, you also pay for how much data each question reads. So the less you read, the less you pay. Pick only the columns you need. Split big tables by date, which is called <strong>partitioning</strong>, and sort them with <strong>clustering</strong>. Then BigQuery can skip the parts it doesn't need. Tables live in <strong>datasets</strong>. You get some free use each month, and you can try it without a card. Check today's terms first.</p>
+    <p><strong>With our pipeline.</strong> Files go to Google's Cloud Storage, not Azure. <code>bq load</code> does the job of lesson 5. dbt uses its BigQuery plug-in. GitHub signs in with no password, using the same idea as <a href="/learn/data-engineering/azure-sign-in-without-a-password/">lesson 16</a>.</p>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> lesson 5 the BigQuery way (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">gcloud storage cp data/raw/ckan_2026-12-14/*.csv gs://YOUR-BUCKET/ckan_2026-12-14/</span>
+<span class="ln">bq --location=australia-southeast2 mk --dataset crash_raw</span>
+<span class="ln">bq load --source_format=CSV --skip_leading_rows=1 crash_raw.accident gs://YOUR-BUCKET/ckan_2026-12-14/accident.csv accident_schema.json</span></code></pre></figure>
+    <p><code>accident_schema.json</code> lists every column as <code>STRING</code>, just as lesson 5 loads everything as text. <code>australia-southeast2</code> is Melbourne.</p>
+    <div class="fit"><div><b>Choose it when</b>the company uses Google Cloud, or wants nothing at all to look after.</div><div><b>Skip it when</b>people will scan huge tables without care. Each <code>select *</code> costs money.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="amazon-redshift-sketch">Amazon Redshift <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> Amazon's warehouse. You can rent a fixed group of computers, called a <strong>provisioned</strong> cluster. Or you can use <strong>Serverless</strong> and pay for what your questions use. Redshift spreads the rows of a table across many computers, and they all work at once. That's called <strong>MPP</strong>, massively parallel processing. You choose how the rows get spread out and sorted, and good choices make joins fast. The quick way in is <code>COPY</code> from S3, Amazon's file storage. Redshift Spectrum can even read files in S3 without loading them.</p>
+    <p><strong>With our pipeline.</strong> S3 takes the place of the Azure lake. An IAM role takes the place of the robot's identity in lesson 15. dbt uses its Redshift plug-in. And the <code>FILTER</code> line needs the spelling that works everywhere.</p>
+<figure class="code"><figcaption><span>SQL <span class="sep" aria-hidden="true"></span> lesson 5 the Redshift way (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">copy raw.accident</span>
+<span class="ln">from 's3://YOUR-BUCKET/ckan_2026-12-14/accident.csv'</span>
+<span class="ln">iam_role 'arn:aws:iam::123456789012:role/RedshiftCopy'</span>
+<span class="ln">format as csv ignoreheader 1;</span></code></pre></figure>
+    <div class="fit"><div><b>Choose it when</b>the company already keeps its data in AWS.</div><div><b>Skip it when</b>you don't want to think about how rows are spread and how many computers to rent. Serverless helps, but the design is older than Snowflake's or BigQuery's.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="databricks-in-this-course">Databricks <span class="pill ours">In this course</span></h2>
+    <p><strong>What it is.</strong> Spark, Delta tables and Unity Catalog in one place, on Azure, AWS or Google Cloud (<a href="/learn/data-engineering/spark-and-databricks/">lesson 17</a>). It has its own tools for bringing data in and running jobs, called Lakeflow. It also has SQL warehouses that dbt can use.</p>
+    <p><strong>With our pipeline.</strong> You've already built this one, with bronze, silver and gold. SQLGlot's Databricks version above was right too. At work, you'd take two more steps. You'd read the files straight from lesson 15's lake, with no uploads by hand. And you'd run dbt on a Databricks SQL warehouse (see S2).</p>
+    <div class="fit"><div><b>Choose it when</b>the data is big, and your team uses Python and Spark as much as SQL.</div><div><b>Skip it when</b>the whole job is a few million rows of SQL. It's more than you need.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="microsoft-fabric-and-onelake-sketch">Microsoft Fabric and OneLake <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> Microsoft's all-in-one data service. You buy one block of computer power, called a <strong>capacity</strong>, and there's a free trial. All your data lives in <strong>OneLake</strong>, one lake for the whole company. It's built on the same kind of storage as lesson 15's lake, and it saves tables as Delta. Inside, you make things. A <strong>Lakehouse</strong> is for Spark and files. A <strong>Warehouse</strong> is for SQL. There are notebooks, Data Factory pipelines, and Power BI reports that read the same tables. Microsoft's certificate for data engineers is now DP-700. It took over from DP-203 (<a href="https://learn.microsoft.com/en-us/credentials/certifications/fabric-data-engineer-associate/">Microsoft Learn</a>).</p>
+    <p><strong>With our pipeline.</strong> Lesson 15's upload can go to OneLake with hardly any change. The code and the sign-in stay the same. Only the address is new, and the files go in the lakehouse's <code>Files</code> folder. The notebook from lesson 17 runs here with small changes. dbt can use the Warehouse with its Fabric plug-in, but watch out for the T-SQL accent. And a Data Factory pipeline can hold the schedule.</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> pipeline/cloud.py, the OneLake version of two lines (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">return BlobServiceClient("https://onelake.blob.fabric.microsoft.com", credential=DefaultAzureCredential())</span>
+<span class="ln"></span>
+<span class="ln">upload_folder(client, "CrashWorkspace", settings.EXPORTS / snapshot, f"CrashLakehouse.Lakehouse/Files/exports/{snapshot}")</span></code></pre></figure>
+    <div class="fit"><div><b>Choose it when</b>the company lives in Microsoft 365 and Power BI, and wants one bill and one place for it all.</div><div><b>Skip it when</b>you want to control each piece, or the company isn't all in on Microsoft.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="apache-iceberg-tested-here">Apache Iceberg <span class="pill pass">Tested here</span></h2>
+    <p><strong>What it is.</strong> Iceberg is a <strong>table format</strong>. An Iceberg table is a folder of Parquet files, plus some lists. Each list says which files belong to one version of the table. A version is called a <strong>snapshot</strong>. A <strong>catalog</strong> remembers which list is the newest. When you change the table, Iceberg writes new files, then points to the new list in one step. So you get safe changes and time travel with no database server. And nobody owns it. Spark, Trino, Flink, Snowflake, BigQuery, Databricks, DuckDB and Polars can all read the same table. Delta, from lesson 17, is the same idea with a different kind of list. Databricks can now look after Iceberg tables too (<a href="https://www.databricks.com/blog/unity-catalog-and-next-era-apache-icebergtm">Databricks blog</a>).</p>
+    <p><strong>With our pipeline.</strong> This script takes <code>fct_driver_pairs.parquet</code> from lesson 18 and puts it in an Iceberg table, in two steps. Then it reads the table twice: as it is now, and as it was after step one. It uses PyIceberg, the official Python tool. Here the catalog is one small SQLite file. At work, it might be AWS Glue, Snowflake Open Catalog or Unity Catalog.</p>
+    <figure class="code"><figcaption><span>other_stacks/iceberg_table.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""fct_driver_pairs as an Apache Iceberg table: two writes, two snapshots, time travel.</span>
+<span class="ln"></span>
+<span class="ln">python -m other_stacks.iceberg_table      (in .venv-stacks: see other_stacks/requirements.txt)</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import pyarrow.parquet as pq</span>
+<span class="ln">from pyiceberg.catalog.sql import SqlCatalog</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">snapshot = (settings.RAW / "LATEST").read_text().strip()</span>
+<span class="ln">pairs = pq.read_table(settings.EXPORTS / snapshot / "fct_driver_pairs.parquet")<span class="c">  # lesson 18's file</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># A catalog remembers which files make up each version of each table.</span></span>
+<span class="ln"><span class="c"># Here it's one SQLite file; at work it's Glue, Unity Catalog, Polaris or a REST catalog.</span></span>
+<span class="ln">home = settings.DATA / "iceberg"</span>
+<span class="ln">home.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">catalog = SqlCatalog("local", uri=f"sqlite:///{home / 'catalog.db'}", warehouse=home.as_uri())</span>
+<span class="ln">catalog.create_namespace_if_not_exists("crash")</span>
+<span class="ln">if catalog.table_exists("crash.driver_pairs"):</span>
+<span class="ln">    catalog.drop_table("crash.driver_pairs")</span>
+<span class="ln"></span>
+<span class="ln">table = catalog.create_table("crash.driver_pairs", schema=pairs.schema)</span>
+<span class="ln">table.append(pairs.slice(0, 100_000)) <span class="c">  # first write</span></span>
+<span class="ln">table.append(pairs.slice(100_000))    <span class="c">  # second write</span></span>
+<span class="ln"></span>
+<span class="ln">for s in table.snapshots():</span>
+<span class="ln">    print(f"snapshot {s.snapshot_id}: {s.summary.operation.value}, +{s.summary['added-records']} rows, "</span>
+<span class="ln">          f"{s.summary['total-records']} in total")</span>
+<span class="ln">first = table.snapshots()[0].snapshot_id</span>
+<span class="ln">print(f"today:           {table.scan().to_arrow().num_rows:,} rows")</span>
+<span class="ln">print(f"as of snapshot 1: {table.scan(snapshot_id=first).to_arrow().num_rows:,} rows  (time travel)")</span>
+<span class="ln">lighter = table.scan(row_filter="weight_role == 'lighter' and in_model_sample == true").to_arrow()</span>
+<span class="ln">print(f"lighter drivers in the model sample: {lighter.num_rows:,}")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> in .venv-stacks</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m other_stacks.iceberg_table</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output with PyIceberg 0.12.0 (snapshot numbers differ every run)</figcaption><pre><code>snapshot 1898759392017452478: append, +100000 rows, 100000 in total
+snapshot 4140007723225497168: append, +30572 rows, 130572 in total
+today:           130,572 rows
+as of snapshot 1: 100,000 rows  (time travel)
+lighter drivers in the model sample: 63,672</code></pre></figure>
+    <div class="fit"><div><b>Choose it when</b>many tools or teams must share one copy of the data, and nobody wants to be tied to one seller.</div><div><b>Skip it when</b>your files are written once and never change. Our pipeline is like that. A folder for each release already gives you versions.</div></div>
+  </div>
+
+  <div class="quiz" data-quiz="stacks-1">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-stacks-1-1"><p class="qtext" id="q-stacks-1-1">A company uses Snowflake. Which part of your pipeline changes most?</p><div class="qopts"><button type="button" class="qopt" data-ok>The load step, plus a few lines of SQL</button><button type="button" class="qopt">Everything, so you have to start again from lesson 1</button><button type="button" class="qopt">The receipt and the practice crashes</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The load becomes a stage and <code>COPY INTO</code>, and dbt gets a new plug-in. The receipt, the tests and the robots stay the same.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-stacks-1-2"><p class="qtext" id="q-stacks-1-2">On BigQuery's normal plan, why is <code>select *</code> a bad habit?</p><div class="qopts"><button type="button" class="qopt">It gives the wrong answer on big tables</button><button type="button" class="qopt" data-ok>You pay for all the data it reads</button><button type="button" class="qopt">It only works on small tables</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>On DuckDB, it just wastes time. On BigQuery, it costs you money too.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-stacks-1-3"><p class="qtext" id="q-stacks-1-3">What's the difference between Parquet and Iceberg?</p><div class="qopts"><button type="button" class="qopt">Parquet is new and Iceberg is old</button><button type="button" class="qopt">They're two names for the same thing, from two companies</button><button type="button" class="qopt" data-ok>Parquet is one kind of file. Iceberg is a table made of many of them</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Iceberg adds lists that say which files make up each version. So you get safe changes and time travel.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

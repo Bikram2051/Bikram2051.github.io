@@ -1,0 +1,53 @@
+{%- comment -%}
+One lesson, or one of the reference pages at the back of a course.
+The address says which: /learn/<course>/<page>/. Everything else comes from _data/courses.yml.
+{%- endcomment -%}
+{%- assign bits = page.url | split: "/" -%}
+{%- assign course = site.data.courses | where: "id", bits[2] | first -%}
+{%- assign here = bits[3] -%}
+{%- assign before = nil -%}{%- assign after = nil -%}{%- assign entry = nil -%}{%- assign part = nil -%}{%- assign level = nil -%}
+{%- if course.intro.page == here -%}{%- assign entry = course.intro -%}{%- endif -%}
+{%- assign last = course.intro -%}
+{%- for s in course.stages -%}{%- for m in s.modules -%}{%- for l in m.lessons -%}
+  {%- if entry and after == nil -%}{%- assign after = l -%}{%- endif -%}
+  {%- if l.page == here -%}{%- assign entry = l -%}{%- assign part = m.name -%}{%- assign level = s.level -%}{%- assign before = last -%}{%- endif -%}
+  {%- assign last = l -%}
+{%- endfor -%}{%- endfor -%}{%- endfor -%}
+{%- assign counts = entry -%}
+{%- if entry == nil -%}{%- assign entry = course.ref | where: "page", here | first -%}{%- assign part = "Reference" -%}{%- endif -%}
+{%- assign id = entry.was | default: entry.page -%}
+<!doctype html>
+<html lang="{{ site.lang }}">
+<head>
+{% include head.html css="/assets/css/course.css" learn=true %}
+</head>
+<body data-course="{{ course.id }}" data-key="{{ course.key }}" data-last="{{ course.last }}" data-lesson="{{ id }}"{% if part and part != "Reference" %} data-ticks{% endif %}>
+{% include course-bar.html %}
+<div class="layout">
+{% include course-outline.html %}
+<main id="lesson">
+<article class="part" id="{{ id }}">
+  <header class="part-head">
+    <p class="kicker">{% if part %}{{ part }}{% else %}Read this first{% endif %}{% if entry.time %}<span class="sep" aria-hidden="true"></span>{{ entry.time }}{% endif %}{% if entry.note %}, {{ entry.note }}{% endif %}</p>
+    <h1><span class="sign">{{ entry.code }}</span> {{ page.heading | default: page.title }}</h1>
+  </header>
+{{ content }}
+  <footer class="endbar">
+    {% if part and part != "Reference" %}<button class="btn" type="button" data-tick hidden>Mark this part as done</button>{% endif %}
+    <nav class="pager" aria-label="Lessons before and after">
+      {% if before %}<a class="pager__prev" rel="prev" href="{{ course.url }}{{ before.page }}/"><span>Previous</span>{{ before.title }}</a>
+      {% else %}<a class="pager__prev" href="{{ course.url }}"><span>Back to</span>{{ course.short }}</a>{% endif %}
+      {% if after %}<a class="pager__next" rel="next" href="{{ course.url }}{{ after.page }}/"><span>Next{% if after.time contains "hour" or after.time contains "minute" %}, {{ after.time }}{% endif %}</span>{{ after.title }}</a>
+      {% elsif counts %}{% assign seen = false %}{% for c in site.data.courses %}{% if seen == true %}<a class="pager__next" href="{{ c.url }}"><span>Next course</span>{{ c.short }}</a>{% assign seen = "done" %}{% endif %}{% if c.id == course.id %}{% assign seen = true %}{% endif %}{% endfor %}{% endif %}
+    </nav>
+  </footer>
+</article>
+<footer class="end">
+  <p>{{ course.title }}<span class="sep" aria-hidden="true"></span>your ticks are saved in this browser only<span class="sep" aria-hidden="true"></span><a href="{{ course.url }}credits/">data and licence</a></p>
+</footer>
+</main>
+<aside class="onpage" data-onpage hidden><p>In this lesson</p><ol></ol></aside>
+</div>
+{% include course-scripts.html %}
+</body>
+</html>

@@ -1,0 +1,11 @@
+{%- comment -%}
+Counts what a course holds, from the lessons themselves, so the numbers on the page can't go stale.
+Sets: parts, labs, questions, talks.
+{%- endcomment -%}
+{%- assign parts = 0 -%}{%- assign labs = 0 -%}{%- assign questions = 0 -%}{%- assign talks = 0 -%}
+{%- for s in include.course.stages -%}{%- for m in s.modules -%}{%- assign parts = parts | plus: m.lessons.size -%}{%- endfor -%}{%- endfor -%}
+{%- for p in site.pages -%}{%- if p.url contains include.course.url and p.url != include.course.url -%}
+  {%- if p.content contains 'class="widget"' -%}{%- assign n = p.content | split: 'class="widget"' | size | minus: 1 -%}{%- assign labs = labs | plus: n -%}{%- endif -%}
+  {%- if p.content contains 'class="qq"' -%}{%- assign n = p.content | split: 'class="qq"' | size | minus: 1 -%}{%- assign questions = questions | plus: n -%}{%- endif -%}
+  {%- if p.url contains "interview-drill" -%}{%- assign talks = p.content | split: "<details>" | size | minus: 1 -%}{%- endif -%}
+{%- endif -%}{%- endfor -%}

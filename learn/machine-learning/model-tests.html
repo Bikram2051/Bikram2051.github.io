@@ -1,0 +1,146 @@
+---
+title: "Test it, every push"
+description: >-
+  You'll write tests for the pass mark and the API. They're quick and need no real data. And GitHub Actions will run them each time you push.
+---
+{% raw %}
+<p class="hook">Seven tests. About two seconds. No real data needed.</p>
+  <p class="goal">You'll write tests for the pass mark and the API. They're quick and need no real data. And GitHub Actions will run them each time you push.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>The real crash data isn't in Git, and it shouldn't be. Training on it also takes time. So the tests make up 4,000 fake drivers. We hide a pattern in them: a heavier other car and a fast road raise the risk. Then the tests ask questions that we already know the answers to:</p>
+  <ul>
+    <li>Does a model with a real pattern to learn pass the exam? It should.</li>
+    <li>Does a model trained on pure noise fail it? It must, or the exam is useless.</li>
+    <li>Does the API give back a risk between 0 and 1? Does it turn away a question that makes no sense?</li>
+    <li>Does a heavier other car always mean more risk? This is a strong test. It should hold for any good model, and it doesn't depend on exact numbers.</li>
+  </ul>
+
+  <h2 id="the-code">The code</h2>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> tests\test_ml.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Tests for the ML code. They use made-up drivers, so they run anywhere in seconds."""</span>
+<span class="ln"></span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">import pytest</span>
+<span class="ln">from fastapi.testclient import TestClient</span>
+<span class="ln"></span>
+<span class="ln">from ml import serve, train</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def fake_drivers(n=4000, seed=0):</span>
+<span class="ln">    rng = np.random.default_rng(seed)</span>
+<span class="ln">    df = pd.DataFrame({</span>
+<span class="ln">        "accident_no": [f"T{i // 2}" for i in range(n)],</span>
+<span class="ln">        "crash_year": rng.integers(2012, 2026, n),</span>
+<span class="ln">        "weight_gap_kg": rng.normal(0, 400, n).round(),</span>
+<span class="ln">        "tare_weight_kg": rng.normal(1500, 300, n).round(),</span>
+<span class="ln">        "vehicle_age_years": rng.integers(0, 25, n),</span>
+<span class="ln">        "speed_zone": rng.choice(["60 or less", "above 60", "unknown"], n),</span>
+<span class="ln">        "seatbelt": rng.choice(["worn", "not worn", "not known", "other"], n),</span>
+<span class="ln">        "initial_impact": rng.choice(["front", "rear", "left", "right", "other/unknown"], n),</span>
+<span class="ln">        "driver_sex": rng.choice(["female", "male", "unknown"], n),</span>
+<span class="ln">        "driver_age_group": rng.choice(["18-21", "30-39", "70+"], n),</span>
+<span class="ln">        "snapshot": "fake",</span>
+<span class="ln">    })</span>
+<span class="ln"><span class="c">    # A pattern to find: a heavier other car and a fast road raise the risk.</span></span>
+<span class="ln">    z = -2 + df.weight_gap_kg / 400 + 0.8 * (df.speed_zone == "above 60")</span>
+<span class="ln">    df["is_ksi"] = (rng.random(n) &lt; 1 / (1 + np.exp(-z))).astype(int)</span>
+<span class="ln">    return df</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_a_learnable_pattern_passes_the_gate(tmp_path):</span>
+<span class="ln">    card = train.train(fake_drivers(), model_dir=tmp_path, track_run=False)</span>
+<span class="ln">    assert card["passed_gate"], card["problems"]</span>
+<span class="ln">    assert (tmp_path / "ksi_model.joblib").exists()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_the_gate_blocks_a_useless_model(tmp_path):</span>
+<span class="ln">    df = fake_drivers()</span>
+<span class="ln">    df["is_ksi"] = np.random.default_rng(1).integers(0, 2, len(df))<span class="c">  # outcomes are pure noise</span></span>
+<span class="ln">    card = train.train(df, model_dir=tmp_path, track_run=False)</span>
+<span class="ln">    assert not card["passed_gate"]</span>
+<span class="ln">    assert not (tmp_path / "ksi_model.joblib").exists()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@pytest.fixture</span>
+<span class="ln">def client(tmp_path):</span>
+<span class="ln">    train.train(fake_drivers(), model_dir=tmp_path, track_run=False)</span>
+<span class="ln">    with TestClient(serve.create_app(tmp_path / "ksi_model.joblib")) as c:</span>
+<span class="ln">        yield c</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">DRIVER = {</span>
+<span class="ln">    "weight_gap_kg": 0, "tare_weight_kg": 1500, "vehicle_age_years": 8,</span>
+<span class="ln">    "speed_zone": "60 or less", "seatbelt": "worn", "initial_impact": "front",</span>
+<span class="ln">    "driver_sex": "female", "driver_age_group": "30-39",</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_predict_returns_a_probability(client):</span>
+<span class="ln">    response = client.post("/predict", json=DRIVER)</span>
+<span class="ln">    assert response.status_code == 200</span>
+<span class="ln">    assert 0 &lt; response.json()["ksi_risk"] &lt; 1</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_a_heavier_other_car_means_higher_risk(client):</span>
+<span class="ln">    light = client.post("/predict", json={**DRIVER, "weight_gap_kg": -1000}).json()["ksi_risk"]</span>
+<span class="ln">    heavy = client.post("/predict", json={**DRIVER, "weight_gap_kg": 1000}).json()["ksi_risk"]</span>
+<span class="ln">    assert heavy &gt; light</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@pytest.mark.parametrize("bad", [</span>
+<span class="ln">    {"speed_zone": "fast"},</span>
+<span class="ln">    {"driver_age_group": "0-4"},</span>
+<span class="ln">    {"tare_weight_kg": 50},</span>
+<span class="ln">])</span>
+<span class="ln">def test_impossible_input_is_refused(client, bad):</span>
+<span class="ln">    assert client.post("/predict", json={**DRIVER, **bad}).status_code == 422</span></code></pre></figure>
+  <p><code>client</code> is a <strong>fixture</strong>. That's how pytest shares setup between tests. Each API test gets a new fake model in its own temporary folder. It also gets a pretend browser that calls the app with no real server. <code>parametrize</code> runs one test three times, each time with a different bad input.</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pytest -v tests/test_ml.py</span>
+<span class="ln">python -m pytest -q</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>collecting ... collected 7 items
+
+tests/test_ml.py::test_a_learnable_pattern_passes_the_gate PASSED
+tests/test_ml.py::test_the_gate_blocks_a_useless_model PASSED
+tests/test_ml.py::test_predict_returns_a_probability PASSED
+tests/test_ml.py::test_a_heavier_other_car_means_higher_risk PASSED
+tests/test_ml.py::test_impossible_input_is_refused[bad0] PASSED
+tests/test_ml.py::test_impossible_input_is_refused[bad1] PASSED
+tests/test_ml.py::test_impossible_input_is_refused[bad2] PASSED
+
+============================== 7 passed in 1.56s ===============================</code></pre></figure>
+  <figure class="out"><figcaption>And for the whole repo</figcaption><pre><code>14 passed in 1.67s</code></pre></figure>
+  <p>That's 14 tests. Four came from <a href="/learn/data-engineering/test-every-number/">lesson 10</a> of Data Engineering A–Z, and three from its <a href="/learn/data-engineering/ai-ready-data/">lesson 18</a>. Seven are new. If you haven't done lesson 18 there yet, you'll see 11.</p>
+  <p>Your robot on GitHub already runs <code>python -m pytest -q</code> on every push. So it picks up the new tests with no extra work. The install step now takes a minute or two longer, because there are more tools to fetch.</p>
+
+  <h2 id="break-it-on-purpose">Break it on purpose</h2>
+  <p>Set the gate's pass mark to <code>0.9</code> in <code>ml\train.py</code> and run the ML tests again.</p>
+  <figure class="out bad"><figcaption>You should see (shortened)</figcaption><pre><code>___________________ test_a_learnable_pattern_passes_the_gate ___________________
+...
+    def test_a_learnable_pattern_passes_the_gate(tmp_path):
+        card = train.train(fake_drivers(), model_dir=tmp_path, track_run=False)
+&gt;       assert card["passed_gate"], card["problems"]
+E       AssertionError: ['AUC 0.7483 is below 0.9']
+...
+=========================== short test summary info ============================
+FAILED tests/test_ml.py::test_a_learnable_pattern_passes_the_gate - Assertion...
+ERROR tests/test_ml.py::test_predict_returns_a_probability - FileNotFoundErro...
+ERROR tests/test_ml.py::test_a_heavier_other_car_means_higher_risk - FileNotF...
+ERROR tests/test_ml.py::test_impossible_input_is_refused[bad0] - FileNotFound...
+ERROR tests/test_ml.py::test_impossible_input_is_refused[bad1] - FileNotFound...
+ERROR tests/test_ml.py::test_impossible_input_is_refused[bad2] - FileNotFound...
+1 failed, 1 passed, 5 errors in 2.95s</code></pre></figure>
+  <p>One change, one failure and five errors! The failure is the real news. The hidden pattern scores 0.7483, so a pass mark of 0.9 turns down even a good model. The errors just follow from it. <code>client</code> trains a model, the gate won't save it, and then the API tests find no model to load. So when you see lots of red, look for the first real failure. The rest often go away with it. Now put the pass mark back.</p>
+
+  <div class="quiz" data-quiz="lesson-11">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-11-1"><p class="qtext" id="q-lesson-11-1">Why do the tests use made-up drivers?</p><div class="qopts"><button type="button" class="qopt" data-ok>They're quick, they're private, and we know the right answer</button><button type="button" class="qopt">Real drivers said no</button><button type="button" class="qopt">Made-up drivers are always more like real life than real drivers are</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Real data can't go on a public robot, and it changes with each release. Made-up data is the same every time.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-11-2"><p class="qtext" id="q-lesson-11-2">One test feeds the model pure noise. What should happen?</p><div class="qopts"><button type="button" class="qopt">The model should pass, because it did its best</button><button type="button" class="qopt" data-ok>The model should fail the pass mark</button><button type="button" class="qopt">The test should be skipped</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>An exam that everyone passes is useless. This test proves that ours can say no.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-11-3"><p class="qtext" id="q-lesson-11-3">You see one failure and five errors. Where do you start?</p><div class="qopts"><button type="button" class="qopt">With the very last line of red text</button><button type="button" class="qopt">By deleting the tests</button><button type="button" class="qopt" data-ok>With the first real failure</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The errors often come from that one failure. Fix it, and the rest may go away too.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Teams think of ML testing in four layers. Test the data. Test the code. Test the model. Then keep watching it once it's in use. Many teams have only one or two of these. Your project has all four, and that's something an interviewer will remember.</p>
+  </aside>
+{% endraw %}

@@ -1,0 +1,30 @@
+---
+title: "When things go wrong: Machine Learning"
+heading: When things go wrong
+description: >-
+  Every error we hit while testing the Machine Learning course, what it means and what to do.
+---
+{% raw %}
+  <div class="finder"><label for="fx-q">Find an error</label><input type="search" id="fx-q" autocomplete="off"><span class="cnt" id="fx-n" aria-live="polite"></span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>You see</th><th>Usually because</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>No module named 'ml'</code></td><td>A script was run as a file, or from another folder</td><td>From the repo folder: <code>python -m ml.l1_line</code></td></tr>
+        <tr><td><code>accident.csv has no column ['SPEED_ZONE']</code></td><td>Your sample files don't have the new columns</td><td>Copy the three sample files again from Data Engineering A–Z, <a href="/learn/data-engineering/test-every-number/">lesson 10</a></td></tr>
+        <tr><td><code>Table with name ml_driver_features does not exist</code></td><td>The pipeline hasn't run since step 0.3</td><td><code>python -m pipeline.run</code></td></tr>
+        <tr><td><code>No such file or directory: ...ksi_model.joblib</code></td><td>No model has passed yet</td><td>Run <code>python -m ml.train</code>, then start the API or the report</td></tr>
+        <tr><td>The MLflow page shows no runs</td><td>It opened a new, empty notebook</td><td>From the repo folder: <code>mlflow ui --backend-store-uri sqlite:///data/mlflow.db</code></td></tr>
+        <tr><td>An error says the address or port is already in use</td><td>Another program (or an old server) holds 8000 or 5000</td><td>Close it, or add <code>--port 8001</code> (uvicorn) or <code>--port 5001</code> (mlflow ui)</td></tr>
+        <tr><td><code>Can not safely convert int64 to int32</code> from MLflow</td><td>The data skipped the int64 step in <code>load_features</code></td><td>Check the last line of <code>ml\data.py</code>, then train again</td></tr>
+        <tr><td><code>Inferred schema contains integer column(s)</code></td><td>It's only a hint from MLflow</td><td>Check the <code>filterwarnings</code> line in <code>track()</code></td></tr>
+        <tr><td><code>InconsistentVersionWarning</code> when loading a model</td><td>You have a different scikit-learn from the one that trained it</td><td><code>pip install -r requirements.txt</code>, or retrain</td></tr>
+        <tr><td><code>install httpx2 instead</code> warning in pytest</td><td>You have an old tool called <code>httpx</code></td><td><code>pip install -r requirements.txt</code></td></tr>
+        <tr><td><a href="/learn/machine-learning/tuning/">Lesson 6</a> runs for many minutes</td><td>A slower laptop, and about 80 models to fit</td><td>While you try things out, use <code>n_iter=5</code> and <code>n_splits=3</code></td></tr>
+        <tr><td>A 422 from the API you didn't expect</td><td>A field is spelled wrong or has a value that isn't on the menu</td><td>Read <code>loc</code> (which field) and <code>msg</code> (what it accepts)</td></tr>
+        <tr><td><code>train_and_score</code> fails with the check red</td><td>The new model didn't pass</td><td>Read <code>problems</code> in <code>data\models\last_attempt.json</code></td></tr>
+        <tr><td>Your numbers are a little different from ours</td><td>There's a newer release</td><td>That's fine. Check the snapshot name in the model card</td></tr>
+      </tbody>
+    </table>
+  </div>
+{% endraw %}

@@ -60,6 +60,12 @@ defaults:
       type: posts
     values:
       layout: post
+  # Every page inside a course folder is a lesson, unless its own first lines say otherwise
+  - scope:
+      path: "learn"
+    values:
+      layout: lesson
+      image: /assets/og/learn.png
 
 exclude:
   - README.md

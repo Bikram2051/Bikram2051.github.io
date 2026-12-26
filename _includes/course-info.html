@@ -1,0 +1,3 @@
+{%- comment -%} What learn.js needs to know about a course to show your progress. {%- endcomment -%}
+{%- assign c = include.course -%}
+<script type="application/json" data-course-info>{"id": {{ c.id | jsonify }}, "url": {{ c.url | jsonify }}, "key": {{ c.key | jsonify }}, "last": {{ c.last | jsonify }}, "lessons": [{% assign comma = "" %}{% for s in c.stages %}{% for m in s.modules %}{% for l in m.lessons %}{{ comma }}[{{ l.was | default: l.page | jsonify }}, {{ l.page | jsonify }}, {{ l.title | jsonify }}]{% assign comma = ", " %}{% endfor %}{% endfor %}{% endfor %}]}</script>

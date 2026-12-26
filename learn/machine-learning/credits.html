@@ -1,0 +1,13 @@
+---
+title: "Data and licence: Machine Learning"
+heading: Data and licence
+description: >-
+  The crash data is called Victoria road crash data. It comes from the Department of Transport and Planning, © State of Victoria.
+---
+{% raw %}
+  <p>The crash data is called <strong>Victoria road crash data</strong>. It comes from the Department of Transport and Planning, © State of Victoria. You can get it from the <a href="https://opendata.transport.vic.gov.au/dataset/victoria-road-crash-data">Transport Victoria open data portal</a>. It's shared under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>. That means you may use it and share it, as long as you say where it came from.</p>
+  <p>The code in this course worked out every number in it from the release of 14 December 2026. These are not official statistics. The Department has not checked or approved this course.</p>
+  <h2 id="what-was-tested">What was tested</h2>
+  <p>Every file in this course was run from start to end on 22 December 2026. First on the 7 sample crashes: dbt gave <code>PASS=38</code> and all 14 tests passed. Then on the real release with 128,218 drivers, both by command and through Dagster. All the output you see is real. The tools were scikit-learn 1.9.1, MLflow 3.18.0, FastAPI 0.165.2 and Dagster 1.13.32, on Python 3.13. Two things we could not test. All of it ran on Linux, but we wrote the steps for Windows and PowerShell. So a small thing here or there may look different on your computer. And we ran the GitHub robot's commands on our own computer, not on GitHub.</p>
+  <p>The tools named here belong to their owners. This is an independent course, made for learning.</p>
+{% endraw %}

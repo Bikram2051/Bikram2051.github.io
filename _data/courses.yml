@@ -1,32 +1,165 @@
-# The courses on the Learn page, in order. The tabs on top of each course use this list too.
+# The courses on the Learn page, in order. This is the only list of lessons:
+# the dashboard, the lesson map beside each course, the syllabus and the counts all read it.
+#
+# To add a lesson: put a file in learn/<course>/ and add one line here, where it belongs.
+#   page   the file's name without .html, which is also its address
+#   code   the short label in the lesson map
+#   title  the short title in the lesson map
+#   time   how long it takes, and note if there's more to say
+#   was    only on older lessons: the name it had when each course was one long page.
+#          Saved ticks and old links such as /learn/data-engineering/#lesson-5 use it, so leave it alone.
+# "ref" lists the pages at the back, which have nothing to tick off.
+# To add a course: copy a whole block, and make a folder in learn/ with an index.html and its lessons.
 - id: data-engineering
   title: Data Engineering A–Z
   short: Data Engineering
   url: /learn/data-engineering/
-  figure: fig-course-data-engineering.html
-  context: Course 1. 26 short parts, about 45 hours. Start here. It begins with a blank laptop.
+  key: data-engineering-az-done
+  last: crash-courses-last-de
+  figure: fig-course-funnel.html
+  widgets: true
+  tagline: From a blank laptop to a pipeline that runs itself.
+  before: Start here. You need no experience.
   summary: >-
     You build one data pipeline from nothing. It downloads the crash files, cleans them with SQL and
     checks every number twice. Then it runs by itself every week.
-  more:
-    - >-
-      Later lessons put it in the cloud and get the data ready for AI tools. The last part shows the
-      other tools that job ads ask for, such as Snowflake, Airflow and Kafka.
+  finish:
+    - A pipeline on your own GitHub that checks itself and runs every Monday
+    - Tests that catch a wrong number before anyone else sees it
+    - The same work done again in Azure and in Spark on Databricks
+    - Practice with the other tools job ads name, such as Snowflake, Airflow and Kafka
   tools: Python, SQL, DuckDB, dbt, Dagster, GitHub Actions, Azure, Databricks
+  time: "45"
+  time_label: hours, at a steady pace
   start: Start data engineering
+  intro: { page: start-here, was: start, code: GO, title: "Start here", time: "15 minutes" }
+  stages:
+    - level: Beginner
+      about: Your tools, your first download and your first answers in SQL.
+      modules:
+        - name: Part 1, your workshop
+          lessons:
+            - { page: set-up-your-computer, was: lesson-1, code: L1, title: "Set up your computer", time: "45 minutes" }
+            - { page: git-and-github, was: lesson-2, code: L2, title: "Git and GitHub from zero", time: "1.5 hours" }
+            - { page: vs-code-and-ci-cd, was: vscode, code: VS, title: "VS Code, GitHub and CI/CD", time: "45 minutes", note: "and 30 more after lesson 13" }
+            - { page: python-project, was: lesson-3, code: L3, title: "A Python project", time: "1 hour" }
+        - name: Part 2, extract
+          lessons:
+            - { page: download-the-data, was: lesson-4, code: L4, title: "Download with a receipt", time: "2 hours" }
+        - name: Part 3, load and ask
+          lessons:
+            - { page: load-a-warehouse, was: lesson-5, code: L5, title: "Load a warehouse", time: "1.5 hours" }
+            - { page: sql-from-zero, was: lesson-6, code: L6, title: "SQL from zero", time: "3 hours" }
+    - level: Intermediate
+      about: Clean tables, numbers you can prove, and a pipeline that runs without you.
+      modules:
+        - name: Part 4, transform
+          lessons:
+            - { page: dbt-clean-the-raw-tables, was: lesson-7, code: L7, title: "dbt: clean the raw tables", time: "2 hours" }
+            - { page: dbt-rules-and-nulls, was: lesson-8, code: L8, title: "Rules that don't lie", time: "2.5 hours" }
+            - { page: dbt-marts-and-metrics, was: lesson-9, code: L9, title: "Answers people can use", time: "2 hours" }
+        - name: Part 5, trust
+          lessons:
+            - { page: test-every-number, was: lesson-10, code: L10, title: "Check every number twice", time: "3 hours" }
+        - name: Part 6, automate
+          lessons:
+            - { page: one-command-pipeline, was: lesson-11, code: L11, title: "One command", time: "1 hour" }
+            - { page: dagster, was: lesson-12, code: L12, title: "Conduct it all with Dagster", time: "2 hours" }
+            - { page: github-actions, was: lesson-13, code: L13, title: "A robot checks every push", time: "1 hour" }
+            - { page: weekly-refresh, was: lesson-14, code: L14, title: "A weekly refresh in the cloud", time: "45 minutes" }
+    - level: Professional
+      about: The cloud, Spark, data for AI tools, and the job itself.
+      modules:
+        - name: Part 7, Azure
+          lessons:
+            - { page: azure-data-lake, was: lesson-15, code: L15, title: "Your data lake on Azure", time: "2.5 hours", note: "optional, costs cents" }
+            - { page: azure-sign-in-without-a-password, was: lesson-16, code: L16, title: "Sign in, no password", time: "1.5 hours", note: "optional" }
+        - name: Part 8, Databricks
+          lessons:
+            - { page: spark-and-databricks, was: lesson-17, code: L17, title: "Spark and the lakehouse", time: "3 hours", note: "free" }
+        - name: Part 9, AI-ready
+          lessons:
+            - { page: ai-ready-data, was: lesson-18, code: L18, title: "Make it AI-ready", time: "2 hours" }
+        - name: Part 10, other stacks
+          lessons:
+            - { page: other-warehouses, was: stacks-1, code: S1, title: "Other engines and warehouses", time: "2 hours", note: "plus optional runs" }
+            - { page: other-transform-and-schedule-tools, was: stacks-2, code: S2, title: "Other ways to clean and run", time: "2 hours", note: "plus optional runs" }
+            - { page: other-ingestion-tools, was: stacks-3, code: S3, title: "Other ways to bring data in", time: "2 hours", note: "plus optional runs" }
+        - name: Part 11, the job
+          lessons:
+            - { page: concepts, code: C, title: "Ideas you'll be asked about", time: "2 hours" }
+            - { page: why-these-tools, was: why, code: W, title: "Why these tools?", time: "1.5 hours" }
+            - { page: from-project-to-job, was: job, code: J, title: "From project to job", time: "2 hours" }
+            - { page: interview-drill, was: drill, code: Q, title: "Interview drill", time: "out loud" }
+  ref:
+    - { page: glossary, code: "A–Z", title: "Glossary" }
+    - { page: fixes, code: "!", title: "When things go wrong" }
+    - { page: credits, code: "©", title: "Data and licence" }
 
 - id: machine-learning
   title: Crash ML Tutorial
   short: Machine Learning
   url: /learn/machine-learning/
-  figure: fig-course-machine-learning.html
-  context: Course 2. 16 parts, about seven weeks at two lessons a week. Finish lessons 1 to 12 of the first course before this one.
+  key: crash-ml-tutorial-done
+  last: crash-courses-last-ml
+  figure: fig-course-sorter.html
+  widgets: true
+  tagline: From a straight line to a model you can ship.
+  before: Do lessons 1 to 12 of Data Engineering first.
   summary: >-
-    You teach a model to read crash reports and guess how likely each driver was to be killed or badly
-    hurt. First you write the learning loop by hand, so nothing feels like magic. Then you use the tools
-    that real teams use.
-  more:
-    - >-
-      You score the model fairly, look inside it, turn it into a web API and watch how it ages.
+    You teach a model to read crash reports and say how likely each driver was to be killed or badly
+    hurt. First you write the learning loop by hand. Then you use the tools that real teams use.
+  finish:
+    - A model you scored fairly, on years it had never seen
+    - An answer when someone asks why it said that
+    - A web API, tests, and a gate that a worse model can't get through
+    - A yearly check that shows when the model is getting old
   tools: Python, numpy, scikit-learn, MLflow, FastAPI, Dagster
+  time: "7"
+  time_label: weeks, at two lessons a week
   start: Start machine learning
+  intro: { page: start-here, was: start, code: GO, title: "Start here", time: "15 minutes" }
+  stages:
+    - level: Beginner
+      about: One table, one straight line, and the loop that does the learning.
+      modules:
+        - name: Before you start
+          lessons:
+            - { page: features-table, was: step-0, code: S0, title: "Build the features table", time: "1 hour" }
+        - name: Part 1, how machines learn
+          lessons:
+            - { page: a-line-that-learns, was: lesson-1, code: L1, title: "A line that learns", time: "1 hour" }
+            - { page: logistic-regression, was: lesson-2, code: L2, title: "Yes or no: logistic regression", time: "1 to 2 hours" }
+    - level: Intermediate
+      about: Fair scores, stronger models, and a look inside them.
+      modules:
+        - name: Part 2, honest models
+          lessons:
+            - { page: scoring-a-model, was: lesson-3, code: L3, title: "Honest marking", time: "1 to 2 hours" }
+            - { page: features-and-leakage, was: lesson-4, code: L4, title: "Features, pipelines, leakage", time: "1 to 2 hours" }
+        - name: Part 3, stronger models
+          lessons:
+            - { page: trees-and-boosting, was: lesson-5, code: L5, title: "Trees, forests, boosting", time: "1 to 2 hours" }
+            - { page: tuning, was: lesson-6, code: L6, title: "Tune fairly", time: "1 hour" }
+        - name: Part 4, trust
+          lessons:
+            - { page: explain-the-model, was: lesson-7, code: L7, title: "Open the box", time: "1 to 2 hours" }
+            - { page: neural-network-by-hand, was: lesson-8, code: L8, title: "A neural network by hand", time: "1 to 2 hours" }
+    - level: Professional
+      about: Ship the model, test it, schedule it and watch it age.
+      modules:
+        - name: Part 5, ship it
+          lessons:
+            - { page: train-gate-track, was: lesson-9, code: L9, title: "Train, gate, track", time: "1 to 2 hours" }
+            - { page: model-api, was: lesson-10, code: L10, title: "Serve it as an API", time: "1 to 2 hours" }
+            - { page: model-tests, was: lesson-11, code: L11, title: "Test it, every push", time: "1 hour" }
+            - { page: dagster, was: lesson-12, code: L12, title: "Put it on Dagster", time: "1 hour" }
+            - { page: monitoring, was: lesson-13, code: L13, title: "Watch it age", time: "1 hour" }
+        - name: Part 6, get hired
+          lessons:
+            - { page: from-project-to-job, was: hired, code: J, title: "From project to job", time: "reading" }
+            - { page: interview-drill, was: drill, code: Q, title: "Interview drill", time: "out loud" }
+  ref:
+    - { page: glossary, code: "A–Z", title: "Glossary" }
+    - { page: fixes, code: "!", title: "When things go wrong" }
+    - { page: credits, code: "©", title: "Data and licence" }

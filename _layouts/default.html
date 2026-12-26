@@ -13,6 +13,9 @@
 {% if page.charts %}
 <script src="/assets/js/charts.js?v={{ site.time | date: '%Y%m%d%H%M' }}" defer></script>
 {% endif %}
+{% for s in page.scripts %}
+<script src="/assets/js/{{ s }}.js?v={{ site.time | date: '%Y%m%d%H%M' }}" defer></script>
+{% endfor %}
 {% if page.script %}
 <script src="/assets/js/{{ page.script }}?v={{ site.time | date: '%Y%m%d%H%M' }}" defer></script>
 {% endif %}

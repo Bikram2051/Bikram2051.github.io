@@ -1,0 +1,28 @@
+---
+layout: null
+permalink: /learn/search.json
+---
+{%- assign o = "{" | append: "% raw %" | append: "}" -%}{%- assign e = "{" | append: "% endraw %" | append: "}" -%}{%- assign comma = "" -%}
+{"courses": [{% for c in site.data.courses %}{% unless forloop.first %}, {% endunless %}{"id": {{ c.id | jsonify }}, "short": {{ c.short | jsonify }}}{% endfor %}],
+"found": [
+{%- for c in site.data.courses -%}{%- assign n = forloop.index0 -%}
+{%- assign list = "" | split: "" -%}{%- assign list = list | push: c.intro -%}
+{%- for s in c.stages -%}{%- for m in s.modules -%}{%- assign list = list | concat: m.lessons -%}{%- endfor -%}{%- endfor -%}
+{%- assign list = list | concat: c.ref -%}
+{%- for l in list -%}
+{%- assign u = c.url | append: l.page | append: "/" -%}{%- assign p = site.pages | where: "url", u | first -%}
+{%- if p -%}{%- assign html = p.content | remove: o | remove: e | replace: "</td>", " " | replace: "</th>", " " | replace: "</li>", " " | replace: "</p>", " " | replace: "</b>", "</b> " | replace: "</figcaption>", " " | replace: "<br>", " " -%}{%- assign bits = html | split: "<h2" -%}
+{{ comma }}
+{"c": {{ n }}, "k": {{ l.code | jsonify }}, "t": {{ l.title | jsonify }}, "u": {{ u | jsonify }}, "x": {% if html contains "<dt id=" %}"Every word in the course, explained in plain English."{% else %}{{ bits[0] | strip_html | normalize_whitespace | jsonify }}{% endif %}}
+{%- assign comma = "," -%}
+{%- for b in bits offset: 1 -%}{%- assign tag = b | split: ">" | first -%}{%- assign at = tag | split: 'id="' | last | split: '"' | first -%}{%- assign h = b | split: "</h2>" | first | append: " " | split: ">" | shift | join: ">" | strip_html | normalize_whitespace | strip -%}{%- if tag contains "id=" -%}{%- else -%}{%- assign at = h | slugify -%}{%- endif -%}
+,
+{"c": {{ n }}, "k": {{ l.code | jsonify }}, "p": {{ l.title | jsonify }}, "t": {{ h | jsonify }}, "u": {{ u | append: "#" | append: at | jsonify }}, "x": {{ b | split: "</h2>" | last | strip_html | normalize_whitespace | jsonify }}}
+{%- endfor -%}
+{%- if html contains "<dt id=" -%}{%- assign words = html | split: '<dt id="' -%}
+{%- for w in words offset: 1 -%}
+,
+{"c": {{ n }}, "g": 1, "t": {{ w | split: "</dt>" | first | split: ">" | shift | join: ">" | strip_html | jsonify }}, "u": {{ u | append: "#" | append: w | split: '"' | first | jsonify }}, "x": {{ w | split: "<dd>" | last | split: "</dd>" | first | strip_html | normalize_whitespace | jsonify }}}
+{%- endfor -%}{%- endif -%}
+{%- endif -%}{%- endfor -%}{%- endfor -%}
+]}

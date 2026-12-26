@@ -1,0 +1,24 @@
+---
+title: "Data and licence: Data Engineering"
+heading: Data and licence
+description: >-
+  The crash data is called Victoria road crash data. It comes from the Department of Transport and Planning, © State of Victoria.
+---
+{% raw %}
+  <p>The crash data is called <strong>Victoria road crash data</strong>. It comes from the Department of Transport and Planning, © State of Victoria. You can get it from the <a href="https://opendata.transport.vic.gov.au/dataset/victoria-road-crash-data">Transport Victoria open data portal</a>. It's shared under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>. That means you may use it and share it, as long as you say where it came from. The code in this course worked out its numbers, from the releases of 9 November and 14 December 2026. They are not official statistics. The Department has not checked or approved this course. We chose the rules for picking crashes, to help you learn.</p>
+  <p>Many tools in this course are free and open. They include DuckDB, dbt, Dagster, pandas, Polars, Apache Spark, Delta Lake, Apache Iceberg, PyIceberg, SQLGlot, SQLMesh, Apache Airflow, Apache Kafka, Prefect and Azurite. Other names and logos belong to their owners. They include GitHub, Azure, Microsoft Fabric, Databricks, Snowflake, BigQuery, Amazon Redshift, Fivetran, Airbyte, Docker and Terraform. This is an independent course, made for learning. We did not run the tools marked <em>Sketch</em> in Part 10.</p>
+<h2 id="what-was-tested">What was tested</h2>
+<p>We ran the code in this course on 22 December 2026, with the release of 14 December 2026. That includes every example marked <em>Tested here</em> in Part 10. All the output you see is real. These are the versions we used:</p>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th>Versions</th></tr></thead><tbody>
+<tr><td>Lessons <a href="/learn/data-engineering/set-up-your-computer/">1</a> to <a href="/learn/data-engineering/weekly-refresh/">14</a> and <a href="/learn/data-engineering/ai-ready-data/">18</a></td><td>Python 3.13, DuckDB 2.0.1, dbt 1.12.8, pandas 3.1.2, Dagster 1.13.32</td></tr>
+<tr><td>Lessons <a href="/learn/data-engineering/azure-data-lake/">15</a> to <a href="/learn/data-engineering/spark-and-databricks/">17</a></td><td>Azure CLI 2.94, Spark 4.3</td></tr>
+<tr><td>Part 10</td><td>Polars 2.2, PyIceberg 0.12, SQLGlot 30.41, SQLMesh 0.237, Airflow 3.4, Prefect 3.9, Docker, Terraform 1.17</td></tr>
+</tbody></table></div>
+<p>There are some parts that we could not fully test:</p>
+<ul>
+<li><strong>Windows.</strong> All the code ran on Linux. We wrote the steps for Windows and PowerShell, so a small thing here or there may look different on your computer.</li>
+<li><strong>The two GitHub robots</strong> (lessons <a href="/learn/data-engineering/github-actions/">13</a> and 14). We ran their commands on our own computer, not on GitHub.</li>
+<li><strong>Azure</strong> (lessons 15 and <a href="/learn/data-engineering/azure-sign-in-without-a-password/">16</a>). We made and deleted the real thing. But the pipeline's upload ran on a free copy of Azure Storage, and we didn't run GitHub's sign-in.</li>
+<li><strong>Databricks</strong> (lesson 17). The notebook ran on plain Spark, outside Databricks.</li>
+</ul>
+{% endraw %}

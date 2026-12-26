@@ -1,0 +1,336 @@
+---
+title: "Other ways to clean data and run it on time"
+description: >-
+  You'll see how your dbt project moves to other warehouses. You'll get the same answer from SQLMesh, dbt's rival.
+---
+{% raw %}
+<p class="hook">Same crashes, same answer, four different conductors. We ran three of them for real.</p>
+  <p class="goal"><strong>Goal:</strong> you'll see how your dbt project moves to other warehouses. You'll get the same answer from SQLMesh, dbt's rival. And you'll run your pipeline with Airflow and with Prefect, on the real data.</p>
+
+  <div class="tech">
+    <h2 id="dbt-in-this-course">dbt <span class="pill ours">In this course</span></h2>
+    <p><strong>What it is.</strong> Each model is one <code>SELECT</code>, and <code>ref()</code> draws the arrows between them. The tests, the notes and the macros live next to the SQL. To use another warehouse, you add a plug-in called an <strong>adapter</strong>. It turns the same project into that warehouse's kind of SQL. That's a big reason why so many job ads ask for dbt.</p>
+    <p><strong>News to know (December 2026).</strong> Fivetran and dbt Labs became one company on 1 June 2026 (<a href="https://www.fivetran.com/press/fivetran-dbt-labs-complete-merger-to-create-the-data-infrastructure-for-trusted-ai-agents">Fivetran</a>). There's also a new version, dbt Core v2.0, written again from scratch to be faster. It's still an early test version, called an alpha (<a href="https://docs.getdbt.com/blog/dbt-core-v2-is-here">dbt blog</a>). This course stays on dbt Core 1.12, because an alpha can still change. Your models and tests are the same in both.</p>
+    <p><strong>Moving our pipeline to another warehouse.</strong> Two things change. First, you add the new warehouse to <code>profiles.yml</code>. Then <code>dbt build --target snowflake</code> uses it:</p>
+<figure class="code"><figcaption><span>YAML <span class="sep" aria-hidden="true"></span> dbt_project/profiles.yml with extra targets (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">crash_pipeline:</span>
+<span class="ln">  target: dev</span>
+<span class="ln">  outputs:</span>
+<span class="ln">    dev:                                <span class="c">  # yours, unchanged</span></span>
+<span class="ln">      type: duckdb</span>
+<span class="ln">      path: ../data/warehouse.duckdb</span>
+<span class="ln">      threads: 4</span>
+<span class="ln">    snowflake:</span>
+<span class="ln">      type: snowflake</span>
+<span class="ln">      account: YOUR-ACCOUNT             <span class="c">  # such as ab12345.australia-east.azure</span></span>
+<span class="ln">      user: YOUR-USER</span>
+<span class="ln">      authenticator: externalbrowser    <span class="c">  # signs in through your browser: no password in the file</span></span>
+<span class="ln">      role: TRANSFORMER</span>
+<span class="ln">      warehouse: TRANSFORMING</span>
+<span class="ln">      database: CRASH</span>
+<span class="ln">      schema: analytics</span>
+<span class="ln">      threads: 4</span>
+<span class="ln">    databricks:</span>
+<span class="ln">      type: databricks</span>
+<span class="ln">      host: YOUR-WORKSPACE.cloud.databricks.com</span>
+<span class="ln">      http_path: /sql/1.0/warehouses/YOUR-WAREHOUSE-ID</span>
+<span class="ln">      token: "{{ env_var('DATABRICKS_TOKEN') }}" <span class="c">  # read from an environment variable, never stored here</span></span>
+<span class="ln">      catalog: workspace</span>
+<span class="ln">      schema: crash</span>
+<span class="ln">      threads: 4</span></code></pre></figure>
+    <p>Second, a few lines of SQL are spelled differently. Put those in macros, with one version for each warehouse. <code>adapter.dispatch</code> picks the right one. On Snowflake it uses <code>snowflake__count_if</code>. On the rest, it uses <code>default__count_if</code>:</p>
+<figure class="code"><figcaption><span>SQL <span class="sep" aria-hidden="true"></span> dbt_project/macros/count_if.sql (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">{% macro count_if(condition) %}{{ return(adapter.dispatch('count_if')(condition)) }}{% endmacro %}</span>
+<span class="ln"></span>
+<span class="ln">{% macro default__count_if(condition) %}count(case when {{ condition }} then 1 end){% endmacro %}</span>
+<span class="ln"></span>
+<span class="ln">{% macro snowflake__count_if(condition) %}count_if({{ condition }}){% endmacro %}</span></code></pre></figure>
+    <p>Now a model just says <code>{{ count_if("drivers = 1") }}</code>. It works on every warehouse that your macros cover.</p>
+  </div>
+
+  <div class="tech">
+    <h2 id="pyspark-in-this-course">PySpark <span class="pill ours">In this course</span></h2>
+    <p><strong>What it is.</strong> The way to use Spark from Python (<a href="/learn/data-engineering/spark-and-databricks/">lesson 17</a>). You describe what you want, and Spark makes a plan. Nothing runs until you ask for a result, with something like <code>count()</code>. Interviewers like four words here. A <strong>transformation</strong> only adds to the plan, like <code>filter</code> or <code>join</code>. An <strong>action</strong> runs the plan. A <strong>partition</strong> is one slice of the data. A <strong>shuffle</strong> moves rows between computers for a join or a group, and that's the slow, costly part.</p>
+    <p><strong>With our pipeline.</strong> Lesson 17 mostly used SQL in Spark, because your dbt SQL moved over almost unchanged. Real teams mix both. They use SQL for big sets of rows. They use Python when they need to, say, make thirty columns in a loop.</p>
+  </div>
+
+  <div class="tech">
+    <h2 id="sqlmesh-tested-here">SQLMesh <span class="pill pass">Tested here</span></h2>
+    <p><strong>What it is.</strong> A tool like dbt, with one big difference. dbt treats your SQL as plain text. SQLMesh really <em>reads</em> it, using SQLGlot. So it knows which columns each model uses. It can tell a change that breaks things from a harmless one. And it can give you a safe copy to play in, called a <strong>development environment</strong>. Each change starts as a <strong>plan</strong>. You read the plan, then say yes. Fivetran bought the company behind SQLMesh, Tobiko Data, in September 2025 (<a href="https://www.fivetran.com/press/fivetran-acquires-tobiko-data-to-power-the-next-generation-of-advanced-ai-ready-data-transformation">Fivetran</a>). So the two rivals now live under one roof.</p>
+    <p><strong>With our pipeline.</strong> Here's the answer from <a href="/learn/data-engineering/dbt-marts-and-metrics/">lesson 9</a> as one SQLMesh model. It reads the Parquet file from <a href="/learn/data-engineering/ai-ready-data/">lesson 18</a>. The <code>MODEL</code> block does the job of dbt's <code>.yml</code> file. It gives the name, how to build it, what one row means, and the checks. (SQLMesh calls its checks <strong>audits</strong>.)</p>
+    <figure class="code"><figcaption><span>other_stacks/sqlmesh/config.yaml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># SQLMesh, a dbt alternative, reading lesson 18's Parquet file.</span></span>
+<span class="ln"><span class="c"># Run from the repo's top folder:  sqlmesh -p other_stacks/sqlmesh plan</span></span>
+<span class="ln">gateways:</span>
+<span class="ln">  local:</span>
+<span class="ln">    connection:</span>
+<span class="ln">      type: duckdb</span>
+<span class="ln">      database: data/crash_sqlmesh.duckdb <span class="c">  # its own database (not "sqlmesh": that name is taken)</span></span>
+<span class="ln"></span>
+<span class="ln">default_gateway: local</span>
+<span class="ln"></span>
+<span class="ln">model_defaults:</span>
+<span class="ln">  dialect: duckdb</span></code></pre></figure>
+    <figure class="code"><figcaption><span>other_stacks/sqlmesh/models/ksi_by_weight_role.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- Lesson 9's answer as a SQLMesh model. The MODEL block replaces dbt's .yml file:</span></span>
+<span class="ln"><span class="c">-- the name, how to build it, what one row means, and the checks that must pass.</span></span>
+<span class="ln">MODEL (</span>
+<span class="ln">  name crash.ksi_by_weight_role,</span>
+<span class="ln">  kind FULL,</span>
+<span class="ln">  grain weight_role,</span>
+<span class="ln">  audits (</span>
+<span class="ln">    not_null(columns := (weight_role, drivers)),</span>
+<span class="ln">    unique_values(columns := (weight_role))</span>
+<span class="ln">  )</span>
+<span class="ln">);</span>
+<span class="ln"></span>
+<span class="ln">SELECT</span>
+<span class="ln">  weight_role,</span>
+<span class="ln">  COUNT(*) AS drivers,</span>
+<span class="ln">  ROUND(100.0 * AVG(CASE WHEN is_ksi THEN 1 ELSE 0 END), 1) AS pct_ksi</span>
+<span class="ln">FROM READ_PARQUET('data/exports/ckan_2026-12-14/fct_driver_pairs.parquet')<span class="c">  -- change for a newer release</span></span>
+<span class="ln">WHERE in_model_sample</span>
+<span class="ln">GROUP BY weight_role</span></code></pre></figure>
+    <div class="note careful">
+      <p class="note-label">Give SQLMesh its own box</p>
+      <p>We tested this on 22 December 2026. SQLMesh 0.237.0 didn't work with DuckDB 2.0.1, the one in this course. It said <code>connection has an unfinished result from execute()</code>. It worked fine with DuckDB 1.5.6. So SQLMesh gets a third environment of its own. And here's a nice surprise. DuckDB 2.0.1 wrote the Parquet file, and DuckDB 1.5.6 opened it with no trouble. That's the magic of open file formats.</p>
+    </div>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> from the repo's top folder</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m venv .venv-sqlmesh</span>
+<span class="ln">.\.venv-sqlmesh\Scripts\Activate.ps1</span>
+<span class="ln">python -m pip install sqlmesh==0.237.0 duckdb==1.5.6</span>
+<span class="ln">sqlmesh -p other_stacks/sqlmesh plan --auto-apply</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output: the first plan builds production, and the numbers match lesson 9</figcaption><pre><code>$ sqlmesh -p other_stacks/sqlmesh plan --auto-apply
+Initializing new project state...
+`prod` environment will be initialized
+Summary of differences from `prod`:
+Added Models:
+- `crash.ksi_by_weight_role` (Breaking)
+Models needing backfill:
+* `crash.ksi_by_weight_role`: [full refresh]
+[1/1] crash.ksi_by_weight_role   [full refresh, audits passed 2]
+Virtual layer updated
+
+$ sqlmesh -p other_stacks/sqlmesh fetchdf "select * from crash.ksi_by_weight_role order by weight_role"
+  weight_role  drivers  pct_ksi
+0       equal      874     13.8
+1     heavier    63672      9.4
+2     lighter    63672     16.6</code></pre></figure>
+    <p>Now for the thing dbt can't do. Add one line to the model that counts the drivers who were killed: <code>COUNT(CASE WHEN is_fatal THEN 1 END) AS killed</code>. Then plan it in a safe copy called <code>dev</code>:</p>
+    <figure class="out"><figcaption>Real output: SQLMesh sees the change is non-breaking, builds it in dev, and production stays as it was</figcaption><pre><code>$ sqlmesh -p other_stacks/sqlmesh plan dev --auto-apply
+New environment `dev` will be created from `prod`
+Summary of differences from `dev`:
+Directly Modified:
+* `crash__dev.ksi_by_weight_role` (Non-breaking)
+ SELECT
+   weight_role,
+   COUNT(*) AS drivers,
+-  ROUND(100.0 * AVG(CASE WHEN is_ksi THEN 1 ELSE 0 END), 1) AS pct_ksi
++  ROUND(100.0 * AVG(CASE WHEN is_ksi THEN 1 ELSE 0 END), 1) AS pct_ksi,
++  COUNT(CASE WHEN is_fatal THEN 1 END) AS killed
+ FROM READ_PARQUET('data/exports/ckan_2026-12-14/fct_driver_pairs.parquet')
+ WHERE
+   in_model_sample
+Models needing backfill:
+* `crash__dev.ksi_by_weight_role`: [full refresh]
+[1/1] crash__dev.ksi_by_weight_role   [full refresh, audits passed 2]
+Virtual layer updated
+
+$ sqlmesh ... fetchdf "select * from crash__dev.ksi_by_weight_role ..."   (dev)
+  weight_role  drivers  pct_ksi  killed
+0       equal      874     13.8       0
+1     heavier    63672      9.4      68
+2     lighter    63672     16.6     288
+
+$ sqlmesh ... fetchdf "select * from crash.ksi_by_weight_role ..."        (prod, unchanged)
+  weight_role  drivers  pct_ksi
+0       equal      874     13.8
+1     heavier    63672      9.4
+2     lighter    63672     16.6</code></pre></figure>
+    <p>The plan showed just what changed in the SQL. It called the change <em>non-breaking</em>, because you added a column and took none away. And it only built the copy. So the people using the real table see nothing until you're happy. To make it real, you'd run <code>sqlmesh -p other_stacks/sqlmesh plan</code> with no name at the end. When you're done, delete the line you added, so the file matches the one above.</p>
+    <div class="fit"><div><b>Choose it when</b>you want safe copies to test in, and a tool that knows which columns depend on which.</div><div><b>Skip it when</b>your team is built around dbt. Far more job ads still ask for dbt.</div></div>
+  </div>
+
+  <h2 id="four-conductors-one-pipeline">Four conductors, one pipeline</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>Dagster (ours)</th><th>Apache Airflow</th><th>Prefect</th><th>Azure Data Factory</th></tr></thead>
+      <tbody>
+        <tr><td><strong>You describe</strong></td><td>assets: the tables a pipeline makes</td><td>tasks: the steps to run</td><td>flows of Python functions</td><td>steps in a pipeline</td></tr>
+        <tr><td><strong>Written as</strong></td><td>Python functions with tags</td><td>a Python DAG file</td><td>Python functions with tags</td><td>JSON, mostly made by clicking</td></tr>
+        <tr><td><strong>Runs</strong></td><td>anywhere, or on Dagster+, where they run it for you</td><td>Linux, or let Astronomer, Amazon MWAA or Google Cloud Composer run it for you</td><td>anywhere, or on Prefect Cloud, where they run it for you</td><td>only on Azure, and Microsoft runs it</td></tr>
+        <tr><td><strong>Best at</strong></td><td>showing how tables connect, checks, and dbt models</td><td>the most users and the most job ads</td><td>the fastest start, and jobs that change shape as they run</td><td>copying data between systems with no code</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>They all do the same jobs you met in <a href="/learn/data-engineering/dagster/">lesson 12</a>. They run steps in order, on time. They try again, keep a history, send alerts and can run old dates again. Learn one well, and each of the others takes about a week.</p>
+
+  <div class="tech">
+    <h2 id="apache-airflow-tested-here">Apache Airflow <span class="pill pass">Tested here</span></h2>
+    <p><strong>What it is.</strong> The most widely used free orchestrator. You write a <strong>DAG</strong>, a Python file with your tasks and the arrows between them. The <strong>scheduler</strong> decides what should run now. An <strong>executor</strong> hands the tasks to workers. A database remembers every run. <strong>Operators</strong> are ready-made tasks. <code>BashOperator</code> runs a command, and there are hundreds more, for Databricks, Snowflake, Azure and others. Airflow 3 brought a new look, and it can now start a job when new data arrives. Version 3.4 came out in November 2026 (<a href="https://airflow.apache.org/docs/apache-airflow/stable/release_notes.html">release notes</a>).</p>
+    <p><strong>With our pipeline.</strong> There's one task for each step, and <code>&gt;&gt;</code> draws the arrows. It runs at the same time as in lesson 12, Monday at 7 am. Each task just calls the code you already wrote. Airflow says when, and your code does the work.</p>
+    <figure class="code"><figcaption><span>other_stacks/airflow_dag.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""The pipeline as an Apache Airflow 3 DAG: one task per step, every Monday at 7 am in Melbourne.</span>
+<span class="ln"></span>
+<span class="ln">Airflow runs on Linux: on Windows, use its official Docker Compose setup or WSL.</span>
+<span class="ln">Copy this file into Airflow's dags folder; PIPELINE_VENV points at the project's .venv.</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import os</span>
+<span class="ln">from pathlib import Path</span>
+<span class="ln"></span>
+<span class="ln">import pendulum</span>
+<span class="ln">from airflow.providers.standard.operators.bash import BashOperator</span>
+<span class="ln">from airflow.sdk import dag</span>
+<span class="ln"></span>
+<span class="ln">REPO = Path(__file__).resolve().parent.parent</span>
+<span class="ln">BIN = Path(os.environ.get("PIPELINE_VENV", REPO / ".venv")) / "bin"<span class="c">  # the project's own Python and dbt</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@dag(</span>
+<span class="ln">    schedule="0 7 * * 1",</span>
+<span class="ln">    start_date=pendulum.datetime(2026, 12, 1, tz="Australia/Melbourne"),</span>
+<span class="ln">    catchup=False,<span class="c">  # don't run every missed Monday since the start date</span></span>
+<span class="ln">    default_args={"retries": 1, "retry_delay": pendulum.duration(minutes=5)},</span>
+<span class="ln">    tags=["crash"],</span>
+<span class="ln">)</span>
+<span class="ln">def crash_pipeline():</span>
+<span class="ln">    def step(task_id, command, folder=REPO):</span>
+<span class="ln">        return BashOperator(task_id=task_id, bash_command=command, cwd=str(folder))</span>
+<span class="ln"></span>
+<span class="ln">    extract = step("extract", f"{BIN}/python -m pipeline.ingest portal")</span>
+<span class="ln">    load = step("load", f"{BIN}/python -m pipeline.load")</span>
+<span class="ln">    transform = step("dbt_build", f"{BIN}/dbt build", folder=REPO / "dbt_project")</span>
+<span class="ln">    recount = step("recount", f"{BIN}/python -m pipeline.reconcile")</span>
+<span class="ln">    deliver = step("deliver", f'{BIN}/python -c "from pipeline import run, aiready; run.export(); aiready.write()"')</span>
+<span class="ln"></span>
+<span class="ln">    extract &gt;&gt; load &gt;&gt; transform &gt;&gt; recount &gt;&gt; deliver<span class="c">  # the arrows are the dependencies</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">crash_pipeline()</span></code></pre></figure>
+    <p>Airflow needs Linux. On Windows, run it in <strong>WSL 2</strong>, which is Linux inside Windows. Get Ubuntu from the Microsoft Store. (You can also use Airflow's own Docker Compose file.) In WSL, clone your repo and make a Linux <code>.venv</code> with the course's <code>requirements.txt</code>. Then put Airflow in an environment of its own. It comes with a "constraints" file that fixes the versions of its hundreds of packages. (Ubuntu may first need <code>sudo apt install python3-venv</code>. We tested this on Linux with Python 3.13.)</p>
+<figure class="code"><figcaption><span>WSL (Ubuntu) terminal</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python3 -m venv ~/airflow-venv &amp;&amp; source ~/airflow-venv/bin/activate</span>
+<span class="ln">PY=$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')</span>
+<span class="ln">pip install "apache-airflow==3.4.1" --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.4.1/constraints-$PY.txt"</span>
+<span class="ln">export AIRFLOW_HOME=~/airflow AIRFLOW__CORE__LOAD_EXAMPLES=False</span>
+<span class="ln">export AIRFLOW__CORE__DAGS_FOLDER=~/projects/vic-crash-pipeline/other_stacks</span>
+<span class="ln">export PIPELINE_VENV=~/projects/vic-crash-pipeline/.venv</span>
+<span class="ln">airflow db migrate</span>
+<span class="ln">airflow dags test crash_pipeline 2026-12-21</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output with Airflow 3.4.1, shortened to the task lines</figcaption><pre><code>$ airflow dags test crash_pipeline 2026-12-21
+14:37:36  extract: started
+14:37:38    ckan_2026-12-14 is already here: nothing to download
+14:37:38  extract: success
+14:37:38  load: started
+14:37:42  load: success
+14:37:42  dbt_build: started
+14:37:46    Done. PASS=27 WARN=0 ERROR=0 SKIP=0 TOTAL=27
+14:37:48  dbt_build: success
+14:37:48  recount: started
+14:37:51    All 11 numbers agree.
+14:37:51  recount: success
+14:37:51  deliver: started
+14:37:55    dataset_card.json and DATASET_CARD.md: 3 tables, 18 columns documented
+14:37:55  deliver: success
+14:37:55  DagRun crash_pipeline: state=success, 23.5 s</code></pre></figure>
+    <p><code>airflow dags test</code> runs the whole DAG once, right there. <code>airflow standalone</code> starts everything, with a web page at <code>localhost:8080</code>. There you'll see your DAG as five boxes and arrows.</p>
+    <div class="fit"><div><b>Choose it when</b>the company already uses it, as many do, or you need its huge set of ready-made tasks.</div><div><b>Skip it when</b>you're starting fresh and your pipeline is mostly dbt. A tool that thinks in tables fits better.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="prefect-tested-here">Prefect <span class="pill pass">Tested here</span></h2>
+    <p><strong>What it is.</strong> Put <code>@flow</code> on a Python function, and <code>@task</code> on the functions it calls. That's it! Now Prefect can try again when something fails, write logs, and keep a history of every run. For a schedule, you make a <strong>deployment</strong>. The quickest way is <code>.serve()</code> with a cron line. It feels like normal Python, and that's why people like it.</p>
+    <p><strong>With our pipeline.</strong> It's the same five steps. The download gets two more tries by itself, because a government site can be down for a moment:</p>
+    <figure class="code"><figcaption><span>other_stacks/prefect_flow.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""The pipeline as a Prefect flow: the same steps, with retries, logs and a run history.</span>
+<span class="ln"></span>
+<span class="ln">python -m other_stacks.prefect_flow      (in .venv-stacks: see other_stacks/requirements.txt)</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">from prefect import flow, task</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import aiready, ingest, load, reconcile, run</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@task(retries=2, retry_delay_seconds=60)<span class="c">  # the portal can be briefly down</span></span>
+<span class="ln">def extract():</span>
+<span class="ln">    return ingest.from_portal().name</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@task</span>
+<span class="ln">def load_raw():</span>
+<span class="ln">    load.load()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@task</span>
+<span class="ln">def transform():</span>
+<span class="ln">    run.dbt_build()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@task</span>
+<span class="ln">def recount():</span>
+<span class="ln">    reconcile.main()<span class="c">  # stops the flow if dbt and pandas disagree</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@task</span>
+<span class="ln">def deliver():</span>
+<span class="ln">    run.export()</span>
+<span class="ln">    aiready.write()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@flow(name="crash-pipeline", log_prints=True)</span>
+<span class="ln">def crash_pipeline():</span>
+<span class="ln">    snapshot = extract()</span>
+<span class="ln">    load_raw()</span>
+<span class="ln">    transform()</span>
+<span class="ln">    recount()</span>
+<span class="ln">    deliver()</span>
+<span class="ln">    return snapshot</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    crash_pipeline()</span>
+<span class="ln"><span class="c">    # To run it every Monday at 7 am instead:</span></span>
+<span class="ln"><span class="c">    # crash_pipeline.serve(name="weekly", cron="0 7 * * 1")</span></span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> in .venv-stacks</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m other_stacks.prefect_flow</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output with Prefect 3.9.8, shortened to the start and end of each task</figcaption><pre><code>06:35:20.415 | INFO    | prefect - Starting temporary server on http://127.0.0.1:8783
+06:35:27.482 | INFO    | Flow run 'complex-hyrax' - Beginning flow run 'complex-hyrax' for flow 'crash-pipeline'
+06:35:30.028 | INFO    | Task run 'extract-20a' - ckan_2026-12-14 is already here: nothing to download
+06:35:30.032 | INFO    | Task run 'extract-20a' - Finished in state Completed()
+06:35:34.598 | INFO    | Task run 'load_raw-2ad' - Finished in state Completed()
+06:35:41.185 | INFO    | Task run 'transform-bd5' - Finished in state Completed()
+06:35:42.564 | INFO    | Task run 'recount-c4d' - Finished in state Completed()
+06:35:44.116 | INFO    | Task run 'deliver-c5c' -   dataset_card.json and DATASET_CARD.md: 3 tables, 18 columns documented
+06:35:44.118 | INFO    | Task run 'deliver-c5c' - Finished in state Completed()
+06:35:44.140 | INFO    | Flow run 'complex-hyrax' - Finished in state Completed()
+06:35:44.149 | INFO    | prefect - Stopping temporary server on http://127.0.0.1:8783</code></pre></figure>
+    <p>If no server is running, Prefect starts one just for this run, then stops it. Want a web page that stays up? Run <code>prefect server start</code> in another terminal and open <code>localhost:4200</code>.</p>
+    <div class="fit"><div><b>Choose it when</b>a small team wants to get going fast, or the steps change from run to run.</div><div><b>Skip it when</b>the company has already settled on Airflow or Dagster.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="azure-data-factory-sketch">Azure Data Factory <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> Azure's own service for moving data and running steps in order. You mostly build by clicking, and it saves your work as JSON. Learn its words. <strong>Linked services</strong> are connections. <strong>Datasets</strong> say where the data is and what shape it has. <strong>Activities</strong> are steps, like Copy or Databricks Notebook. <strong>Pipelines</strong> put the steps in order. <strong>Triggers</strong> start them, at a set time or when a file arrives. <strong>Integration runtimes</strong> are the computers that do the copying. You pay for each step that runs and for the time it takes to move data. Fabric has it too, under the same name.</p>
+    <p><strong>With our pipeline.</strong></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Our step</th><th>In Data Factory</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/learn/data-engineering/download-the-data/">Lesson 4</a>: download the three files</td><td>A <strong>Copy</strong> step from the web to the Data Lake, inside a <strong>ForEach</strong> that goes through the three files</td></tr>
+          <tr><td>Lessons <a href="/learn/data-engineering/load-a-warehouse/">5</a> to <a href="/learn/data-engineering/test-every-number/">10</a>: load, dbt, recount</td><td>A <strong>Databricks Notebook</strong> step that runs lesson 17's notebook, or the Docker image from S3</td></tr>
+          <tr><td>Lesson 12: every Monday</td><td>A <strong>schedule trigger</strong></td></tr>
+          <tr><td><a href="/learn/data-engineering/azure-sign-in-without-a-password/">Lesson 16</a>: no passwords</td><td>Its own <strong>managed identity</strong>, with a data role on the lake</td></tr>
+          <tr><td>A failure alert</td><td>An Azure Monitor alert when a run fails</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>You do lose something here. The fingerprint checks and the practice crashes aren't built in, so you'd have to add them as steps. That's the deal with tools where you click and don't code. You move data sooner, but you have to remember the checks.</p>
+    <div class="fit"><div><b>Choose it when</b>the company uses Azure and most of the work is copying data from place to place.</div><div><b>Skip it when</b>the rules are hard. Write them in code, and let Data Factory just start it.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="dagster-in-this-course">Dagster <span class="pill ours">In this course</span></h2>
+    <p><strong>Why we chose it.</strong> Our pipeline is all about tables, and Dagster thinks in tables too. So we got a lot almost for free: the map in lesson 12, the recount as a check, and each dbt model as its own box. It also starts in seconds with <code>dagster dev</code>. But more job ads ask for Airflow. That's why we ran the same pipeline on Airflow too.</p>
+  </div>
+
+  <div class="quiz" data-quiz="stacks-2">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-stacks-2-1"><p class="qtext" id="q-stacks-2-1">Your dbt project moves to Snowflake. Which two things change?</p><div class="qopts"><button type="button" class="qopt">The tests and the models</button><button type="button" class="qopt" data-ok>A new target in <code>profiles.yml</code>, and a few lines of SQL</button><button type="button" class="qopt">The names of all your columns, and the order they come in</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Put the lines that differ in macros, and let <code>adapter.dispatch</code> pick the right one. The rest stays.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-stacks-2-2"><p class="qtext" id="q-stacks-2-2">In Airflow, the download fails once at 7 am. What happens next?</p><div class="qopts"><button type="button" class="qopt" data-ok>It tries again five minutes later</button><button type="button" class="qopt">The whole schedule gets deleted</button><button type="button" class="qopt">It skips to the next step</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>We asked for one retry. If it fails again, the steps after it don't run, and you see red. Trying again is safe, because our download can run twice.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-stacks-2-3"><p class="qtext" id="q-stacks-2-3">What can SQLMesh do that a normal dbt run can't?</p><div class="qopts"><button type="button" class="qopt">Write the SQL for you</button><button type="button" class="qopt">Build your tables with no database at all</button><button type="button" class="qopt" data-ok>Show you what a change will break before it runs</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It reads your SQL, so its plan can tell a safe change from a risky one. It also builds only what you changed.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

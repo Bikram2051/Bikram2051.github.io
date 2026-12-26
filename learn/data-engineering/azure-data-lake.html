@@ -1,0 +1,319 @@
+---
+title: "Your data lake on Azure"
+description: >-
+  A place on Azure with two folders, raw and exports. Your pipeline fills them at the end of every run. It uses your own login, so there are no secret keys to lose.
+---
+{% raw %}
+<p class="hook">For less than a cent, you'll rent a piece of Microsoft's cloud. Then you'll make it vanish with one command.</p>
+  <p class="goal"><strong>Goal:</strong> a place on Azure with two folders, <code>raw</code> and <code>exports</code>. Your pipeline fills them at the end of every run. It uses your own login, so there are no secret keys to lose. Then you delete it all with one command.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>"The cloud" just means renting someone else's computers and disks by the minute. A <strong>data lake</strong> is cheap storage that almost never runs out. You can put any kind of file in it, sorted into folders. Companies keep their raw files there, so that every team can use them. On Azure, a lake is a <strong>storage account</strong> with one extra switch turned on. The switch is called <em>hierarchical namespace</em>, and it gives you real folders. Microsoft's name for all this is <strong>ADLS Gen2</strong>, short for Azure Data Lake Storage.</p>
+  </div>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 880 250" role="img" aria-label="How Azure is organised: your sign-in belongs to a tenant; a subscription is the bill; a resource group is a box you can delete in one go; inside it, a storage account holds containers raw and exports, and a role assignment says who may read and write the data.">
+
+        <g data-say="The tenant is the directory your login lives in.">
+          <rect class="box soft" x="10" y="10" width="860" height="230" rx="12"/>
+          <text class="t b" x="28" y="34">Tenant: your university's or your own Microsoft directory, where your login lives</text>
+        </g>
+        <g data-say="The subscription is the bill.">
+          <rect class="box" x="30" y="48" width="820" height="180" rx="10"/>
+          <text class="t b" x="48" y="72">Subscription "Azure for Students": the bill and the credit</text>
+        </g>
+        <g data-say="The resource group is a box. Delete the box and everything in it goes too.">
+          <rect class="box warnbox" x="50" y="86" width="780" height="128" rx="10"/>
+          <text class="t b" x="68" y="108">Resource group rg-crash-pipeline: delete it and everything inside goes</text>
+        </g>
+        <g data-say="The storage account is the lake.">
+          <rect class="box hot" x="70" y="122" width="430" height="80" rx="8"/>
+          <text class="t b acc" x="86" y="144">Storage account stcrash12345 (the lake)</text>
+        </g>
+        <g data-say="Two containers keep raw files and finished files apart." data-each>
+          <rect class="box" x="86" y="156" width="176" height="34" rx="6"/>
+          <text class="t m" x="174" y="178" text-anchor="middle">raw/ckan_2026-12-14/</text>
+          <rect class="box" x="276" y="156" width="208" height="34" rx="6"/>
+          <text class="t m" x="380" y="178" text-anchor="middle">exports/ckan_2026-12-14/</text>
+        </g>
+        <g data-say="Role assignments say who may read and write. Being the owner is not enough.">
+          <rect class="box" x="530" y="122" width="280" height="80" rx="8"/>
+          <text class="t b" x="546" y="146">Role assignments</text>
+          <text class="t s" x="546" y="168">you: Storage Blob Data Contributor</text>
+          <text class="t s" x="546" y="188">GitHub's identity: the same (lesson 16)</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Four levels to remember. The tenant is who you are. The subscription is who pays. The resource group is what you delete together. The resource is the thing itself.</figcaption>
+  </figure>
+
+  <h2 id="1-money-first">1. Money first</h2>
+  <p>Students can get <strong>Azure for Students</strong>. You get US$100 to spend over 12 months, and you don't need a credit card. While you're still studying, you can renew it each year. When the money runs out, things just stop. You never get a bill. Two rules keep your credit safe:</p>
+  <ol>
+    <li><strong>Only make what a lesson tells you to make.</strong> Storage costs a tiny part of a cent per gigabyte each month, and this lesson stores about 120 MB. Big rented computers cost dollars per hour. This course never asks you to make one.</li>
+    <li><strong>Put it all in one resource group, and delete the group when you're done.</strong> One command takes it all away, and nothing keeps charging you.</li>
+  </ol>
+  <p>How much credit is left? In the Azure portal, search for <span class="ui">Education</span>. Or open <span class="ui">Subscriptions › Azure for Students</span>.</p>
+
+  <h2 id="2-install-azures-command-tool-and-sign-in">2. Install Azure's command tool and sign in</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">winget install -e --id Microsoft.AzureCLI</span></code></pre></figure>
+  <p>Open a new terminal, then run:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">az login</span>
+<span class="ln">az account set --subscription "Azure for Students"</span>
+<span class="ln">az account show --query "{subscription:name, state:state}" -o table</span></code></pre></figure>
+<figure class="out"><figcaption>Real output</figcaption><pre><code>Subscription        State
+------------------  -------
+Azure for Students  Enabled</code></pre></figure>
+  <p><code>az login</code> opens your browser so you can sign in. You may have more than one subscription, such as one from your university. <code>az account set</code> makes sure you use your student credit. Azure answers in JSON. <code>--query</code> picks out the parts you want, and <code>-o table</code> prints them as a neat table. You'll use both a lot.</p>
+  <p class="mac"><b>Mac:</b> run <code>brew install azure-cli</code>. Every <code>az</code> command below is the same. Only the PowerShell variables (<code>$rg = ...</code>) are different. In a Mac terminal, write <code>rg="rg-crash-pipeline"</code>, then use <code>$rg</code> the same way.</p>
+  <p>Don't want to install anything? The Azure portal has a terminal inside it. Click the <span class="ui">&gt;_</span> icon at the top, choose <span class="ui">PowerShell</span>, then <span class="ui">No storage account required</span>. You're signed in already. (But step 8 needs your own computer.)</p>
+
+  <h2 id="3-find-out-where-youre-allowed-to-build">3. Find out where you're allowed to build</h2>
+  <p>Azure has data centres all over the world, in places called <strong>regions</strong>. A student account can only use a few of them, and the list isn't the same for everyone. So ask yours:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">az policy assignment list --query "[].{policy:displayName, allowed:parameters.listOfAllowedLocations.value}" -o json</span></code></pre></figure>
+<figure class="out"><figcaption>Real output from a Melbourne student's subscription, December 2026</figcaption><pre><code>[
+  {
+    "allowed": [
+      "japaneast",
+      "koreacentral",
+      "eastasia",
+      "malaysiawest",
+      "newzealandnorth"
+    ],
+    "policy": "Allowed resource deployment regions"
+  },
+  ...
+]</code></pre></figure>
+  <p>There's no Australian region on that list. If you try one anyway, Azure says no: <code>RequestDisallowedByAzure ... This policy maintains a set of best available regions where your subscription can deploy resources</code>. Pick the closest one on <em>your</em> list. For Melbourne, that was <code>newzealandnorth</code>, in Auckland.</p>
+
+  <h2 id="4-switch-on-the-two-services-you-need">4. Switch on the two services you need</h2>
+  <p>On a new subscription, most services are still switched off. If you click Create in the portal, it switches them on for you. The command line doesn't. It just shows a confusing error, <code>(SubscriptionNotFound) Subscription ... was not found</code>, even though your subscription is right there. The fix is to <strong>register</strong> the two services you need. You only do this once:</p>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> takes a minute or two, free</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">az provider register --namespace Microsoft.Storage --wait</span>
+<span class="ln">az provider register --namespace Microsoft.ManagedIdentity --wait</span></code></pre></figure>
+
+  <h2 id="5-make-the-group-and-the-lake">5. Make the group and the lake</h2>
+  <p>A storage account needs a name that nobody else in the world has used. It must be 3 to 24 small letters and numbers. So we add a random number:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">$rg = "rg-crash-pipeline"</span>
+<span class="ln">$loc = "newzealandnorth"</span>
+<span class="ln">$sa = "stcrash" + (Get-Random -Minimum 10000 -Maximum 99999)</span>
+<span class="ln">$sa</span>
+<span class="ln">az group create --name $rg --location $loc -o table</span>
+<span class="ln">az storage account create --name $sa --resource-group $rg --location $loc `</span>
+<span class="ln">  --sku Standard_LRS --kind StorageV2 --enable-hierarchical-namespace true `</span>
+<span class="ln">  --allow-blob-public-access false --min-tls-version TLS1_2 `</span>
+<span class="ln">  --query "{name:name, location:location, kind:kind, sku:sku.name, lake:isHnsEnabled, state:provisioningState}" -o table</span></code></pre></figure>
+<figure class="out"><figcaption>Real output (about 25 seconds)</figcaption><pre><code>Name          Location         Kind       Sku           Lake  State
+------------  ---------------  ---------  ------------  ----  ---------
+stcrash76709  newzealandnorth  StorageV2  Standard_LRS  True  Succeeded</code></pre></figure>
+  <p>Write down your <code>$sa</code> name, because you'll need it later. The backtick <code>`</code> at the end of a line tells PowerShell, "this command goes on in the next line". (On a Mac, use <code>\</code>.) What do the options mean? <code>Standard_LRS</code> keeps three copies in one place, which is the cheapest safe choice. <code>--enable-hierarchical-namespace</code> gives you real folders. The last two lock the door: nothing is public, and only modern secure links are allowed.</p>
+
+  <h2 id="6-give-yourself-the-key-to-the-data">6. Give yourself the key to the data</h2>
+  <p>Here's something that surprises people. On Azure, <em>running</em> a thing and <em>using its data</em> are two different rights. You own the subscription, so you can make a storage account or delete it. But to read or write files with your login, you need a <strong>data role</strong>. This system is called <strong>RBAC</strong>, short for role-based access control. It asks three questions. Who? You. Which role? Storage Blob Data Contributor, which can read, write and delete files. On what? This one storage account, and nothing else.</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">$me = az ad signed-in-user show --query id -o tsv</span>
+<span class="ln">$scope = az storage account show --name $sa --resource-group $rg --query id -o tsv</span>
+<span class="ln">az role assignment create --assignee-object-id $me --assignee-principal-type User `</span>
+<span class="ln">  --role "Storage Blob Data Contributor" --scope $scope -o none</span>
+<span class="ln">az storage container create --account-name $sa --name raw --auth-mode login</span>
+<span class="ln">az storage container create --account-name $sa --name exports --auth-mode login</span></code></pre></figure>
+<figure class="out"><figcaption>Real output (once for each container)</figcaption><pre><code>{
+  "created": true
+}</code></pre></figure>
+  <p><code>--auth-mode login</code> means "use my login, not a secret key". You may see <code>AuthorizationPermissionMismatch</code>. That means Azure hasn't passed the news around yet. Wait two minutes and try again.</p>
+
+  <h2 id="7-teach-the-pipeline-to-upload">7. Teach the pipeline to upload</h2>
+  <p>Make a file called <code>pipeline/cloud.py</code>:</p>
+  <figure class="code"><figcaption><span>pipeline/cloud.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 15 (optional): copy the snapshot and the finished tables to Azure Storage.</span>
+<span class="ln"></span>
+<span class="ln">Runs only when one of these is set:</span>
+<span class="ln">  CRASH_STORAGE_ACCOUNT            your storage account's name: signs in as you (or as the</span>
+<span class="ln">                                   workflow's identity in GitHub Actions). No password involved.</span>
+<span class="ln">  AZURE_STORAGE_CONNECTION_STRING  a key in plain text. Only for Azurite, the local emulator.</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import os</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def configured():</span>
+<span class="ln">    return bool(os.environ.get("CRASH_STORAGE_ACCOUNT") or os.environ.get("AZURE_STORAGE_CONNECTION_STRING"))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def lake():</span>
+<span class="ln"><span class="c">    # Imported here, so the rest of the pipeline works without the Azure packages</span></span>
+<span class="ln">    from azure.identity import DefaultAzureCredential</span>
+<span class="ln">    from azure.storage.blob import BlobServiceClient</span>
+<span class="ln"></span>
+<span class="ln">    connection = os.environ.get("AZURE_STORAGE_CONNECTION_STRING")</span>
+<span class="ln">    if connection:</span>
+<span class="ln">        return BlobServiceClient.from_connection_string(connection)</span>
+<span class="ln">    account = os.environ["CRASH_STORAGE_ACCOUNT"]</span>
+<span class="ln">    return BlobServiceClient(f"https://{account}.blob.core.windows.net", credential=DefaultAzureCredential())</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def upload_folder(client, container, folder, prefix):</span>
+<span class="ln">    box = client.get_container_client(container)</span>
+<span class="ln">    if not box.exists():</span>
+<span class="ln">        box.create_container()</span>
+<span class="ln"><span class="c">    # The receipt goes last: if it's in the lake, everything it describes is there too.</span></span>
+<span class="ln">    files = sorted((p for p in folder.iterdir() if p.is_file()), key=lambda p: p.name == "manifest.json")</span>
+<span class="ln">    for path in files:</span>
+<span class="ln">        with open(path, "rb") as data:</span>
+<span class="ln">            box.upload_blob(f"{prefix}/{path.name}", data, overwrite=True)</span>
+<span class="ln">        print(f"  {container}/{prefix}/{path.name}  {path.stat().st_size:,} bytes")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def upload():</span>
+<span class="ln">    snapshot = (settings.RAW / "LATEST").read_text().strip()</span>
+<span class="ln">    client = lake()</span>
+<span class="ln">    if client.get_container_client("raw").get_blob_client(f"{snapshot}/manifest.json").exists():</span>
+<span class="ln">        print(f"  raw/{snapshot} is already in the lake: the CSVs are not sent again")</span>
+<span class="ln">    else:</span>
+<span class="ln">        upload_folder(client, "raw", settings.RAW / snapshot, snapshot)</span>
+<span class="ln">    upload_folder(client, "exports", settings.EXPORTS / snapshot, snapshot)</span></code></pre></figure>
+  <p><code>DefaultAzureCredential</code> looks for a login in all the usual places. On your laptop, it finds the one from <code>az login</code>. In <a href="/learn/data-engineering/azure-sign-in-without-a-password/">lesson 16</a>, GitHub's robot will have its own. Your code never sees a password. Notice that we upload the receipt <em>last</em>. So if <code>manifest.json</code> is in the lake, you know every file it lists is there too. And a second run doesn't send the same 110 MB again.</p>
+  <p>Then add two new lines at the end of <code>main()</code> in <code>pipeline/run.py</code>. They're highlighted here:</p>
+  <figure class="code"><figcaption><span>pipeline/run.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln add">"""Lessons 11 and 15: the whole pipeline in one command. It stops at the first failure.</span>
+<span class="ln"></span>
+<span class="ln">python -m pipeline.run                                      the latest portal release</span>
+<span class="ln">python -m pipeline.run --folder sample_data --name sample   CSVs you already have</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import argparse</span>
+<span class="ln">import subprocess</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln">from datetime import datetime</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln add">from pipeline import cloud, ingest, load, reconcile, settings</span>
+<span class="ln"></span>
+<span class="ln">EXPORTED = ["rpt_selection_flow", "rpt_metrics", "fct_driver_pairs"]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def step(name, action):</span>
+<span class="ln">    """Run one step with a clock around it, so the log shows where the time went."""</span>
+<span class="ln">    started = time.time()</span>
+<span class="ln">    print(f"\n[{datetime.now():%H:%M:%S}] {name}", flush=True)</span>
+<span class="ln">    action()</span>
+<span class="ln">    print(f"[{datetime.now():%H:%M:%S}] {name}: done in {time.time() - started:.1f} s", flush=True)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def dbt_build():</span>
+<span class="ln"><span class="c">    # check=True turns a failed dbt run into a Python error, which stops the pipeline here</span></span>
+<span class="ln">    subprocess.run(["dbt", "build"], cwd=settings.DBT_DIR, check=True)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def export():</span>
+<span class="ln">    """The finished tables as CSV files: what an analyst or another team picks up."""</span>
+<span class="ln">    snapshot = (settings.RAW / "LATEST").read_text().strip()</span>
+<span class="ln">    folder = settings.EXPORTS / snapshot</span>
+<span class="ln">    folder.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">        for table in EXPORTED:</span>
+<span class="ln">            target = (folder / f"{table}.csv").as_posix()</span>
+<span class="ln">            con.execute(f"copy {table} to '{target}' (header)")</span>
+<span class="ln">    print(f"  {len(EXPORTED)} tables written to {folder}")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def main(argv=None):</span>
+<span class="ln">    parser = argparse.ArgumentParser(description="Run the crash pipeline from start to finish.")</span>
+<span class="ln">    parser.add_argument("--folder", help="take the CSVs from this folder instead of the portal")</span>
+<span class="ln">    parser.add_argument("--name", default="local", help="the snapshot's name when --folder is used")</span>
+<span class="ln">    args = parser.parse_args(argv)</span>
+<span class="ln"></span>
+<span class="ln">    if args.folder:</span>
+<span class="ln">        step("ingest", lambda: ingest.from_folder(args.folder, args.name))</span>
+<span class="ln">    else:</span>
+<span class="ln">        step("ingest", ingest.from_portal)</span>
+<span class="ln">    step("load", load.load)</span>
+<span class="ln">    step("dbt build", dbt_build)</span>
+<span class="ln">    step("reconcile", reconcile.main)</span>
+<span class="ln">    step("export", export)</span>
+<span class="ln add">    if cloud.configured():<span class="c">  # lesson 15: only when an Azure storage account is set</span></span>
+<span class="ln add">        step("upload to Azure", cloud.upload)</span>
+<span class="ln">    print("\nPipeline finished: every step passed.")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    try:</span>
+<span class="ln">        main()</span>
+<span class="ln">    except subprocess.CalledProcessError as error:</span>
+<span class="ln">        sys.exit(error.returncode)<span class="c">  # dbt has already printed what went wrong</span></span></code></pre></figure>
+  <p class="added-note"><span></span>Highlighted lines are new or changed since <a href="/learn/data-engineering/one-command-pipeline/">lesson 11</a>.</p>
+
+  <h2 id="8-run-it">8. Run it</h2>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> from the repo's top folder, with your account name</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">$env:CRASH_STORAGE_ACCOUNT = "stcrash12345"</span>
+<span class="ln">python -m pipeline.run</span></code></pre></figure>
+  <figure class="out"><figcaption>The new step at the end of the output</figcaption><pre><code>[00:41:36] upload to Azure
+  raw/ckan_2026-12-14/person.csv  29,201,346 bytes
+  raw/ckan_2026-12-14/accident.csv  34,807,809 bytes
+  raw/ckan_2026-12-14/vehicle.csv  47,294,174 bytes
+  raw/ckan_2026-12-14/manifest.json  578 bytes
+  exports/ckan_2026-12-14/rpt_selection_flow.csv  262 bytes
+  exports/ckan_2026-12-14/fct_driver_pairs.csv  9,567,784 bytes
+  exports/ckan_2026-12-14/rpt_metrics.csv  474 bytes
+[00:41:38] upload to Azure: done in 2.0 s
+
+Pipeline finished: every step passed.</code></pre></figure>
+  <p>Run it a second time, and it skips the raw files:</p>
+  <figure class="out"><figcaption>Second run</figcaption><pre><code>  raw/ckan_2026-12-14 is already in the lake: the CSVs are not sent again
+  exports/ckan_2026-12-14/rpt_selection_flow.csv  262 bytes
+  exports/ckan_2026-12-14/fct_driver_pairs.csv  9,567,784 bytes
+  exports/ckan_2026-12-14/rpt_metrics.csv  474 bytes</code></pre></figure>
+  <p>On a home connection, the first upload takes about a minute. Now look in the portal. Open your storage account and click <span class="ui">Storage browser</span>. There are your files, in their folders!</p>
+  <div class="note">
+    <p class="note-label">How we tested this</p>
+    <p>We ran steps 1 to 6 and step 11 for real, on an Azure for Students account, on 22 December 2026. The output you see above is from that test. For steps 8 and 9, we used <strong>Azurite</strong>. It's a free copy of Azure Storage from Microsoft that runs on your own computer, and our code works with it in just the same way. You can use it too, with no Azure account at all. Install it with Node.js (<code>npm install -g azurite</code>) and start <code>azurite-blob</code>. Then leave out <code>CRASH_STORAGE_ACCOUNT</code> and set <code>AZURE_STORAGE_CONNECTION_STRING</code>. The value to use is in Microsoft's Azurite guide.</p>
+  </div>
+
+  <h2 id="9-ask-the-lake-a-question">9. Ask the lake a question</h2>
+  <p>DuckDB can read files straight from Azure. It uses the same <code>az login</code>:</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> in the interactive prompt</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">import duckdb</span>
+<span class="ln">con = duckdb.connect()</span>
+<span class="ln">con.sql("install azure; load azure")</span>
+<span class="ln">con.sql("create secret lake (type azure, provider credential_chain, account_name 'stcrash12345')")</span>
+<span class="ln">con.sql("select metric, value from read_csv('az://exports/ckan_2026-12-14/rpt_metrics.csv') order by all").show()</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output (from the emulator)</figcaption><pre><code>┌─────────────────────────────┬────────┐
+│           metric            │ value  │
+│           varchar           │ int64  │
+├─────────────────────────────┼────────┤
+│ crashes_all                 │ 203100 │
+│ crashes_both_passenger      │  71950 │
+│ crashes_both_tare_plausible │  69291 │
+│ crashes_model_sample        │  64109 │
+│ crashes_one_driver_each     │  65286 │
+│ crashes_two_vehicles        │ 115016 │
+│ driver_rows                 │ 130572 │
+│ driver_rows_in_model        │ 128218 │
+│ drivers_killed              │    366 │
+│ drivers_ksi                 │  17041 │
+│ vehicle_age_missing         │   1207 │
+└─────────────────────────────┴────────┘
+  11 rows                    2 columns</code></pre></figure>
+  <p>That's the big idea behind a <strong>lakehouse</strong>. The files sit in cheap storage, and any tool can ask them questions right where they are. Here it's DuckDB. In <a href="/learn/data-engineering/spark-and-databricks/">lesson 17</a> it's Spark.</p>
+
+  <h2 id="10-make-the-weekly-run-upload-too">10. Make the weekly run upload too</h2>
+  <p>That's in lesson 16. Going straight on? Then keep the resource group. Stopping here? Then clean up.</p>
+
+  <h2 id="11-delete-it-all">11. Delete it all</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">az group delete --name $rg --yes</span>
+<span class="ln">az group exists --name $rg</span></code></pre></figure>
+<figure class="out"><figcaption>Real output (about 30 seconds)</figcaption><pre><code>false</code></pre></figure>
+  <p>It says <code>false</code>. The group is gone, and so are the lake, its files and its roles. Nothing can charge you now. The two services stay switched on, but that's free.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Every big cloud has the same parts, with different names. On AWS, a lake is S3. On Google Cloud, it's Cloud Storage. Interviewers look for good habits. Give each person or program only the rights it needs, which is called <strong>least privilege</strong>. Never put keys in code. Keep things in one resource group, and know what costs money. Want a certificate? Microsoft's starter exams, AZ-900 and then DP-900, cover the ideas in this lesson. Its main one for data engineers is now the Fabric Data Engineer Associate (exam DP-700). The older Azure Data Engineer exam was retired in 2025.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-15">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-15-1"><p class="qtext" id="q-lesson-15-1">You own the Azure subscription, but it won't let you read your own files. Why?</p><div class="qopts"><button type="button" class="qopt">Your password is wrong</button><button type="button" class="qopt" data-ok>Owning it doesn't give you the right to use its data</button><button type="button" class="qopt">Azure is out of space, so it hides old files</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>You also need a data role, such as Storage Blob Data Contributor. Then wait a minute or two for it to work.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-15-2"><p class="qtext" id="q-lesson-15-2">Why do we upload the receipt last?</p><div class="qopts"><button type="button" class="qopt" data-ok>If the receipt is there, you know everything else is too</button><button type="button" class="qopt">It's the biggest file, so it takes the most time to send</button><button type="button" class="qopt">Azure sorts files by name</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If the upload dies halfway, there's no receipt. So the next run knows it has to send everything again.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-15-3"><p class="qtext" id="q-lesson-15-3">What's the best habit for not wasting cloud money?</p><div class="qopts"><button type="button" class="qopt">Check the price list each morning before you start, and again at night</button><button type="button" class="qopt">Only use the cloud at night</button><button type="button" class="qopt" data-ok>Put it all in one group, and delete the group when you're done</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>One command removes it all. Nothing gets left behind to charge you.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

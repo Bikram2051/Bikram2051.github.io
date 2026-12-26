@@ -1,0 +1,73 @@
+---
+title: "Start here: Machine Learning"
+heading: Start here
+description: >-
+  Your vic-crash-pipeline repo is about to grow an ml folder of 14 small files. You'll type each one.
+---
+{% raw %}
+  <p class="goal">Your <code>vic-crash-pipeline</code> repo is about to grow an <code>ml</code> folder of 14 small files. You'll type each one. Together they train a model on crashes from 2012 to 2022, then test it on 2023 to 2025. If the model isn't good enough, they refuse to ship it. If it is, it answers questions over the web and runs on Dagster after your pipeline. It even tells you when the world has changed.</p>
+  <p>You can start from zero. <a href="/learn/machine-learning/a-line-that-learns/">Lesson 1</a> assumes you've never trained a model. You'll write the learning loop yourself, in about 15 lines of numpy. Only then will you use a library. Once you've watched a model learn by hand, every library is just a faster way to do the same thing. Job interviews test this too. They don't ask "which function did you call?" They ask "what does it do, and how do you know it worked?"</p>
+
+  <h2 id="before-you-start">Before you start</h2>
+  <ul>
+    <li>Finish lessons <a href="/learn/data-engineering/set-up-your-computer/">1</a> to <a href="/learn/data-engineering/dagster/">12</a> of <a href="/learn/data-engineering/">Data Engineering A–Z</a>. This course builds on the <code>vic-crash-pipeline</code> repo you made there.</li>
+    <li>Check that your repo is green. <code>dbt build</code> passes on the 7 sample crashes, and <code>python -m pytest -q</code> passes too.</li>
+    <li>Free up about 1.5 GB of disk for the new tools. You also need the real crash files that you got in <a href="/learn/data-engineering/download-the-data/">lesson 4</a> of Data Engineering A–Z.</li>
+  </ul>
+
+  <h2 id="whats-in-the-course">What's in the course</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Part</th><th>What you do</th><th>Time</th></tr></thead>
+      <tbody>
+        <tr><td><span class="sign"><a href="/learn/machine-learning/features-table/">S0</a></span></td><td><strong>Get the data ready.</strong> Add the ML tools and one new dbt table. Every lesson learns from that table.</td><td>About 1 hour</td></tr>
+        <tr><td><span class="sign">L1–8</span></td><td><strong>Learn how machines learn.</strong> You go from a straight line to a neural network, and you score each one fairly.</td><td>1 to 2 hours each</td></tr>
+        <tr><td><span class="sign">L9–13</span></td><td><strong>Ship it.</strong> A pass mark, a training diary, a web API, tests on every push, Dagster, and a yearly health check.</td><td>1 to 2 hours each</td></tr>
+        <tr><td><span class="sign">J</span> <span class="sign">Q</span></td><td><strong>Get hired.</strong> What this work proves, what to learn next, and 16 interview questions with answers.</td><td>Reading, any time</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>At two lessons a week, you'll finish in about seven weeks. Tick <strong>Done</strong> at the top or the end of each part. The progress bar remembers your ticks in this browser.</p>
+
+  <h2 id="the-big-idea-a-model-is-like-a-nurse-in-training">The big idea: a model is like a nurse in training</h2>
+  <p>Think of a new nurse at a hospital door. To learn, the nurse reads thousands of old files. Each file lists what was known when the patient came in: age, signs, how they got there. It also says how things turned out. Slowly, the nurse learns which facts mean trouble. Then comes the real test: new patients, and nobody knows yet how they'll do. Machine learning is the same story, but with sums in place of years on the job. Keep this table close. When a word feels strange later, find its row.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Machine learning</th><th>The nurse in training</th><th>Lesson</th></tr></thead>
+      <tbody>
+        <tr><td>Features</td><td>The facts on the form at the door</td><td><a href="/learn/machine-learning/features-table/">S0</a>, <a href="/learn/machine-learning/features-and-leakage/">L4</a></td></tr>
+        <tr><td>Label</td><td>How things turned out for the patient</td><td><a href="/learn/machine-learning/features-table/">S0</a></td></tr>
+        <tr><td>Training</td><td>Reading old files and learning from them</td><td><a href="/learn/machine-learning/a-line-that-learns/">L1</a>, <a href="/learn/machine-learning/logistic-regression/">L2</a></td></tr>
+        <tr><td>Model</td><td>The rule of thumb in their head</td><td><a href="/learn/machine-learning/logistic-regression/">L2</a>, <a href="/learn/machine-learning/trees-and-boosting/">L5</a>, <a href="/learn/machine-learning/neural-network-by-hand/">L8</a></td></tr>
+        <tr><td>Prediction</td><td>"This one looks like a 20% chance of serious harm"</td><td><a href="/learn/machine-learning/logistic-regression/">L2</a></td></tr>
+        <tr><td>Threshold</td><td>The point where they call the doctor</td><td><a href="/learn/machine-learning/scoring-a-model/">L3</a></td></tr>
+        <tr><td>Test set</td><td>New patients, judged before anyone knows how they'll do</td><td><a href="/learn/machine-learning/scoring-a-model/">L3</a></td></tr>
+        <tr><td>Leakage</td><td>Peeking at the end of the file while you "guess"</td><td><a href="/learn/machine-learning/features-and-leakage/">L4</a></td></tr>
+        <tr><td>Overfitting</td><td>Learning old patients by heart, not the pattern</td><td><a href="/learn/machine-learning/trees-and-boosting/">L5</a></td></tr>
+        <tr><td>Quality gate</td><td>The exam to pass before working alone</td><td><a href="/learn/machine-learning/train-gate-track/">L9</a></td></tr>
+        <tr><td>Drift</td><td>The patients slowly change, and old habits stop working</td><td><a href="/learn/machine-learning/monitoring/">L13</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="the-one-question">The one question</h2>
+  <p>Your pipeline already picks out the clean crashes. Each one is between just two passenger vehicles. Each car has one driver and a weight that makes sense. We call these crashes the <strong>model sample</strong>. In the December 2026 release there are 64,109 of them, so 128,218 drivers. For each driver, the model guesses one thing:</p>
+  <aside class="note plain">
+    <p class="note-label">The label</p>
+    <p><strong>KSI</strong>: was this driver <strong>K</strong>illed or <strong>S</strong>eriously <strong>I</strong>njured? It's 1 for yes and 0 for no. In our data, about 13% of drivers are a 1.</p>
+  </aside>
+  <p>The model may only use what the police know <em>when they write the report</em>. That's how heavy and how old each car is, the speed zone, and which side was hit. It's also the driver's age group and sex, and whether they wore a seatbelt. Anything learned later is off limits, like an injury or a hospital stay. In <a href="/learn/machine-learning/features-and-leakage/">lesson 4</a>, you'll see what happens when that rule slips.</p>
+
+  <aside class="note careful">
+    <p class="note-label">What this model is not</p>
+    <p>It finds patterns in police reports. It can't tell you what <em>causes</em> an injury. And it must never be used to make a choice about a real person. Please don't skip that. In <a href="/learn/machine-learning/explain-the-model/">lesson 7</a>, you'll meet a column where the pattern and the cause point in different ways.</p>
+  </aside>
+
+  <h2 id="how-to-read-a-lesson">How to read a lesson</h2>
+  <ul>
+    <li>Type the commands in <strong>PowerShell</strong>, from your repo folder (<code>C:\Users\you\projects\vic-crash-pipeline</code>), with the virtual environment on. Run every Python file as a module: <code>python -m ml.l1_line</code>, not <code>python ml\l1_line.py</code>. That way the files can find each other.</li>
+    <li>The label on a code box says where the code goes. <code>Python <span class="sep" aria-hidden="true"></span> ml\data.py</code> means "save this as <code>data.py</code> in the <code>ml</code> folder". Highlighted lines are new. The rest just shows you where they go.</li>
+    <li>Pale <em>You should see</em> boxes show real output from the December 2026 release. If a newer release is out, your numbers will move a little. The story won't.</li>
+    <li>Type the code yourself, don't paste it. The Copy button is for when you're stuck.</li>
+  </ul>
+{% endraw %}

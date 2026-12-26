@@ -1,0 +1,257 @@
+---
+title: "Honest marking"
+description: >-
+  You'll mark your model the way the real world will: on crashes it has never seen.
+---
+{% raw %}
+<p class="hook">Our model is right 88.9% of the time. Doing nothing at all is right 89.0% of the time. So is our model useless?</p>
+  <p class="goal">You'll mark your model the way the real world will: on crashes it has never seen. You'll use scores that can't be fooled by a model that just says "nobody gets hurt". By the end, you'll know what five scores tell you: accuracy, precision, recall, AUC and calibration. You'll also know what each one hides.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>Say a student has already seen the exam paper. They'll get full marks and learn nothing. A model marked on the same crashes it learned from is that student. So we hold some crashes back. We never show them to the model while it trains. Then we mark it only on those. They're called the <strong>test set</strong>.</p>
+  <p>Which crashes should we hold back? The model will be used on <em>future</em> crashes, so the fair test is the newest years. It learns from 2012 to 2022, and we test it on 2023 to 2025. We leave 2026 out of both, because that year is still being filled in and can look very odd. So far it has only 340 drivers, and 34% of them are KSI. That's about three times the rate of the last few years.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 150" role="img" aria-label="A timeline of crash years. 2012 to 2022 are the training years, 96,976 drivers. 2023 to 2025 are the test years, 30,902 drivers. 2026 is left out because it is incomplete.">
+
+        <g data-say="The model may study eleven years of crashes, 2012 to 2022." data-each data-plain>
+          <text class="t b acc" x="20" y="28">LEARN FROM: 2012 to 2022, 96,976 drivers</text>
+          <rect x="20" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="42" y="65" text-anchor="middle">2012</text>
+          <rect x="68" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="90" y="65" text-anchor="middle">2013</text>
+          <rect x="116" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="138" y="65" text-anchor="middle">2014</text>
+          <rect x="164" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="186" y="65" text-anchor="middle">2015</text>
+          <rect x="212" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="234" y="65" text-anchor="middle">2016</text>
+          <rect x="260" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="282" y="65" text-anchor="middle">2017</text>
+          <rect x="308" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="330" y="65" text-anchor="middle">2018</text>
+          <rect x="356" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="378" y="65" text-anchor="middle">2019</text>
+          <rect x="404" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="426" y="65" text-anchor="middle">2020</text>
+          <rect x="452" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="474" y="65" text-anchor="middle">2021</text>
+          <rect x="500" y="40" width="44" height="40" rx="5" class="box hot"></rect>
+          <text class="t s" x="522" y="65" text-anchor="middle">2022</text>
+        </g>
+        <g data-say="Three later years are locked away. The model never sees them while it learns." data-each>
+          <text class="t b" x="556" y="28">TEST ON: 30,902</text>
+          <rect x="556" y="40" width="44" height="40" rx="5" class="box warnbox"></rect>
+          <text class="t s" x="578" y="65" text-anchor="middle">2023</text>
+          <rect x="604" y="40" width="44" height="40" rx="5" class="box warnbox"></rect>
+          <text class="t s" x="626" y="65" text-anchor="middle">2024</text>
+          <rect x="652" y="40" width="44" height="40" rx="5" class="box warnbox"></rect>
+          <text class="t s" x="674" y="65" text-anchor="middle">2025</text>
+        </g>
+        <g data-say="Then you open them once and mark the model on crashes that are new to it.">
+          <text class="t s" x="20" y="108">The model never sees a test-year crash while learning. Lesson 6 splits the learning years again for tuning;</text>
+          <text class="t s" x="20" y="126">the test years stay sealed until the very end. 2026 (340 drivers so far) is left out of both.</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>A time split. It works like real life: train on the past, then guess what comes next.</figcaption>
+  </figure>
+
+  <h2 id="a-helper-file-for-every-lesson">A helper file for every lesson</h2>
+  <p>From now on, each lesson loads the same table and splits it the same way. So that code lives in one file, and every lesson uses it.</p>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\data.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Shared by every ML lesson: the feature lists, loading, and the time split."""</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">TARGET = "is_ksi"</span>
+<span class="ln">NUMERIC = ["weight_gap_kg", "tare_weight_kg", "vehicle_age_years"]</span>
+<span class="ln">CATEGORICAL = ["speed_zone", "seatbelt", "initial_impact", "driver_sex", "driver_age_group"]</span>
+<span class="ln">FEATURES = NUMERIC + CATEGORICAL</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def load_features():</span>
+<span class="ln">    """Every driver in the model sample, as a pandas DataFrame."""</span>
+<span class="ln">    with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">        df = con.sql("select * from ml_driver_features").df()</span>
+<span class="ln"><span class="c">    # DuckDB hands back 32-bit whole numbers; Python's own are 64-bit. Match them once, here,</span></span>
+<span class="ln"><span class="c">    # so the model learns from exactly the types it will be sent later.</span></span>
+<span class="ln">    return df.astype({column: "int64" for column in NUMERIC})</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def time_split(df, test_from=2023, test_to=2025):</span>
+<span class="ln">    """Learn from the past, test on the most recent complete years.</span>
+<span class="ln">    That is how the model will be used: trained on history, run on new crashes."""</span>
+<span class="ln">    train = df[df.crash_year &lt; test_from]</span>
+<span class="ln">    test = df[(df.crash_year &gt;= test_from) &amp; (df.crash_year &lt;= test_to)]</span>
+<span class="ln">    return train, test</span></code></pre></figure>
+  <p>The last line of <code>load_features</code> looks fussy. It's there because of a real bug we hit while making this course. DuckDB keeps whole numbers in a small box (32-bit). A number from a web request, as in <a href="/learn/machine-learning/model-api/">lesson 10</a>, comes in a bigger box (64-bit). Some tools check that kind of thing. MLflow, in <a href="/learn/machine-learning/train-gate-track/">lesson 9</a>, can refuse a model that was trained on one and fed the other. So we match them once, at the door. That stops a whole group of "it worked when I trained it" bugs.</p>
+
+  <h2 id="the-scores-one-at-a-time">The scores, one at a time</h2>
+  <h3>1. The accuracy trap</h3>
+  <p>Only 11% of the test drivers were KSI. So a "model" that says "not hurt" about everyone is right 89% of the time. Accuracy gives it a prize for being useless. When the thing you're looking for is rare, like fraud, illness or bad crashes, don't trust accuracy.</p>
+  <h3>2. The four boxes and the threshold</h3>
+  <p>The model gives each driver a risk. To act on it, you pick a <strong>threshold</strong>. That's a line: you flag every driver above it. Each line sorts the drivers into four boxes, called a <strong>confusion matrix</strong>. Two numbers sum up those boxes:</p>
+  <ul>
+    <li><strong>Recall</strong>: of the drivers who really were KSI, how many did we flag? (Did we catch them?)</li>
+    <li><strong>Precision</strong>: of the drivers we flagged, how many really were KSI? (Can you trust a flag?)</li>
+  </ul>
+  <div class="widget" id="thr">
+    <h3>Choose a threshold for lesson 3's model</h3>
+    <div class="controls"><label class="lbl" for="thr-r">Flag a driver when the risk is at least</label><input type="range" id="thr-r" min="1" max="60" step="1" value="10"><b id="thr-v">10%</b></div>
+    <div class="thr-grid">
+      <div>
+        <div class="cm">
+          <div class="h"></div><div class="h">Really KSI</div><div class="h">Really not</div>
+          <div class="h">Flagged</div><div class="cell good">caught<b id="c-tp">0</b></div><div class="cell badc">false alarms<b id="c-fp">0</b></div>
+          <div class="h">Not flagged</div><div class="cell badc">missed<b id="c-fn">0</b></div><div class="cell">rightly left alone<b id="c-tn">0</b></div>
+        </div>
+        <div class="readout" aria-live="polite"><span>flagged <b id="r-flag">0</b></span><span>precision <b id="r-prec">0</b></span><span>recall <b id="r-rec">0</b></span></div>
+      </div>
+      <svg class="wsvg" id="thr-roc" viewBox="0 0 260 290" role="img" aria-label="ROC curve: recall against false alarm rate, with the chosen threshold marked."></svg>
+    </div>
+  </div>
+  <p class="widget-cap">Every number here is real. It's the 30,902 test drivers, scored by the three-fact model below. Slide left and you catch almost everyone, but you drown in false alarms. Slide right and you can trust each flag more, but you miss most KSI drivers.</p>
+  <p>No threshold is right for everyone. It depends on what costs more: a miss or a false alarm. The people who use the model should make that choice, not the model.</p>
+  <h3>3. AUC: can it put drivers in order?</h3>
+  <p>Pick one KSI driver and one other driver at random. <strong>ROC AUC</strong> is the chance that the model gave the KSI driver the higher risk. A score of 0.5 is a coin toss, and 1.0 is perfect. It's also the area under the curve in the picture above. It judges the order, before anyone picks a threshold.</p>
+  <h3>4. Average precision: a score for rare things</h3>
+  <p>This score looks at precision and recall together, at every threshold. A coin toss scores the KSI rate, which is 0.110 here. So compare it with that, not with 1.0.</p>
+  <h3>5. Calibration: can you trust the numbers?</h3>
+  <p>A model can put drivers in the right order and still give wrong numbers. So sort the drivers by risk and cut them into ten groups. For each group, compare the average guess with what really happened. If the model is well <strong>calibrated</strong>, then in its "20%" group, about 20% were KSI.</p>
+
+  <h2 id="the-code">The code</h2>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l3_evaluate.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 3: how good is the model, honestly?</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l3_evaluate</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import matplotlib</span>
+<span class="ln"></span>
+<span class="ln">matplotlib.use("Agg")</span>
+<span class="ln">import matplotlib.pyplot as plt</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">from sklearn.linear_model import LogisticRegression</span>
+<span class="ln">from sklearn.metrics import (</span>
+<span class="ln">    accuracy_score,</span>
+<span class="ln">    average_precision_score,</span>
+<span class="ln">    confusion_matrix,</span>
+<span class="ln">    precision_recall_curve,</span>
+<span class="ln">    roc_auc_score,</span>
+<span class="ln">    roc_curve,</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import load_features, time_split</span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">df = load_features()</span>
+<span class="ln">df["gap_100kg"] = df.weight_gap_kg / 100</span>
+<span class="ln">df["fast_road"] = (df.speed_zone == "above 60").astype(int)</span>
+<span class="ln">df["aged_70_plus"] = (df.driver_age_group == "70+").astype(int)</span>
+<span class="ln">cols = ["gap_100kg", "fast_road", "aged_70_plus"]</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 1. Learn from the past (up to 2022), test on what came after (2023 to 2025).</span></span>
+<span class="ln">train, test = time_split(df)</span>
+<span class="ln">model = LogisticRegression(C=np.inf).fit(train[cols], train.is_ksi)</span>
+<span class="ln">p = model.predict_proba(test[cols])[:, 1]<span class="c">  # predicted chance of KSI for each test driver</span></span>
+<span class="ln">y = test.is_ksi.to_numpy()</span>
+<span class="ln">print(f"train: {len(train):,} drivers (2012-2022)   test: {len(test):,} drivers (2023-2025)")</span>
+<span class="ln">print(f"test KSI rate: {y.mean():.1%}\n")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 2. The accuracy trap.</span></span>
+<span class="ln">print(f"accuracy of a 'model' that always says 'not hurt': {accuracy_score(y, np.zeros_like(y)):.1%}")</span>
+<span class="ln">print(f"accuracy of our model, flagging anyone above 50%:  {accuracy_score(y, p &gt;= 0.5):.1%}")</span>
+<span class="ln">print(f"drivers our model flags above 50%: {(p &gt;= 0.5).sum()}\n")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 3. The confusion matrix at different thresholds.</span></span>
+<span class="ln">print("threshold  flagged  caught  false alarms  missed  precision  recall")</span>
+<span class="ln">for t in (0.05, 0.10, 0.15, 0.20, 0.30):</span>
+<span class="ln">    tn, fp, fn, tp = confusion_matrix(y, p &gt;= t).ravel()</span>
+<span class="ln">    print(f"{t:9.2f} {tp + fp:8,} {tp:7,} {fp:13,} {fn:7,} {tp / (tp + fp):10.1%} {tp / (tp + fn):7.1%}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 4. Ranking quality: one number that does not depend on a threshold.</span></span>
+<span class="ln">print(f"\nROC AUC:           {roc_auc_score(y, p):.3f}   (0.5 = coin toss, 1.0 = perfect)")</span>
+<span class="ln">print(f"average precision: {average_precision_score(y, p):.3f}   (a coin toss scores the KSI rate, {y.mean():.3f})")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 5. Calibration: when it says 20%, do 20% get hurt?</span></span>
+<span class="ln">groups = pd.qcut(p, 10, labels=False, duplicates="drop")</span>
+<span class="ln">table = pd.DataFrame({"group": groups, "predicted": p, "actual": y})</span>
+<span class="ln">calibration = table.groupby("group").agg(predicted=("predicted", "mean"), actual=("actual", "mean"))</span>
+<span class="ln">print("\nten groups, lowest risk to highest:")</span>
+<span class="ln">print(calibration.round(3).to_string())</span>
+<span class="ln">print(f"\naverage predicted {p.mean():.3f}   actual {y.mean():.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 6. Pictures.</span></span>
+<span class="ln">fpr, tpr, _ = roc_curve(y, p)</span>
+<span class="ln">precision, recall, _ = precision_recall_curve(y, p)</span>
+<span class="ln">fig, ax = plt.subplots(1, 3, figsize=(14, 4))</span>
+<span class="ln">ax[0].plot(fpr, tpr)</span>
+<span class="ln">ax[0].plot([0, 1], [0, 1], "--", color="grey")</span>
+<span class="ln">ax[0].set(title="ROC curve", xlabel="false alarm rate", ylabel="caught (recall)")</span>
+<span class="ln">ax[1].plot(recall, precision)</span>
+<span class="ln">ax[1].axhline(y.mean(), ls="--", color="grey")</span>
+<span class="ln">ax[1].set(title="precision-recall", xlabel="caught (recall)", ylabel="precision")</span>
+<span class="ln">ax[2].plot(calibration.predicted, calibration.actual, "o-")</span>
+<span class="ln">ax[2].plot([0, 0.4], [0, 0.4], "--", color="grey")</span>
+<span class="ln">ax[2].set(title="calibration", xlabel="predicted", ylabel="actual")</span>
+<span class="ln">out = settings.ROOT / "ml" / "figures"</span>
+<span class="ln">out.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">fig.savefig(out / "l3_evaluate.png", dpi=120, bbox_inches="tight")</span>
+<span class="ln">print(f"saved {out / 'l3_evaluate.png'}")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l3_evaluate</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>train: 96,976 drivers (2012-2022)   test: 30,902 drivers (2023-2025)
+test KSI rate: 11.0%
+
+accuracy of a 'model' that always says 'not hurt': 89.0%
+accuracy of our model, flagging anyone above 50%:  88.9%
+drivers our model flags above 50%: 101
+
+threshold  flagged  caught  false alarms  missed  precision  recall
+     0.05   29,755   3,360        26,395      28      11.3%   99.2%
+     0.10   18,753   2,652        16,101     736      14.1%   78.3%
+     0.15   10,129   1,780         8,349   1,608      17.6%   52.5%
+     0.20    5,168   1,118         4,050   2,270      21.6%   33.0%
+     0.30    1,369     407           962   2,981      29.7%   12.0%
+
+ROC AUC:           0.661   (0.5 = coin toss, 1.0 = perfect)
+average precision: 0.204   (a coin toss scores the KSI rate, 0.110)
+
+ten groups, lowest risk to highest:
+       predicted  actual
+group
+0          0.052   0.039
+1          0.070   0.059
+2          0.083   0.067
+3          0.095   0.077
+4          0.108   0.086
+5          0.124   0.106
+6          0.145   0.120
+7          0.171   0.130
+8          0.209   0.169
+9          0.315   0.244
+
+average predicted 0.137   actual 0.110
+saved C:\Users\you\projects\vic-crash-pipeline\ml\figures\l3_evaluate.png</code></pre></figure>
+  <p>Read it top to bottom:</p>
+  <ul>
+    <li>The model is right a bit <em>less</em> often than saying "nobody's hurt" (88.9% against 89.0%). Yet it's far from useless. Accuracy just can't see what it does well.</li>
+    <li>Flag everyone at 10% or more, and you catch 78% of the KSI drivers. About 1 flag in 7 is right. Move the line to 30%, and 3 flags in 10 are right. But then you catch only 12%.</li>
+    <li>The AUC is 0.661. That's clearly better than a coin toss, but far from perfect. Three facts can only do so much. <a href="/learn/machine-learning/features-and-leakage/">Lesson 4</a> adds the rest.</li>
+    <li>Now look at calibration. In every group, the guess is a bit higher than what happened. On average the model says 13.7%, but the truth was 11.0%. It learned from years when crashes were deadlier. Remember this, because <a href="/learn/machine-learning/monitoring/">lesson 13</a> comes back to it.</li>
+  </ul>
+  <p>The script also saves <code>ml\figures\l3_evaluate.png</code>, with three charts side by side. Open it and find the curve you just played with.</p>
+
+  <div class="quiz" data-quiz="lesson-3">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-3-1"><p class="qtext" id="q-lesson-3-1">Why test on 2023 to 2025, and not on a random mix of years?</p><div class="qopts"><button type="button" class="qopt" data-ok>The model will be used on future crashes</button><button type="button" class="qopt">Newer data has fewer typing mistakes in it</button><button type="button" class="qopt">Random numbers aren't allowed</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A random mix lets it learn from 2024 and then get tested on 2015. That's too easy. In real life, it only knows the past.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-3-2"><p class="qtext" id="q-lesson-3-2">A model is "96% right" at spotting fraud. What should you ask first?</p><div class="qopts"><button type="button" class="qopt">"Which computer did you train it on?"</button><button type="button" class="qopt" data-ok>"How much of the data is fraud?"</button><button type="button" class="qopt">"Can we make it 97%?"</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If only 4% is fraud, a model that always says "no fraud" is right 96% of the time. Ask for recall and precision.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-3-3"><p class="qtext" id="q-lesson-3-3">You double every risk the model gives. What happens to the AUC?</p><div class="qopts"><button type="button" class="qopt">It doubles, just like the risks</button><button type="button" class="qopt">It drops to 0.5</button><button type="button" class="qopt" data-ok>It stays the same</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>AUC only looks at the order, and doubling keeps the order. But the numbers are now nonsense. That's why you check calibration too.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Picking the threshold is a choice for the business. A cancer check accepts lots of false alarms, so that it misses as few cancers as it can. That's high recall. A spam filter does the opposite. Losing a real email is worse than letting some spam in, so it wants high precision. Your job is to show the trade clearly, as the table does. Then let the owner choose.</p>
+  </aside>
+{% endraw %}

@@ -1,0 +1,161 @@
+---
+title: "Yes or no: logistic regression"
+description: >-
+  You'll guess a yes or no for each driver, and say how sure you are. You'll use the same downhill loop as before.
+---
+{% raw %}
+<p class="hook">A line can say 130%. A driver can't be 130% hurt. Time for a better tool.</p>
+  <p class="goal">You'll guess a yes or no for each driver, and say how sure you are. You'll use the same downhill loop as before. Then you'll check that scikit-learn, the library, gets the same answer. After that, you'll know what the library does for you.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>In <a href="/learn/machine-learning/a-line-that-learns/">lesson 1</a> you guessed a percentage for a <em>group</em>. Now you guess for one driver, and the answer is yes (1) or no (0). A straight line is the wrong tool for that. It's happy to say 130%, or minus 20%. We need something that always lands between 0 and 1.</p>
+  <p>Here's the trick. Keep the sum from lesson 1 and call it <code>z</code>. Then squeeze it through the <strong>sigmoid</strong>, a curve shaped like an S. If <code>z</code> is far below zero, the answer is close to 0. If it's far above zero, the answer is close to 1. If it's exactly 0, the answer is 0.5.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 660 240" role="img" aria-label="The sigmoid curve turns any score z into a probability between 0 and 1. A baseline driver has z of minus 2.31, which is 9 percent. A driver aged 70 or over, on a fast road, in a car 1,000 kilograms lighter, has z of 0.24, which is 56 percent.">
+
+        <g data-say="Add up the facts about a driver and you get a score called z. It can be any number." data-still>
+          <text class="t s" x="52" y="204" text-anchor="end">0</text>
+          <text class="t s" x="52" y="119" text-anchor="end">0.5</text>
+          <text class="t s" x="52" y="34" text-anchor="end">1</text>
+          <text class="t s" x="60" y="224">z = −6</text>
+          <text class="t s" x="330" y="224" text-anchor="middle">z = 0</text>
+          <text class="t s" x="600" y="224" text-anchor="end">z = +6</text>
+          <line class="edge muted" x1="60" y1="200" x2="600" y2="200"></line>
+          <line class="edge muted" x1="60" y1="30" x2="600" y2="30"></line>
+          <line class="edge muted" x1="330" y1="22" x2="330" y2="206"></line>
+          <line class="edge muted" x1="60" y1="115" x2="600" y2="115" stroke-dasharray="3 4"></line>
+        </g>
+        <g data-say="The sigmoid bends every score into a chance between 0 and 1." data-draw="2">
+          <path class="edge acc" d="M60.0,199.6 L78.0,199.4 L96.0,199.1 L114.0,198.6 L132.0,197.9 L150.0,196.9 L168.0,195.5 L186.0,193.3 L204.0,190.3 L222.0,185.9 L240.0,179.7 L258.0,171.4 L276.0,160.6 L294.0,147.3 L312.0,131.8 L330.0,115.0 L348.0,98.2 L366.0,82.7 L384.0,69.4 L402.0,58.6 L420.0,50.3 L438.0,44.1 L456.0,39.7 L474.0,36.7 L492.0,34.5 L510.0,33.1 L528.0,32.1 L546.0,31.4 L564.0,30.9 L582.0,30.6 L600.0,30.4"></path>
+          <text class="t m" x="70" y="52">probability = 1 / (1 + e^(−z))</text>
+        </g>
+        <g data-say="An ordinary driver has a z of −2.31. That is a 9% chance.">
+          <circle cx="225.9" cy="184.7" r="6" class="okdot"></circle>
+          <text class="t" x="212" y="172" text-anchor="end">baseline driver: z = −2.31 → 9%</text>
+        </g>
+        <g data-say="An older driver, on a fast road, in the much lighter car: 56%.">
+          <circle cx="340.6" cy="105.0" r="6" class="flag"></circle>
+          <text class="t" x="354" y="118">70+, fast road, other car 1,000 kg heavier:</text>
+          <text class="t" x="354" y="135">z = 0.24 → 56%</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>The sigmoid. Whatever the facts add up to, the answer is a chance between 0 and 1. The two dots use the numbers you're about to train.</figcaption>
+  </figure>
+  <p>The loss changes too. Now it hurts more to be wrong when you were sure. Say you guessed 99% for a driver who walked away. That costs far more than a guess of 60%. This is called <strong>log loss</strong>. A model that says 50% for everyone scores 0.693. Remember that number: it's the score of knowing nothing.</p>
+  <p>This lesson uses three facts about each driver. First, the weight gap, in hundreds of kg. Second, was the speed limit above 60 km/h (1 or 0)? Third, was the driver 70 or older (1 or 0)? The model learns one <strong>weight</strong> for each fact, plus a starting point called the <strong>bias</strong>.</p>
+
+  <h2 id="the-code">The code</h2>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l2_logistic_scratch.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 2: a yes/no model, logistic regression, from scratch.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l2_logistic_scratch</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">from sklearn.linear_model import LogisticRegression</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Three features a human would pick first, for drivers in crashes up to 2022.</span></span>
+<span class="ln">with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">    df = con.sql("""</span>
+<span class="ln">        select weight_gap_kg / 100.0                          as gap_100kg,</span>
+<span class="ln">               cast(speed_zone = 'above 60' as integer)        as fast_road,</span>
+<span class="ln">               cast(driver_age_group = '70+' as integer)       as aged_70_plus,</span>
+<span class="ln">               is_ksi</span>
+<span class="ln">        from ml_driver_features</span>
+<span class="ln">        where crash_year &lt;= 2022</span>
+<span class="ln">    """).df()</span>
+<span class="ln"></span>
+<span class="ln">names = ["gap_100kg", "fast_road", "aged_70_plus"]</span>
+<span class="ln">X = df[names].to_numpy()</span>
+<span class="ln">y = df["is_ksi"].to_numpy()</span>
+<span class="ln">print(f"{len(y):,} drivers, {y.mean():.1%} killed or seriously injured")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def sigmoid(z):</span>
+<span class="ln">    """Squash any number into a probability between 0 and 1."""</span>
+<span class="ln">    return 1 / (1 + np.exp(-z))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># The model: probability = sigmoid(w . x + b). Start knowing nothing.</span></span>
+<span class="ln">w = np.zeros(X.shape[1])</span>
+<span class="ln">b = 0.0</span>
+<span class="ln">learning_rate = 0.5</span>
+<span class="ln"></span>
+<span class="ln">for step in range(1, 3001):</span>
+<span class="ln">    p = sigmoid(X @ w + b)                                 <span class="c">  # predicted probabilities</span></span>
+<span class="ln">    loss = -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))<span class="c">  # log loss: punishes confident mistakes</span></span>
+<span class="ln">    grad_w = X.T @ (p - y) / len(y)                        <span class="c">  # downhill direction for each weight</span></span>
+<span class="ln">    grad_b = np.mean(p - y)</span>
+<span class="ln">    w -= learning_rate * grad_w</span>
+<span class="ln">    b -= learning_rate * grad_b</span>
+<span class="ln">    if step in (1, 10, 100, 1000, 3000):</span>
+<span class="ln">        print(f"step {step:5d}: loss = {loss:.5f}  weights = {np.round(w, 3)}  bias = {b:.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># The same model from scikit-learn should land in the same place.</span></span>
+<span class="ln">sk = LogisticRegression(C=np.inf, max_iter=1000).fit(X, y)<span class="c">  # C=inf: no penalty, same as ours</span></span>
+<span class="ln">print("\n             from scratch   scikit-learn   odds ratio")</span>
+<span class="ln">for name, mine, theirs in zip(names, w, sk.coef_[0]):</span>
+<span class="ln">    print(f"{name:13s} {mine:12.4f} {theirs:14.4f} {np.exp(mine):12.2f}")</span>
+<span class="ln">print(f"{'bias':13s} {b:12.4f} {sk.intercept_[0]:14.4f}")</span>
+<span class="ln">print("\nOdds ratio: how many times the odds of KSI multiply when the feature goes up by 1.")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l2_logistic_scratch</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>96,976 drivers, 13.6% killed or seriously injured
+step     1: loss = 0.69315  weights = [ 0.111 -0.056 -0.008]  bias = -0.182
+step    10: loss = 0.50199  weights = [-0.096 -0.286 -0.032]  bias = -1.146
+step   100: loss = 0.38087  weights = [0.079 0.285 0.341]  bias = -1.996
+step  1000: loss = 0.37535  weights = [0.08  0.707 1.041]  bias = -2.313
+step  3000: loss = 0.37535  weights = [0.08  0.707 1.044]  bias = -2.314
+
+             from scratch   scikit-learn   odds ratio
+gap_100kg           0.0799         0.0799         1.08
+fast_road           0.7072         0.7061         2.03
+aged_70_plus        1.0438         1.0438         2.84
+bias               -2.3136        -2.3132
+
+Odds ratio: how many times the odds of KSI multiply when the feature goes up by 1.</code></pre></figure>
+  <p>The loss starts at 0.69315, which is knowing nothing. It ends at 0.37535. Your loop and scikit-learn give almost the same numbers, within about 0.001. That's the point of this lesson. When you call <code>LogisticRegression</code> from now on, you'll know there's no magic inside. It's your loop, with a faster way down the hill.</p>
+
+  <h2 id="reading-the-weights-odds-ratios">Reading the weights: odds ratios</h2>
+  <p>The raw weights are hard to read. So we turn each one into an <strong>odds ratio</strong> with <code>np.exp</code>. Odds compare the chances for with the chances against. A 20% risk means 20 for and 80 against, so the odds are 0.25.</p>
+  <ul>
+    <li><strong>Fast road: 2.03.</strong> Above 60 km/h, the odds of being killed or badly hurt are about twice as high.</li>
+    <li><strong>Aged 70+: 2.84.</strong> The odds are almost three times as high. Older bodies get hurt more easily. But a pattern alone doesn't prove why, as the quiz below shows.</li>
+    <li><strong>Each 100 kg: 1.08.</strong> That looks small, but the steps multiply. For a car 1,000 kg heavier, you multiply by 1.08 ten times. That's about 2.2 times the odds.</li>
+  </ul>
+  <div class="widget" id="odds">
+    <h3>Your trained model, as a calculator</h3>
+    <div class="controls">
+      <label><input type="checkbox" id="o-fast"> Speed zone above 60</label>
+      <label><input type="checkbox" id="o-old"> Driver aged 70 or over</label>
+    </div>
+    <div class="controls">
+      <label class="lbl" for="o-gap">Other car heavier by</label>
+      <input type="range" id="o-gap" min="-1500" max="1500" step="100" value="0">
+      <b id="o-gapv">0 kg</b>
+    </div>
+    <p class="calc-out" id="o-p" aria-live="polite">9.0%</p>
+    <p class="formula" id="o-f">z = −2.3136</p>
+  </div>
+  <p class="widget-cap">This uses the four numbers your loop printed: −2.3136, 0.0799, 0.7072 and 1.0438. A gap below zero means your car was the heavier one.</p>
+
+  <aside class="note plain">
+    <p class="note-label">A small change you may trip on</p>
+    <p>Older lessons on the web write <code>penalty=None</code> here. Version 1.8 of scikit-learn told people to stop using the <code>penalty</code> setting, and 1.10 takes it away. Now you write <code>C=np.inf</code> to say "no penalty". Tools change under your feet. The warning text is often the fastest way to the fix.</p>
+  </aside>
+
+  <div class="quiz" data-quiz="lesson-2">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-2-1"><p class="qtext" id="q-lesson-2-1">Why can't we use a straight line for a yes or no question?</p><div class="qopts"><button type="button" class="qopt">Lines are too slow</button><button type="button" class="qopt" data-ok>A line can say 130%, or less than zero</button><button type="button" class="qopt">Lines only work when you have one fact</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A chance must be between 0 and 1. The sigmoid squeezes any number into that range.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-2-2"><p class="qtext" id="q-lesson-2-2">The loss starts at 0.69315. What does the model know at that point?</p><div class="qopts"><button type="button" class="qopt" data-ok>Nothing. It says 50% for everyone</button><button type="button" class="qopt">Almost everything, before it even starts</button><button type="button" class="qopt">Only the speed zone</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>All the dials start at zero, so every driver gets 50%. That score is what "I have no idea" looks like.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-2-3"><p class="qtext" id="q-lesson-2-3">Drivers aged 70 or over have an odds ratio of 2.84. What does that prove?</p><div class="qopts"><button type="button" class="qopt">That being old is what causes the injuries in these crashes</button><button type="button" class="qopt">That they drive too fast</button><button type="button" class="qopt" data-ok>Only that their odds were about 2.84 times higher in this data</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It's a pattern, not a reason. The cars that older drivers own could be part of the story, and the model never saw that.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>This simple model is still a favourite where someone must explain each choice: loans, insurance, medical risk scores. There's one weight per fact, and a doctor can check each one. A fancier model has to be a lot better to be worth giving that up.</p>
+  </aside>
+{% endraw %}

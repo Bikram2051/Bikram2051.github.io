@@ -1,0 +1,8 @@
+{% include course-info.html course=course %}
+{% assign v = site.time | date: '%Y%m%d%H%M' -%}
+<script src="/assets/js/site.js?v={{ v }}" defer></script>
+{% if course.widgets %}<script src="/assets/js/courses/{{ course.id }}.js?v={{ v }}" defer></script>
+{% endif %}<script src="/assets/js/course.js?v={{ v }}" defer></script>
+<script src="/assets/js/learn.js?v={{ v }}" defer></script>
+<script src="/assets/js/motion.js?v={{ v }}" defer></script>
+<script src="/assets/js/scenes.js?v={{ v }}" defer></script>

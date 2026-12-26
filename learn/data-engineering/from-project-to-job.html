@@ -1,0 +1,49 @@
+---
+title: "From project to job: Data Engineering"
+heading: From project to job
+description: >-
+  A repo that a hiring manager can understand in 60 seconds. You'll also get four lines for your résumé, and two stories to tell in interviews.
+---
+{% raw %}
+<p class="hook">You built something real. Now let's make sure people can see that in one minute.</p>
+  <p class="goal"><strong>Goal:</strong> a repo that a hiring manager can understand in 60 seconds. You'll also get four lines for your résumé, and two stories to tell in interviews.</p>
+
+  <h2 id="1-a-readme-that-shows-off-your-work">1. A README that shows off your work</h2>
+  <p>Most people read the README and nothing else. So take out your one-line README and put in these parts, in this order:</p>
+  <ol>
+    <li><strong>One sentence</strong>: what it does, with real numbers. <em>"Every week, this pipeline downloads Victoria's 203,100 police-reported crashes. It picks out 64,109 fair two-car crashes and checks every key number in three ways."</em></li>
+    <li><strong>What you found</strong>: the result about lighter cars, with the date of the release.</li>
+    <li><strong>How it works</strong>: the drawing from <a href="/learn/data-engineering/start-here/">Start here</a> as a list of steps, with the name of each tool.</li>
+    <li><strong>How to run it</strong>: the five commands from lessons <a href="/learn/data-engineering/python-project/">3</a> and <a href="/learn/data-engineering/one-command-pipeline/">11</a>.</li>
+    <li><strong>How it's tested</strong>: dbt tests, practice crashes, the pandas recount, Spark and CI.</li>
+    <li><strong>What you get</strong>: the Parquet files and the data card from <a href="/learn/data-engineering/ai-ready-data/">lesson 18</a>. Show a few lines of the card.</li>
+    <li><strong>Data and licence</strong>: the credit from the <a href="/learn/data-engineering/credits/">last section</a>.</li>
+  </ol>
+  <p>Now decide if you want to make the repo public (<span class="ui">Settings › General › Danger Zone › Change visibility</span>). It holds only code. There's no data and there are no secrets in it, so it's safe. And you can link to a public repo from your résumé and LinkedIn.</p>
+
+  <h2 id="2-four-r-sum-lines">2. Four résumé lines</h2>
+  <p>Each line says what you built, which tools you used, and a number that proves it worked.</p>
+  <ul>
+    <li>Built a data pipeline in Python, DuckDB and dbt. It loads 1.05 million rows from 3 government files, with receipts and all-or-nothing loads.</li>
+    <li>Checked 11 key numbers two ways on every run (SQL and pandas), and a third way in Spark. Broke a join on purpose to test it: all 18 dbt tests passed, and the second count caught it.</li>
+    <li>Set up weekly runs with Dagster and GitHub Actions. They send results to an Azure Data Lake with no stored passwords (OIDC). CI tests every push.</li>
+    <li>Made the results AI-ready, with Parquet files and a data card on every run. A gate blocks any column that nobody has explained. Packed it all in Docker, and wrote its Azure setup in Terraform.</li>
+  </ul>
+
+  <h2 id="3-two-stories-to-tell">3. Two stories to tell</h2>
+  <p>Interviewers love to say, "Tell me about a problem you solved." Use the <strong>STAR</strong> way. Give the <strong>S</strong>ituation, your <strong>T</strong>ask, the <strong>A</strong>ction you took and the <strong>R</strong>esult. Keep it to about a minute:</p>
+  <div class="cards">
+    <div class="card"><h3>The NULL trap</h3><p><strong>S:</strong> 12,357 vehicles had no weight on record. <strong>T:</strong> they had to fail the weight check. <strong>A:</strong> I found that <code>bool_and</code> skips NULLs, so some were passing without a sound. I put each rule inside <code>coalesce(..., false)</code> and added a test. <strong>R:</strong> if anyone takes out the fix, the build fails and nothing after it runs.</p></div>
+    <div class="card"><h3>The bug the tests missed</h3><p><strong>S:</strong> all 18 dbt tests passed. <strong>T:</strong> I wanted proof that the numbers were right, not just tidy. <strong>A:</strong> I worked out the 11 numbers again in pandas and compared them on every run. Then I broke one join on purpose. <strong>R:</strong> 10 of the 11 numbers went wrong while every test passed. My recount caught it at once.</p></div>
+  </div>
+
+  <h2 id="4-where-to-go-next">4. Where to go next</h2>
+  <ul>
+    <li><strong>Machine learning on this same pipeline</strong>: go to the next course, the <a href="/learn/machine-learning/">Crash ML Tutorial</a>. You'll train a model on these crashes and put it to work.</li>
+    <li><strong>Airflow for real</strong>: run the DAG from S2 in WSL and watch it on Airflow's web page. Many job ads name it.</li>
+    <li><strong>A cloud warehouse</strong>: run your dbt project on a free trial of Snowflake or Databricks SQL. Use the fixes from S1, then prove it with the practice crashes.</li>
+    <li><strong>Only the new rows</strong>: make <code>fct_driver_pairs</code> a dbt incremental model. Can you explain when that's worth it?</li>
+    <li><strong>Terraform for real</strong>: apply <code>infra/main.tf</code> from S3 and run your weekly job on it. Then run <code>terraform destroy</code>.</li>
+    <li><strong>Certificates</strong>, if you want one: Databricks has the Data Engineer Associate. Microsoft has AZ-900, then DP-900, then DP-700.</li>
+  </ul>
+{% endraw %}

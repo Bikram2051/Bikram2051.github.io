@@ -1,0 +1,110 @@
+---
+title: "VS Code, GitHub and CI/CD on Windows"
+description: >-
+  VS Code becomes your one window for everything. You'll write code there, save it to GitHub and see if the robots are happy.
+---
+{% raw %}
+<p class="hook">One window for your files, your terminal, Git and the robots that check your work.</p>
+  <p class="goal"><strong>Goal:</strong> VS Code becomes your one window for everything. You'll write code there, save it to GitHub and see if the robots are happy. You'll also lock <code>main</code>, so only checked code gets in.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>VS Code is where you'll type every file in this course. It has a terminal built in. It also has a <strong>Source Control</strong> panel, which runs the same Git commands as <a href="/learn/data-engineering/git-and-github/">lesson 2</a>, but as buttons. Use whichever you like. Just don't forget the commands, because servers and robots have no buttons. Do steps 1 to 7 now. Steps 8 to 10 need the robot from <a href="/learn/data-engineering/github-actions/">lesson 13</a>, so come back to them after that.</p>
+  </div>
+
+  <h2 id="1-add-four-extensions">1. Add four extensions</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">code --install-extension ms-python.python</span>
+<span class="ln">code --install-extension GitHub.vscode-pull-request-github</span>
+<span class="ln">code --install-extension GitHub.vscode-github-actions</span>
+<span class="ln">code --install-extension redhat.vscode-yaml</span></code></pre></figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Extension</th><th>What it gives you</th></tr></thead>
+      <tbody>
+        <tr><td>Python (Microsoft)</td><td>Colours and error hints for Python. It finishes words for you, and it adds the <span class="ui">Select Interpreter</span> command</td></tr>
+        <tr><td>GitHub Pull Requests</td><td>Make, read and merge pull requests without leaving VS Code</td></tr>
+        <tr><td>GitHub Actions</td><td>Shows your robot's runs and their logs, and checks your workflow files as you type</td></tr>
+        <tr><td>YAML (Red Hat)</td><td>Warns you about mistakes in YAML files. The most common one is wrong spacing</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="2-sign-in-to-github-inside-vs-code">2. Sign in to GitHub inside VS Code</h2>
+  <p>Click the <span class="ui">Accounts</span> icon. It's the little person at the bottom of the bar on the far left. Choose to sign in with GitHub. Your browser opens, you say yes, and you come back. Now the GitHub extensions can use your account too.</p>
+
+  <h2 id="3-the-terminal-in-vs-code">3. The terminal in VS Code</h2>
+  <p>Press <kbd>Ctrl</kbd>+<kbd>`</kbd> to open the terminal. (That's the key to the left of <kbd>1</kbd>.) On Windows it should be PowerShell. If it isn't, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, type <span class="ui">Terminal: Select Default Profile</span> and choose <span class="ui">PowerShell</span>. The terminal opens in your project folder, so every command in this course works there. By the way, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> opens the <strong>Command Palette</strong>. Type the name of anything VS Code can do, and it finds it.</p>
+
+  <h2 id="4-open-the-project">4. Open the project</h2>
+  <p>If you cloned the repo in lesson 2, use <span class="ui">File › Open Folder…</span> and pick <code>C:\Users\you\projects\vic-crash-pipeline</code>. You can also clone from inside VS Code. In the Command Palette, choose <span class="ui">Git: Clone</span>, then <span class="ui">Clone from GitHub</span>, and pick the repo. Save it in <code>C:\Users\you\projects</code>. VS Code may ask if you trust the people who wrote these files. Say yes: it's you.</p>
+  <p>It works the other way round too. Say a project is only on your laptop. The Source Control panel then shows <span class="ui">Publish to GitHub</span>. Click it and choose a private repo. VS Code makes the repo on github.com and pushes your files. That does the same job as steps 4 and 5 of lesson 2.</p>
+
+  <h2 id="5-tell-vs-code-which-python-to-use">5. Tell VS Code which Python to use</h2>
+  <p><a href="/learn/data-engineering/python-project/">Lesson 3</a> makes a folder called <code>.venv</code>, with its own Python inside. After that, open the Command Palette and choose <span class="ui">Python: Select Interpreter</span>. Pick the Python in <code>.venv</code>. Now VS Code gives you hints for your project's tools. It also tries to switch them on in each new terminal. If your prompt doesn't start with <code>(.venv)</code>, run the "activate" line from lesson 3.</p>
+
+  <h2 id="6-the-daily-loop-with-buttons">6. The daily loop, with buttons</h2>
+  <p>Open <strong>Source Control</strong> with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>. Every file you changed is listed under <span class="ui">Changes</span>. Click one to see the old and new versions side by side.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>In VS Code</th><th>The same as</th></tr></thead>
+      <tbody>
+        <tr><td>The list under <span class="ui">Changes</span></td><td><code>git status</code></td></tr>
+        <tr><td>Click a file to compare</td><td><code>git diff</code></td></tr>
+        <tr><td><span class="ui">+</span> next to a file (stage it)</td><td><code>git add</code> for that file</td></tr>
+        <tr><td>Type a message, click <span class="ui">Commit</span></td><td><code>git commit -m "..."</code></td></tr>
+        <tr><td><span class="ui">Sync Changes</span></td><td><code>git pull</code>, then <code>git push</code></td></tr>
+        <tr><td>Right-click a file › <span class="ui">Discard Changes</span></td><td><code>git restore</code> (careful: your changes are gone for good)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>What if you click <span class="ui">Commit</span> with nothing staged? VS Code offers to commit everything, and that's fine for this course. Your <code>.gitignore</code> from lesson 2 keeps <code>data</code> and <code>.venv</code> off the list.</p>
+
+  <h2 id="7-a-branch-and-a-pull-request">7. A branch and a pull request</h2>
+  <ol>
+    <li>Click the branch name (<code>main</code>) at the bottom left of the window. Choose <span class="ui">Create new branch…</span> and call it <code>readme-line</code>. That's the same as <code>git switch -c readme-line</code>.</li>
+    <li>Change <code>README.md</code> and commit it, as in step 6. Then click <span class="ui">Publish Branch</span>. That's the same as <code>git push -u origin readme-line</code>.</li>
+    <li>Open the <span class="ui">GitHub Pull Requests</span> view from the bar on the left. Click <span class="ui">Create Pull Request</span>. Write a title that says what changes and why.</li>
+    <li>The pull request opens in VS Code. You can read about it and see each changed file. After lesson 13, you'll also see if the robot's check passed. Merge it there or on github.com.</li>
+    <li>Click the branch name again and go back to <code>main</code>. Then click <span class="ui">Sync Changes</span> to bring the merged version down. VS Code offers to delete the old branch. Let it.</li>
+  </ol>
+
+  <h2 id="8-after-lesson-13-watch-the-robot-from-vs-code">8. After lesson 13: watch the robot from VS Code</h2>
+  <p>Make <code>.github/workflows/ci.yml</code> in VS Code, as lesson 13 shows. If you make a mistake, VS Code underlines it before GitHub ever sees it. Commit and sync. Now open the <span class="ui">GitHub Actions</span> view on the left. You'll see your repo, the <code>ci</code> workflow, and a tick or a cross for each run. Click a run, then a job, to read what happened at each step. The check shows up on your pull request too. If it's red, fix the code on the same branch, commit and sync. The check then runs again by itself.</p>
+
+  <h2 id="9-after-lessons-14-and-16-updates-that-go-live-by-themselves">9. After lessons 14 and 16: updates that go live by themselves</h2>
+  <p><strong>Continuous delivery</strong> sounds grand, but here it's simple. Once you merge a change into <code>main</code>, the next weekly run uses it. Nobody has to do anything. Your <code>weekly.yml</code> already works that way. Can't wait for Monday? Hover over <code>weekly</code> in the GitHub Actions view and click its run button. (You have that button because the file says <code>workflow_dispatch</code>.) On github.com, it's <span class="ui">Actions › weekly › Run workflow</span>. One more thing: the secrets from <a href="/learn/data-engineering/azure-sign-in-without-a-password/">lesson 16</a> live on github.com, under <span class="ui">Settings › Secrets and variables › Actions</span>. They never go in a file in VS Code.</p>
+
+  <h2 id="10-protect-main">10. Protect main</h2>
+  <p>Now let GitHub guard the door for you. On github.com, open your repo and go to <span class="ui">Settings › Rules › Rulesets › New ruleset › New branch ruleset</span>.</p>
+  <ol>
+    <li>Call it <code>protect main</code>. Set <span class="ui">Enforcement status</span> to <span class="ui">Active</span>.</li>
+    <li>Under <span class="ui">Target branches</span>, add the default branch. That's <code>main</code>.</li>
+    <li>Tick <span class="ui">Require a pull request before merging</span> and <span class="ui">Block force pushes</span>. Tick <span class="ui">Require status checks to pass</span> too, and add the check called <code>build</code>. That's the name of the job in <code>ci.yml</code>. Save.</li>
+  </ol>
+  <p>From now on, the only way into <code>main</code> is a pull request with a green check. That's how real data teams work. Is your repo private? Then you need GitHub Pro for this, and it's free for students through the GitHub Student Developer Pack. On a public repo, it's free for everyone.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>If VS Code says</th><th>Do this</th></tr></thead>
+      <tbody>
+        <tr><td>"Git not found" or no Source Control panel</td><td>Install Git (<a href="/learn/data-engineering/set-up-your-computer/">lesson 1</a>), then close VS Code and open it again</td></tr>
+        <tr><td>"The folder currently open doesn't have a git repository"</td><td>You opened a folder inside the repo. Use <span class="ui">File › Open Folder</span> and pick the repo's top folder</td></tr>
+        <tr><td>Imports underlined red, but the code runs</td><td><span class="ui">Python: Select Interpreter</span>, then pick <code>.venv</code></td></tr>
+        <tr><td><code>running scripts is disabled</code> in the terminal</td><td>Lesson 3's <code>Set-ExecutionPolicy</code> line</td></tr>
+        <tr><td>Git warns that LF will be replaced by CRLF</td><td>Nothing. Windows and Linux end lines in different ways, and Git takes care of it</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Most data teams use VS Code. Two of its tricks are worth knowing by name. <strong>Dev Containers</strong> open a repo inside a ready-made box that has every tool in it. (Section S3 explains these boxes.) <strong>GitHub Codespaces</strong> does the same in the cloud, so a new person can start in minutes. In interviews, you may be asked how you work with Git each day. Say: "I make a branch, commit in small steps and open a pull request. The checks must pass before I merge."</p>
+  </div>
+  <div class="quiz" data-quiz="vscode">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-vscode-1"><p class="qtext" id="q-vscode-1">What does the <span class="ui">Sync Changes</span> button do?</p><div class="qopts"><button type="button" class="qopt">It saves the file you have open</button><button type="button" class="qopt" data-ok>It pulls new commits down, then pushes yours up</button><button type="button" class="qopt">It sends a copy of your whole folder to Microsoft</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It's a <code>git pull</code> and then a <code>git push</code>, in one click.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-vscode-2"><p class="qtext" id="q-vscode-2">Your pull request shows a red cross. What now?</p><div class="qopts"><button type="button" class="qopt" data-ok>Read the log, fix the code on the same branch, and push again</button><button type="button" class="qopt">Close the pull request, delete the branch and start a new repo</button><button type="button" class="qopt">Merge it quickly before anyone sees</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The check runs again on your new commit, all by itself. When it turns green, you can merge.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-vscode-3"><p class="qtext" id="q-vscode-3">You protected <code>main</code>. How does new code get in now?</p><div class="qopts"><button type="button" class="qopt">You push it straight to <code>main</code>, as before</button><button type="button" class="qopt">You email it to GitHub</button><button type="button" class="qopt" data-ok>Through a pull request with a green check</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>That's the whole idea. Every change gets checked before it goes in, even yours.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

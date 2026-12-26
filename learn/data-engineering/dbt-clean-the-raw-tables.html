@@ -1,0 +1,270 @@
+---
+title: "dbt: clean the raw tables"
+description: >-
+  Your first dbt project. It turns the three raw tables into clean ones, with good names and the right types. And it tests them every time it runs.
+---
+{% raw %}
+<p class="hook">Real data is messy: blanks, stray spaces, numbers stored as words. Time to clean up.</p>
+  <p class="goal"><strong>Goal:</strong> your first dbt project. It turns the three raw tables into clean ones, with good names and the right types. And it tests them every time it runs.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p><strong>dbt</strong> takes a folder of <code>SELECT</code> statements and turns them into tables. It builds them in the right order, then tests them. Each <code>.sql</code> file is called a <strong>model</strong>. When one model needs another, it writes <code>{{ ref('other_model') }}</code> and not a table name. From those links, dbt works out the order. It's like a recipe that knows you must make the sauce before the lasagne. The curly brackets are <strong>Jinja</strong>, a fill-in-the-blanks language. dbt fills in the real names before it sends the SQL to the warehouse.</p>
+  </div>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 900 250" role="img" aria-label="The dbt models you will build, in four layers: raw sources, staging views, intermediate tables, and mart tables, with arrows showing which model reads which.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <text class="t s" x="450" y="244" text-anchor="middle">views are cheap and always fresh; tables are stored and fast to read; 18 tests run between them</text>
+        <g data-say="Lesson 5 left you three raw tables. Every column is text." data-each>
+          <text class="t s" x="80" y="18" text-anchor="middle">SOURCES (lesson 5)</text>
+          <rect class="box soft" x="20" y="40" width="120" height="40" rx="8"/>
+          <text class="t m" x="80" y="65" text-anchor="middle">raw.accident</text>
+          <rect class="box soft" x="20" y="110" width="120" height="40" rx="8"/>
+          <text class="t m" x="80" y="135" text-anchor="middle">raw.vehicle</text>
+          <rect class="box soft" x="20" y="180" width="120" height="40" rx="8"/>
+          <text class="t m" x="80" y="205" text-anchor="middle">raw.person</text>
+        </g>
+        <g data-say="Staging gives each raw table one clean copy: good names and the right types.">
+          <path class="edge" d="M140 60 H226" marker-end="url(#tip)"/>
+          <path class="edge" d="M140 130 H226" marker-end="url(#tip)"/>
+          <path class="edge" d="M140 200 H226" marker-end="url(#tip)"/>
+          <text class="t s" x="300" y="18" text-anchor="middle">STAGING (lesson 7)</text>
+          <rect class="box" x="230" y="40" width="140" height="40" rx="8"/>
+          <text class="t m" x="300" y="65" text-anchor="middle">stg_accidents</text>
+          <rect class="box" x="230" y="110" width="140" height="40" rx="8"/>
+          <text class="t m" x="300" y="135" text-anchor="middle">stg_vehicles</text>
+          <rect class="box" x="230" y="180" width="140" height="40" rx="8"/>
+          <text class="t m" x="300" y="205" text-anchor="middle">stg_persons</text>
+        </g>
+        <g data-say="int_vehicle_checks reads all three and looks at every car.">
+          <path class="edge" d="M370 60 C410 60 410 120 446 125" marker-end="url(#tip)"/>
+          <path class="edge" d="M370 130 H446" marker-end="url(#tip)"/>
+          <path class="edge" d="M370 200 C410 200 410 140 446 136" marker-end="url(#tip)"/>
+          <text class="t s" x="530" y="18" text-anchor="middle">INTERMEDIATE (lesson 8)</text>
+          <rect class="box" x="450" y="110" width="160" height="40" rx="8"/>
+          <text class="t m" x="530" y="135" text-anchor="middle">int_vehicle_checks</text>
+        </g>
+        <g data-say="int_crash_selection decides which crashes are fair to compare.">
+          <path class="edge" d="M370 56 H446" marker-end="url(#tip)"/>
+          <path class="edge" d="M530 110 V84" marker-end="url(#tip)"/>
+          <rect class="box" x="450" y="40" width="160" height="40" rx="8"/>
+          <text class="t m" x="530" y="65" text-anchor="middle">int_crash_selection</text>
+        </g>
+        <g data-say="The marts hold the answers: how many crashes were left out, and the matched pairs.">
+          <path class="edge" d="M610 60 H686" marker-end="url(#tip)"/>
+          <path class="edge" d="M610 66 C650 70 650 120 686 125" marker-end="url(#tip)"/>
+          <path class="edge" d="M610 130 H686" marker-end="url(#tip)"/>
+          <path class="edge dash" d="M370 206 C560 240 640 160 686 138" marker-end="url(#tip)"/>
+          <text class="t s" x="780" y="18" text-anchor="middle">MARTS (lesson 9)</text>
+          <rect class="box hot" x="690" y="40" width="180" height="40" rx="8"/>
+          <text class="t m" x="780" y="65" text-anchor="middle">rpt_selection_flow</text>
+          <rect class="box hot" x="690" y="110" width="180" height="40" rx="8"/>
+          <text class="t m" x="780" y="135" text-anchor="middle">fct_driver_pairs</text>
+        </g>
+        <g data-say="Last, one table with every number you will quote.">
+          <path class="edge" d="M870 60 C896 60 896 200 870 200" marker-end="url(#tip)"/>
+          <path class="edge" d="M780 150 V176" marker-end="url(#tip)"/>
+          <rect class="box hot" x="690" y="180" width="180" height="40" rx="8"/>
+          <text class="t m" x="780" y="205" text-anchor="middle">rpt_metrics</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Every arrow is a <code>ref()</code> or <code>source()</code> in a model. You never tell dbt the order. It reads the arrows.</figcaption>
+  </figure>
+
+  <h2 id="1-two-settings-files">1. Two settings files</h2>
+  <p>Make a folder called <code>dbt_project</code> with these two files. The first one describes the project. The second one tells dbt where to find the warehouse.</p>
+  <figure class="code"><figcaption><span>dbt_project/dbt_project.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">name: crash_pipeline</span>
+<span class="ln">version: "1.0.0"</span>
+<span class="ln">config-version: 2</span>
+<span class="ln">profile: crash_pipeline</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># The analysis settings. Change one with --vars and the selection</span></span>
+<span class="ln"><span class="c"># changes with it: a sensitivity analysis in one flag.</span></span>
+<span class="ln">vars:</span>
+<span class="ln">  tare_weight_min_kg: 600</span>
+<span class="ln">  tare_weight_max_kg: 3500</span>
+<span class="ln"></span>
+<span class="ln">models:</span>
+<span class="ln">  crash_pipeline:</span>
+<span class="ln">    staging:</span>
+<span class="ln">      +materialized: view</span>
+<span class="ln">    intermediate:</span>
+<span class="ln">      +materialized: table</span>
+<span class="ln">    marts:</span>
+<span class="ln">      +materialized: table</span></code></pre></figure>
+  <figure class="code"><figcaption><span>dbt_project/profiles.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># Where dbt connects. The path is relative to this folder: run dbt from here.</span></span>
+<span class="ln">crash_pipeline:</span>
+<span class="ln">  target: dev</span>
+<span class="ln">  outputs:</span>
+<span class="ln">    dev:</span>
+<span class="ln">      type: duckdb</span>
+<span class="ln">      path: ../data/warehouse.duckdb</span>
+<span class="ln">      threads: 4</span></code></pre></figure>
+  <p><code>+materialized: view</code> saves the first models as <strong>views</strong>. A view is a saved question. It gets asked again each time someone reads it, so it's always fresh and takes up no space. The later models are <strong>tables</strong>. A table saves the answer itself, so it's quick to read.</p>
+
+  <h2 id="2-two-bits-of-sql-youll-use-again-and-again">2. Two bits of SQL you'll use again and again</h2>
+  <p>A <strong>macro</strong> writes SQL for you. We use these two on almost every column. Make a file called <code>dbt_project/macros/clean.sql</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/macros/clean.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">{# Blank or spaces-only text becomes NULL: " Car " -&gt; "Car", "  " -&gt; NULL #}</span>
+<span class="ln">{% macro clean(column) -%}</span>
+<span class="ln">    nullif(trim({{ column }}), '')</span>
+<span class="ln">{%- endmacro %}</span>
+<span class="ln"></span>
+<span class="ln">{# Text to a whole number. Decimals are cut off, not rounded:</span>
+<span class="ln">   "1450" -&gt; 1450, " 1450" -&gt; 1450, "1450.7" -&gt; 1450, "n/a" -&gt; NULL, "" -&gt; NULL #}</span>
+<span class="ln">{% macro to_int(column) -%}</span>
+<span class="ln">    try_cast(trunc(try_cast(nullif(trim({{ column }}), '') as double)) as integer)</span>
+<span class="ln">{%- endmacro %}</span></code></pre></figure>
+  <p><code>clean()</code> trims spaces, so <code>" Car "</code> becomes <code>"Car"</code>. It also turns blank text into NULL, so "no value" always looks the same. <code>to_int()</code> turns text into a whole number, or NULL if it isn't one. It uses <code>try_cast</code> twice, so nothing can crash the build, not even <code>"n/a"</code>. Try both of them here:</p>
+
+  <div class="widget" id="cl">
+    <h3>Feed the cleaning code something messy</h3>
+    <p class="wsub">Type anything, or tap one of these. The rules here match the two macros above.</p>
+    <div class="controls"><label class="lbl" for="cl-in">Raw text</label><input type="text" id="cl-in" value=" Car " autocomplete="off" spellcheck="false"></div>
+    <div class="chips" id="cl-chips"><button type="button" data-v=" Car ">" Car "</button><button type="button" data-v="1450">1450</button><button type="button" data-v="1450.7">1450.7</button><button type="button" data-v="1,450">1,450</button><button type="button" data-v="070">070</button><button type="button" data-v="n/a">n/a</button><button type="button" data-v="   ">three spaces</button></div>
+    <div class="boxes"><div><h5>clean()</h5><b class="big" id="cl-a"></b></div><div><h5>to_int()</h5><b class="big" id="cl-b"></b></div></div>
+    <p class="wmsg" id="cl-msg" aria-live="polite"></p>
+  </div>
+  <h2 id="3-name-the-raw-tables-then-build-the-first-models">3. Name the raw tables, then build the first models</h2>
+  <p>Make a file called <code>dbt_project/models/staging/_sources.yml</code>. It tells dbt about the tables you loaded in <a href="/learn/data-engineering/load-a-warehouse/">lesson 5</a>. Now a model can write <code>{{ source('raw', 'accident') }}</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/staging/_sources.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">version: 2</span>
+<span class="ln"></span>
+<span class="ln">sources:</span>
+<span class="ln">  - name: raw</span>
+<span class="ln">    description: The crash CSVs exactly as published, loaded as text by pipeline/load.py.</span>
+<span class="ln">    schema: raw</span>
+<span class="ln">    tables:</span>
+<span class="ln">      - name: accident</span>
+<span class="ln">        description: One row per crash.</span>
+<span class="ln">      - name: vehicle</span>
+<span class="ln">        description: One row per vehicle in a crash, parked ones included.</span>
+<span class="ln">      - name: person</span>
+<span class="ln">        description: One row per person in a crash.</span></code></pre></figure>
+  <p>Next comes one model for each raw table. Each one only cleans, renames and sets the types. There are no rules and no joins yet. That makes them boring, and boring is just what you want at the bottom of a pipeline.</p>
+  <figure class="code"><figcaption><span>dbt_project/models/staging/stg_accidents.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- One row per crash, cleaned and renamed.</span></span>
+<span class="ln">select</span>
+<span class="ln">    {{ clean('ACCIDENT_NO') }}                         as accident_no,</span>
+<span class="ln">    try_cast({{ clean('ACCIDENT_DATE') }} as date)     as accident_date,</span>
+<span class="ln">    {{ to_int('substr(trim(ACCIDENT_DATE), 1, 4)') }}  as accident_year,</span>
+<span class="ln">    {{ clean('SPEED_ZONE') }}                          as speed_zone_code,</span>
+<span class="ln">    _snapshot                                          as snapshot</span>
+<span class="ln">from {{ source('raw', 'accident') }}</span></code></pre></figure>
+  <figure class="code"><figcaption><span>dbt_project/models/staging/stg_vehicles.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- One row per vehicle in a crash. year_made_text keeps the year as published,</span></span>
+<span class="ln"><span class="c">-- so later we can tell "blank" apart from "not a number".</span></span>
+<span class="ln">select</span>
+<span class="ln">    {{ clean('ACCIDENT_NO') }}          as accident_no,</span>
+<span class="ln">    {{ clean('VEHICLE_ID') }}           as vehicle_id,</span>
+<span class="ln">    {{ clean('VEHICLE_TYPE_DESC') }}    as vehicle_type,</span>
+<span class="ln">    {{ to_int('TARE_WEIGHT') }}         as tare_weight_kg,</span>
+<span class="ln">    {{ clean('VEHICLE_YEAR_MANUF') }}   as year_made_text,</span>
+<span class="ln">    {{ to_int('VEHICLE_YEAR_MANUF') }}  as year_made,</span>
+<span class="ln">    {{ clean('INITIAL_IMPACT') }}       as impact_code,</span>
+<span class="ln">    _snapshot                           as snapshot</span>
+<span class="ln">from {{ source('raw', 'vehicle') }}</span></code></pre></figure>
+  <figure class="code"><figcaption><span>dbt_project/models/staging/stg_persons.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- One row per person in a crash: drivers, passengers, pedestrians, riders.</span></span>
+<span class="ln">select</span>
+<span class="ln">    {{ clean('ACCIDENT_NO') }}          as accident_no,</span>
+<span class="ln">    {{ clean('PERSON_ID') }}            as person_id,</span>
+<span class="ln">    {{ clean('VEHICLE_ID') }}           as vehicle_id,</span>
+<span class="ln">    {{ clean('ROAD_USER_TYPE_DESC') }}  as road_user_type,</span>
+<span class="ln">    {{ clean('INJ_LEVEL') }}            as injury_level,</span>
+<span class="ln">    {{ clean('SEX') }}                  as sex_code,</span>
+<span class="ln">    {{ clean('AGE_GROUP') }}            as age_group,</span>
+<span class="ln">    {{ clean('HELMET_BELT_WORN') }}     as seatbelt_code,</span>
+<span class="ln">    _snapshot                           as snapshot</span>
+<span class="ln">from {{ source('raw', 'person') }}</span></code></pre></figure>
+  <p>See how we keep both <code>year_made_text</code> <em>and</em> <code>year_made</code>? The first one is the text as it came. <a href="/learn/data-engineering/dbt-rules-and-nulls/">Lesson 8</a> needs it to tell a blank year from a wrong one, like <code>"XXXX"</code>.</p>
+
+  <h2 id="4-tests-that-come-with-the-models">4. Tests that come with the models</h2>
+  <p>Make a file called <code>dbt_project/models/staging/_staging.yml</code>. Each line under <code>data_tests</code> is a promise. dbt checks it after it builds the model:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/staging/_staging.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">version: 2</span>
+<span class="ln"></span>
+<span class="ln">models:</span>
+<span class="ln">  - name: stg_accidents</span>
+<span class="ln">    description: One row per crash.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: accident_no</span>
+<span class="ln">        data_tests: [unique, not_null]</span>
+<span class="ln">      - name: accident_date</span>
+<span class="ln">        data_tests: [not_null]</span>
+<span class="ln"></span>
+<span class="ln">  - name: stg_vehicles</span>
+<span class="ln">    description: One row per vehicle in a crash.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: accident_no</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - not_null</span>
+<span class="ln">          - relationships:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                to: ref('stg_accidents')</span>
+<span class="ln">                field: accident_no</span>
+<span class="ln">      - name: vehicle_id</span>
+<span class="ln">        data_tests: [not_null]</span>
+<span class="ln"></span>
+<span class="ln">  - name: stg_persons</span>
+<span class="ln">    description: One row per person in a crash.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: accident_no</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - not_null</span>
+<span class="ln">          - relationships:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                to: ref('stg_accidents')</span>
+<span class="ln">                field: accident_no</span></code></pre></figure>
+  <p><code>unique</code> means no crash number shows up twice. <code>not_null</code> means it's never missing. <code>relationships</code> means every vehicle belongs to a crash that exists. That one catches lost vehicles, which would simply vanish in an inner join.</p>
+
+  <h2 id="5-run-it">5. Run it</h2>
+  <p>You run dbt from inside the <code>dbt_project</code> folder:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">cd dbt_project</span>
+<span class="ln">dbt build --select stg_accidents</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output</figcaption><pre><code>13:56:06  Running with dbt=1.12.8
+13:56:07  Registered adapter: duckdb=1.11.1
+13:56:07  Found 8 models, 18 data tests, 1 seed, 3 sources, 516 macros
+13:56:07
+13:56:07  Concurrency: 4 threads (target='dev')
+13:56:07
+13:56:07  1 of 7 START sql view model main.stg_accidents ................................. [RUN]
+13:56:07  1 of 7 OK created sql view model main.stg_accidents ............................ [OK in 0.13s]
+...
+13:56:07  2 of 7 PASS not_null_stg_accidents_accident_date ............................... [PASS in 0.15s]
+13:56:07  6 of 7 START test unique_stg_accidents_accident_no ............................. [RUN]
+13:56:07  3 of 7 PASS not_null_stg_accidents_accident_no ................................. [PASS in 0.17s]
+13:56:08  6 of 7 PASS unique_stg_accidents_accident_no ................................... [PASS in 0.23s]
+13:56:08  4 of 7 PASS relationships_stg_persons_accident_no__accident_no__ref_stg_accidents_  [PASS in 0.40s]
+13:56:08  5 of 7 PASS relationships_stg_vehicles_accident_no__accident_no__ref_stg_accidents_  [PASS in 0.42s]
+13:56:08  7 of 7 START test assert_metrics_match_expected ................................ [RUN]
+13:56:08  7 of 7 PASS assert_metrics_match_expected ...................................... [PASS in 0.02s]
+13:56:08
+13:56:08  Finished running 6 data tests, 1 view model in 0 hours 0 minutes and 0.76 seconds (0.76s).
+13:56:08
+13:56:08  Completed successfully
+13:56:08
+13:56:08  Done. PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=7</code></pre></figure>
+  <p><code>dbt build</code> builds the models and runs their tests, in order. <code>--select</code> picks a part of the project. Without it, dbt builds everything. Is the clock wrong? No, dbt shows the time in UTC. That's why it says 13:56 when it was nearly 1 am in Melbourne. (You'll write the last test, <code>assert_metrics_match_expected</code>, in <a href="/learn/data-engineering/test-every-number/">lesson 10</a>. Until then you'll see 6 items, not 7.)</p>
+  <p>Look at what you made:</p>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> from the repo's top folder</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">cd ..</span>
+<span class="ln">python query.py "select * from stg_accidents limit 3"</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output</figcaption><pre><code>┌──────────────┬───────────────┬───────────────┬─────────────────┬─────────────────┐
+│ accident_no  │ accident_date │ accident_year │ speed_zone_code │    snapshot     │
+│   varchar    │     date      │     int32     │     varchar     │     varchar     │
+├──────────────┼───────────────┼───────────────┼─────────────────┼─────────────────┤
+│ T20190006128 │ 2019-03-20    │          2019 │ 070             │ ckan_2026-12-14 │
+│ T20220002411 │ 2022-02-04    │          2022 │ 100             │ ckan_2026-12-14 │
+│ T20140005250 │ 2014-03-13    │          2014 │ 080             │ ckan_2026-12-14 │
+└──────────────┴───────────────┴───────────────┴─────────────────┴─────────────────┘</code></pre></figure>
+  <p>The date is a real <code>date</code> now, and the year is a number. The speed zone kept its first zero, because it's a code and not an amount.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>dbt is the tool most teams use for the "T" in ELT. There's even a job built around it, called "analytics engineer". Teams use the same layers you just started. <em>Staging</em> has one clean model per raw table. <em>Intermediate</em> holds the rules. <em>Marts</em> hold what people use. If you can explain <code>ref()</code>, tests, and views against tables, you'll do well in a dbt interview.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-7">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-7-1"><p class="qtext" id="q-lesson-7-1">Why write <code>{{ ref('stg_accidents') }}</code> and not the table's real name?</p><div class="qopts"><button type="button" class="qopt" data-ok>So dbt can work out what to build first</button><button type="button" class="qopt">Because it's shorter to type</button><button type="button" class="qopt">Because SQL doesn't let you type a table's name</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Each <code>ref()</code> is an arrow between two models. dbt reads the arrows and builds everything in the right order.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-7-2"><p class="qtext" id="q-lesson-7-2">Fifty dashboards read one model every minute. Should it be a view or a table?</p><div class="qopts"><button type="button" class="qopt">A view, because it's always fresh and takes up no space at all</button><button type="button" class="qopt" data-ok>A table, because the answer is worked out once and saved</button><button type="button" class="qopt">It makes no difference at all</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A view asks its question again each time someone looks. With fifty dashboards, that's a lot of repeat work.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-7-3"><p class="qtext" id="q-lesson-7-3">What does <code>to_int("n/a")</code> give you?</p><div class="qopts"><button type="button" class="qopt">An error that stops the whole build</button><button type="button" class="qopt">The number 0</button><button type="button" class="qopt" data-ok>NULL, which means "no value"</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It tries to make a number. If it can't, it gives NULL, so one odd value can't break the whole build.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

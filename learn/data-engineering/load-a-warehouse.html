@@ -1,0 +1,131 @@
+---
+title: "Load a warehouse"
+description: >-
+  Your three CSV files become tables in a database: raw.accident, raw.vehicle and raw.person. If the row counts don't match the receipt, nothing gets loaded.
+---
+{% raw %}
+<p class="hook">Three files go in. Either every row arrives, or nothing does.</p>
+  <p class="goal"><strong>Goal:</strong> your three CSV files become tables in a database: <code>raw.accident</code>, <code>raw.vehicle</code> and <code>raw.person</code>. If the row counts don't match the receipt, nothing gets loaded.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>A <strong>data warehouse</strong> is a database made for big questions, like "what's the average over millions of rows?" Large companies rent one in the cloud, such as Snowflake, BigQuery or Databricks. <strong>DuckDB</strong> is a full warehouse that lives in one file on your laptop. There's no server and no account. It speaks the same SQL, so what you learn here works on the big ones too.</p>
+    <p>We load every column as <strong>text</strong>, and we do it on purpose. If a tool guesses the types, it can change your data without a word. The speed zone <code>070</code> turns into the number <code>70</code>. A weight typed as <code>1,450</code> might turn into an error or a blank. As text, the table matches the file, letter for letter. We turn text into numbers later, in <a href="/learn/data-engineering/dbt-clean-the-raw-tables/">lesson 7</a>, where you can see it and test it.</p>
+  </div>
+
+  <h2 id="1-build-it">1. Build it</h2>
+  <p>Make a file called <code>pipeline/load.py</code>:</p>
+  <figure class="code"><figcaption><span>pipeline/load.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 5: load the LATEST snapshot into DuckDB. Every column as text, all or nothing.</span>
+<span class="ln"></span>
+<span class="ln">python -m pipeline.load</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import json</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># The columns the dbt models use. A file without them is refused here,</span></span>
+<span class="ln"><span class="c"># with a clear message, instead of failing somewhere deep inside dbt.</span></span>
+<span class="ln">NEEDED = {</span>
+<span class="ln">    "accident": ["ACCIDENT_NO", "ACCIDENT_DATE", "SPEED_ZONE"],</span>
+<span class="ln">    "vehicle": ["ACCIDENT_NO", "VEHICLE_ID", "VEHICLE_TYPE_DESC", "TARE_WEIGHT",</span>
+<span class="ln">                "VEHICLE_YEAR_MANUF", "INITIAL_IMPACT"],</span>
+<span class="ln">    "person": ["ACCIDENT_NO", "PERSON_ID", "VEHICLE_ID", "ROAD_USER_TYPE_DESC", "INJ_LEVEL",</span>
+<span class="ln">               "SEX", "AGE_GROUP", "HELMET_BELT_WORN"],</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def reader(path, escape):</span>
+<span class="ln">    """SQL that reads one CSV, every column as text."""</span>
+<span class="ln">    where = path.as_posix().replace("'", "''")</span>
+<span class="ln">    return (</span>
+<span class="ln">        f"read_csv('{where}', header = true, all_varchar = true, "</span>
+<span class="ln">        f"delim = ',', quote = '\"', escape = '{escape}')"</span>
+<span class="ln">    )</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def pick_escape(con, path):</span>
+<span class="ln">    """Standard CSV doubles a quote inside quotes (""). One real file used \\" instead.</span>
+<span class="ln">    Try the standard rule first, and the backslash rule only if that fails."""</span>
+<span class="ln">    for escape in ['"', "\\"]:</span>
+<span class="ln">        try:</span>
+<span class="ln">            con.execute(f"select count(*) from {reader(path, escape)}")</span>
+<span class="ln">            return escape</span>
+<span class="ln">        except duckdb.InvalidInputException:</span>
+<span class="ln">            print(f"  {path.name}: does not parse with escape {escape!r}, trying the next rule")</span>
+<span class="ln">    raise ValueError(f"{path.name} does not parse as CSV with either rule")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def load():</span>
+<span class="ln">    snapshot = (settings.RAW / "LATEST").read_text().strip()</span>
+<span class="ln">    folder = settings.RAW / snapshot</span>
+<span class="ln">    receipt = json.loads((folder / "manifest.json").read_text())</span>
+<span class="ln"></span>
+<span class="ln">    settings.WAREHOUSE.parent.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    con = duckdb.connect(str(settings.WAREHOUSE))</span>
+<span class="ln">    try:</span>
+<span class="ln"><span class="c">        # Probe first: a failed read inside the transaction would spoil it.</span></span>
+<span class="ln">        escapes = {t: pick_escape(con, folder / f"{t}.csv") for t in settings.TABLES}</span>
+<span class="ln"></span>
+<span class="ln">        con.execute("begin transaction")</span>
+<span class="ln">        try:</span>
+<span class="ln">            con.execute("create schema if not exists raw")</span>
+<span class="ln">            for table in settings.TABLES:</span>
+<span class="ln">                path = folder / f"{table}.csv"</span>
+<span class="ln">                con.execute(</span>
+<span class="ln">                    f"create or replace table raw.{table} as "</span>
+<span class="ln">                    f"select *, '{snapshot}' as _snapshot from {reader(path, escapes[table])}"</span>
+<span class="ln">                )</span>
+<span class="ln">                columns = [row[0] for row in con.execute(f"describe raw.{table}").fetchall()]</span>
+<span class="ln">                missing = [c for c in NEEDED[table] if c not in columns]</span>
+<span class="ln">                if missing:</span>
+<span class="ln">                    raise ValueError(f"{table}.csv has no column {missing}")</span>
+<span class="ln"></span>
+<span class="ln">                rows = con.execute(f"select count(*) from raw.{table}").fetchone()[0]</span>
+<span class="ln">                expected = receipt["files"][table]["rows"]</span>
+<span class="ln">                if rows != expected:</span>
+<span class="ln">                    raise ValueError(f"{table}: loaded {rows:,} rows, receipt says {expected:,}")</span>
+<span class="ln">                print(f"raw.{table}: {rows:,} rows")</span>
+<span class="ln">            con.execute("commit")</span>
+<span class="ln">        except Exception:</span>
+<span class="ln">            con.execute("rollback")<span class="c">  # undo everything: the old snapshot stays as it was</span></span>
+<span class="ln">            raise</span>
+<span class="ln">    finally:</span>
+<span class="ln">        con.close()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    load()</span></code></pre></figure>
+  <p>Three things to notice:</p>
+  <ul>
+    <li><strong>It's all or nothing.</strong> This is called a <strong>transaction</strong>. Between <code>begin transaction</code> and <code>commit</code>, nothing is final. If any check fails, <code>rollback</code> undoes it all. So you never end up with a mix of old and new data.</li>
+    <li><strong>It checks the receipt.</strong> If DuckDB reads a different number of rows from the receipt, the load stops. When two different tools count the same number, that's proof. When only one tool counts, that's hope.</li>
+    <li><strong>It spots missing columns early.</strong> You get a clear message right away, not a strange error three steps later.</li>
+  </ul>
+
+  <h2 id="2-run-it">2. Run it</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.load</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output: about 4 seconds</figcaption><pre><code>  vehicle.csv: does not parse with escape '"', trying the next rule
+raw.accident: 203,100 rows
+raw.vehicle: 370,635 rows
+raw.person: 474,221 rows</code></pre></figure>
+  <p>That first line is real, and it makes a good interview story. In a CSV file, a quote mark inside a quoted value is normally written twice (<code>""</code>). But one value in the December 2026 vehicle file did it another way, with backslashes: <code>"\"B\"TRL"</code>. It's the make of a trailer. The normal rule fails on that row. So <code>pick_escape</code> tries the backslash rule, and now all 370,635 rows load and match the receipt. That's one odd row in a million. We caught it, handled it and printed a note, so you know it happened.</p>
+  <p>Your whole warehouse is now one file, <code>data\warehouse.duckdb</code>. Commit your code, but never the data:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">git add .</span>
+<span class="ln">git commit -m "Download with a receipt and load the warehouse"</span>
+<span class="ln">git push</span></code></pre></figure>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>We load the raw data first and clean it later, inside the warehouse. That's called <strong>ELT</strong>: extract, load, transform. The older way is <strong>ETL</strong>. It cleaned the data before loading it, so the raw version was often lost. Today storage is cheap and warehouses are fast, so ELT is the normal choice. Teams have many names for the raw layer: <em>raw</em>, <em>landing</em>, <em>staging</em> or <em>bronze</em>.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-5">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-5-1"><p class="qtext" id="q-lesson-5-1">Why do we load every column as text?</p><div class="qopts"><button type="button" class="qopt">Text takes up much less space than numbers do</button><button type="button" class="qopt">DuckDB can't read numbers</button><button type="button" class="qopt" data-ok>So no tool can change a value without telling us</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If a tool guesses, <code>070</code> can turn into 70. As text, the table matches the file letter for letter. We turn text into numbers later, where we can test it.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-5-2"><p class="qtext" id="q-lesson-5-2">The vehicle file has the wrong number of rows, so the load stops. What's in your warehouse now?</p><div class="qopts"><button type="button" class="qopt" data-ok>Just what was there before the load began</button><button type="button" class="qopt">The first two files, but not the third one</button><button type="button" class="qopt">Nothing at all, it's empty</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It's all or nothing. The rollback undoes every table, so you never get a mix of old and new.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-5-3"><p class="qtext" id="q-lesson-5-3">What does the receipt do during the load?</p><div class="qopts"><button type="button" class="qopt">It makes DuckDB read the files faster</button><button type="button" class="qopt" data-ok>It gives a second count to compare with</button><button type="button" class="qopt">It pays for the data</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Python counted the rows when it downloaded the files. DuckDB counts them again as it loads. If the two agree, you have proof.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

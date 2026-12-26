@@ -1,0 +1,204 @@
+---
+title: "Features, pipelines, leakage"
+description: >-
+  You'll use all eight facts, and you'll prepare them the way real teams do, with a scikit-learn Pipeline. Then you'll cheat on purpose to see what leakage looks like.
+---
+{% raw %}
+<p class="hook">One extra column lifts the score from 0.702 to 0.975. It's also worth nothing. Can you see why?</p>
+  <p class="goal">You'll use all eight facts, and you'll prepare them the way real teams do, with a scikit-learn Pipeline. Then you'll cheat on purpose to see what <strong>leakage</strong> looks like. One day it will look like a big win, and you'll know better.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>A model can only eat numbers. So we turn our columns into numbers it can use, in two ways:</p>
+  <ul>
+    <li><strong>One-hot encoding</strong> is for words. "Speed zone" has three values, so it becomes three columns of 0s and 1s. A driver on a fast road gets <code>0, 1, 0</code>. Why not just number them 1, 2, 3? Because the model would think "unknown" (3) is somehow "more" than "above 60" (2).</li>
+    <li><strong>Scaling</strong> is for numbers. Say a car weighs 1,500 kg and is 9 years old. The big weight would drown out the small age. <code>StandardScaler</code> turns each one into "how far from average", so they start out equal. It's <a href="/learn/machine-learning/a-line-that-learns/">lesson 1</a>'s divide-by-100 trick, done properly.</li>
+  </ul>
+  <p>A <strong>Pipeline</strong> glues the prep steps and the model into one object. That's a bigger deal than it sounds. The averages for scaling come from the training years only. And the very same steps run again when a new crash comes in. If you prepare data one way in training and another way later, the model goes wrong without a sound. People call that <strong>training/serving skew</strong>. A Pipeline makes it impossible.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 200" role="img" aria-label="A pipeline: 8 raw columns go into a column transformer, which scales the 3 numbers and one-hot encodes the 5 categories into 29 columns, 32 numbers in all, which go into logistic regression, which gives a probability.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <rect class="box hot" x="196" y="20" width="300" height="160" rx="10"></rect>
+        <g data-say="Each driver is one row with 8 columns: 3 numbers and 5 categories.">
+          <rect class="box soft" x="16" y="56" width="130" height="88" rx="8"></rect>
+          <text class="t b" x="81" y="84" text-anchor="middle">8 columns</text>
+          <text class="t s" x="81" y="104" text-anchor="middle">3 numbers</text>
+          <text class="t s" x="81" y="122" text-anchor="middle">5 categories</text>
+        </g>
+        <g data-say="The numbers go to a scaler, so kilograms and years count on the same scale." data-chip="3">
+          <text class="t b acc" x="212" y="42">Pipeline</text>
+          <line class="edge" x1="146" y1="100" x2="210" y2="81" marker-end="url(#tip)"></line>
+          <rect class="box" x="212" y="56" width="150" height="50" rx="6"></rect>
+          <text class="t" x="287" y="77" text-anchor="middle">StandardScaler</text>
+          <text class="t s" x="287" y="95" text-anchor="middle">3 numbers → 3</text>
+        </g>
+        <g data-say="The categories become columns of 0 and 1. A model can only add up numbers." data-chip="5">
+          <line class="edge" x1="146" y1="100" x2="210" y2="141" marker-end="url(#tip)"></line>
+          <rect class="box" x="212" y="116" width="150" height="50" rx="6"></rect>
+          <text class="t" x="287" y="137" text-anchor="middle">OneHotEncoder</text>
+          <text class="t s" x="287" y="155" text-anchor="middle">5 categories → 29</text>
+        </g>
+        <g data-say="That makes 32 numbers for the model to weigh.">
+          <line class="edge" x1="362" y1="81" x2="386" y2="102" marker-end="url(#tip)"></line>
+          <line class="edge" x1="362" y1="141" x2="386" y2="116" marker-end="url(#tip)"></line>
+          <text class="t s" x="374" y="70" text-anchor="middle">32</text>
+          <rect class="box" x="388" y="80" width="96" height="56" rx="6"></rect>
+          <text class="t" x="436" y="104" text-anchor="middle">Logistic</text>
+          <text class="t" x="436" y="121" text-anchor="middle">regression</text>
+        </g>
+        <g data-say="Out comes one chance: how likely this driver was to be badly hurt." data-chip="risk">
+          <line class="edge acc" x1="496" y1="108" x2="560" y2="108"></line>
+          <polygon points="560,102 572,108 560,114" class="acc-fill"></polygon>
+          <rect class="box" x="578" y="80" width="126" height="56" rx="6"></rect>
+          <text class="t b" x="641" y="104" text-anchor="middle">probability</text>
+          <text class="t s" x="641" y="121" text-anchor="middle">of KSI</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>One object. You fit it once on the training years, then use it everywhere: in tests, in the API and on Dagster.</figcaption>
+  </figure>
+
+  <h2 id="the-code">The code</h2>
+  <p>The model recipes go in a file of their own. That way every lesson, and later the training job, builds them the same way. The tree recipes at the bottom are for <a href="/learn/machine-learning/trees-and-boosting/">lesson 5</a>. You can type them now or then.</p>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\models.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""The model recipes, in one place, so every lesson and the training job build them the same way."""</span>
+<span class="ln"></span>
+<span class="ln">from sklearn.compose import ColumnTransformer</span>
+<span class="ln">from sklearn.ensemble import HistGradientBoostingClassifier</span>
+<span class="ln">from sklearn.linear_model import LogisticRegression</span>
+<span class="ln">from sklearn.pipeline import make_pipeline</span>
+<span class="ln">from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import CATEGORICAL, NUMERIC</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def linear_prep(numeric=NUMERIC, categorical=CATEGORICAL):</span>
+<span class="ln">    """Numbers onto the same scale; each category value gets its own 0/1 column."""</span>
+<span class="ln">    return ColumnTransformer(</span>
+<span class="ln">        [</span>
+<span class="ln">            ("num", StandardScaler(), numeric),</span>
+<span class="ln">            ("cat", OneHotEncoder(handle_unknown="ignore"), categorical),</span>
+<span class="ln">        ],</span>
+<span class="ln">        sparse_threshold=0,<span class="c">  # always hand back a plain table of numbers</span></span>
+<span class="ln">    )</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def logistic(numeric=NUMERIC, categorical=CATEGORICAL, C=1.0):</span>
+<span class="ln">    """Lesson 2's model, wrapped with its preparation steps."""</span>
+<span class="ln">    return make_pipeline(linear_prep(numeric, categorical), LogisticRegression(C=C, max_iter=2000))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def tree_prep(numeric=NUMERIC, categorical=CATEGORICAL):</span>
+<span class="ln">    """Trees need no scaling. Each category value just needs a number: 0, 1, 2 ..."""</span>
+<span class="ln">    return ColumnTransformer(</span>
+<span class="ln">        [</span>
+<span class="ln">            ("cat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), categorical),</span>
+<span class="ln">            ("num", "passthrough", numeric),</span>
+<span class="ln">        ]</span>
+<span class="ln">    )</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def gradient_boosting(**settings):</span>
+<span class="ln">    """Hundreds of small trees, each fixing the mistakes of the ones before it."""</span>
+<span class="ln">    booster = HistGradientBoostingClassifier(</span>
+<span class="ln">        categorical_features=list(range(len(CATEGORICAL))),<span class="c">  # the first columns are categories</span></span>
+<span class="ln">        random_state=0,</span>
+<span class="ln">        **settings,</span>
+<span class="ln">    )</span>
+<span class="ln">    return make_pipeline(tree_prep(), booster)</span></code></pre></figure>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l4_features.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 4: every feature, prepared the industry way, plus a leakage lab.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l4_features</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">from sklearn.metrics import average_precision_score, roc_auc_score</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import CATEGORICAL, NUMERIC, TARGET, load_features, time_split</span>
+<span class="ln">from ml.models import logistic</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def score(label, numeric, categorical, df):</span>
+<span class="ln">    train, test = time_split(df)</span>
+<span class="ln">    cols = numeric + categorical</span>
+<span class="ln">    model = logistic(numeric, categorical).fit(train[cols], train[TARGET])</span>
+<span class="ln">    p = model.predict_proba(test[cols])[:, 1]</span>
+<span class="ln">    auc = roc_auc_score(test[TARGET], p)</span>
+<span class="ln">    ap = average_precision_score(test[TARGET], p)</span>
+<span class="ln">    print(f"{label:40s} AUC {auc:.3f}   AP {ap:.3f}")</span>
+<span class="ln">    return model</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">df = load_features()</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 1. Add features one at a time and watch the score.</span></span>
+<span class="ln">print("features                                  ranking scores on 2023-2025")</span>
+<span class="ln">score("weight gap only", ["weight_gap_kg"], [], df)</span>
+<span class="ln">score("+ speed zone", ["weight_gap_kg"], ["speed_zone"], df)</span>
+<span class="ln">score("+ driver age group", ["weight_gap_kg"], ["speed_zone", "driver_age_group"], df)</span>
+<span class="ln">model = score("all 8 features", NUMERIC, CATEGORICAL, df)</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 2. What the preparation step turned 8 columns into.</span></span>
+<span class="ln">names = model[0].get_feature_names_out()</span>
+<span class="ln">print(f"\n8 columns became {len(names)} numbers per driver, for example:")</span>
+<span class="ln">print("  " + ", ".join(names[:5]) + " ...")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 3. The leakage lab. Two columns that only exist AFTER the crash outcome is known.</span></span>
+<span class="ln"><span class="c"># crash_severity_ksi: like the portal's SEVERITY column, filled in once injuries are known.</span></span>
+<span class="ln">df["crash_severity_ksi"] = df.groupby("accident_no")[TARGET].transform("max")</span>
+<span class="ln"><span class="c"># partner_ksi: was the OTHER driver killed or seriously injured?</span></span>
+<span class="ln">df["partner_ksi"] = df.groupby("accident_no")[TARGET].transform("sum") - df[TARGET]</span>
+<span class="ln">print("\nleakage lab:")</span>
+<span class="ln">score("all 8 + partner_ksi        (LEAK)", NUMERIC + ["partner_ksi"], CATEGORICAL, df)</span>
+<span class="ln">score("all 8 + crash_severity_ksi (LEAK)", NUMERIC + ["crash_severity_ksi"], CATEGORICAL, df)</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l4_features</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>features                                  ranking scores on 2023-2025
+weight gap only                          AUC 0.603   AP 0.153
++ speed zone                             AUC 0.646   AP 0.174
++ driver age group                       AUC 0.685   AP 0.217
+all 8 features                           AUC 0.702   AP 0.237
+
+8 columns became 32 numbers per driver, for example:
+  num__weight_gap_kg, num__tare_weight_kg, num__vehicle_age_years, cat__speed_zone_60 or less, cat__speed_zone_above 60 ...
+
+leakage lab:
+all 8 + partner_ksi        (LEAK)        AUC 0.712   AP 0.249
+all 8 + crash_severity_ksi (LEAK)        AUC 0.975   AP 0.780</code></pre></figure>
+  <p>Each fact helps a little. The weight gap alone scores 0.603. Add the speed zone and you get 0.646. Add age and it's 0.685. All eight facts together give <strong>0.702</strong>. Average precision is more than double the coin toss score of 0.110. Also, the 8 columns became 32 numbers. Most are the 0s and 1s from one-hot encoding.</p>
+
+  <h2 id="the-cheating-lab">The cheating lab</h2>
+  <p>Now for two cheats. The first is <code>crash_severity_ksi</code>. It says if anyone in the crash was killed or badly hurt. The portal's <code>SEVERITY</code> column would tell a model the same thing. The second is <code>partner_ksi</code>. It says if the <em>other</em> driver was. Nobody knows either one until after the crash.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Model</th><th class="r">AUC</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>Honest, 8 features</td><td class="r">0.702</td><td>The real skill</td></tr>
+        <tr><td>+ <code>partner_ksi</code></td><td class="r">0.712</td><td><span class="pill fail">leak</span> A small gain you could easily believe. That's the dangerous kind.</td></tr>
+        <tr><td>+ <code>crash_severity_ksi</code></td><td class="r">0.975</td><td><span class="pill fail">leak</span> Too good to be true, because it is</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="widget" id="lk">
+    <h3>Add facts one at a time, then try to cheat</h3>
+    <div class="controls"><span class="lbl">Features</span><span class="seg" id="lk-f"><button type="button" aria-pressed="false" data-i="0">Weight gap</button><button type="button" aria-pressed="false" data-i="1">+ speed zone</button><button type="button" aria-pressed="false" data-i="2">+ age group</button><button type="button" aria-pressed="true" data-i="3">All 8</button></span></div>
+    <div class="controls"><span class="lbl">Leak</span><span class="seg" id="lk-l"><button type="button" aria-pressed="true" data-l="none">None</button><button type="button" aria-pressed="false" data-l="partner">+ partner_ksi</button><button type="button" aria-pressed="false" data-l="sev">+ crash_severity_ksi</button></span></div>
+    <div id="lk-bars"></div>
+    <p class="wmsg" id="lk-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">Every score here is real, from this lesson's test on the 2023 to 2025 drivers. We tried the two leaks on top of all 8 facts, so picking a leak switches you to All 8.</p>
+  <p>A score of 0.975 should make you nervous. Nothing in a police report can guess injuries that well. The column is half of the answer in disguise. The 0.712 is worse in a way, because it's the size of gain people cheer about. There's only one defence. Before you look at any score, ask one thing about every fact. <strong>Would I know this at the moment the model has to answer?</strong></p>
+  <aside class="note careful">
+    <p class="note-label">We found some odd data</p>
+    <p>Look at the age groups and you'll find 9 "drivers" aged 0 to 12. Those are typing mistakes. Nine rows out of 128,218 won't change the model, so we keep them and write it down. The API in <a href="/learn/machine-learning/model-api/">lesson 10</a> turns those ages away. That's the right place for a hard rule.</p>
+  </aside>
+
+  <div class="quiz" data-quiz="lesson-4">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-4-1"><p class="qtext" id="q-lesson-4-1">Why must the averages for scaling come from the training years only?</p><div class="qopts"><button type="button" class="qopt" data-ok>The test years must stay a surprise</button><button type="button" class="qopt">The test years don't have any averages</button><button type="button" class="qopt">It uses less memory</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If the test years sneak into the averages, the model has seen a bit of the exam. It's a small leak, but it's still a leak.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-4-2"><p class="qtext" id="q-lesson-4-2">A model that spots customers who leave scores 0.99. One of its facts is "date the account was closed". What happened?</p><div class="qopts"><button type="button" class="qopt">It's a very clever model</button><button type="button" class="qopt" data-ok>The answer is hiding in the facts</button><button type="button" class="qopt">The customers are much more loyal than we thought</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A closed account <em>is</em> a customer who left. Take that fact out and score it again.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-4-3"><p class="qtext" id="q-lesson-4-3">A new release has a speed zone the model never saw. What does <code>handle_unknown="ignore"</code> do?</p><div class="qopts"><button type="button" class="qopt">It stops with an error, to be on the safe side</button><button type="button" class="qopt">It deletes the driver</button><button type="button" class="qopt" data-ok>It carries on, using the other facts</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The new value gets a 0 in every column. The model then leans on the rest of what it knows.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Leakage is one of the most common reasons a model shines in a notebook and then fails for real. Big companies keep facts in a shared "feature store". It writes down <em>when</em> each fact became known, so training can only use what was known at the time. You just did the same thing by hand, with a rule and a timeline.</p>
+  </aside>
+{% endraw %}

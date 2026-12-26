@@ -1,0 +1,456 @@
+---
+title: "Spark and the lakehouse"
+description: >-
+  You'll build the whole pipeline again on Databricks, in one notebook. It has three layers of tables, called bronze, silver and gold.
+---
+{% raw %}
+<p class="hook">What if you had a billion rows, not a million? One laptop isn't enough. Meet the team player: Spark.</p>
+  <p class="goal"><strong>Goal:</strong> you'll build the whole pipeline again on Databricks, in one notebook. It has three layers of tables, called bronze, silver and gold. At the end, it proves that it agrees with your dbt numbers.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>DuckDB runs on one computer. For 200,000 crashes, that's plenty. But some companies have billions of rows. They use <strong>Spark</strong>, which splits one big job across many computers. Each computer does a slice, then Spark puts the answers together. <strong>Databricks</strong> is a popular place to use Spark. It gives you notebooks to write code in, a list of all your tables, and jobs on a timer. It also has <strong>Delta Lake</strong>, which adds a diary of changes to plain data files. So you can update a table safely, or go back to how it looked before.</p>
+    <p>Here's the good news: you already know most of this. Spark speaks SQL. The notebook below uses your dbt models again, almost word for word.</p>
+  </div>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 880 200" role="img" aria-label="The medallion layout: files in a volume feed bronze tables (as arrived, all text), then silver tables (clean and checked), then gold tables (answers people use), finally compared with dbt's numbers.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <g data-say="Your files go up to a volume. That is a folder in Databricks.">
+          <rect class="box soft" x="10" y="60" width="150" height="80" rx="10"/>
+          <text class="t b" x="85" y="88" text-anchor="middle">Volume</text>
+          <text class="t s" x="85" y="108" text-anchor="middle">your uploaded files</text>
+        </g>
+        <g data-say="Bronze holds the files as they arrived. Nothing is fixed here." data-chip="files">
+          <path class="edge" d="M160 100 H196" marker-end="url(#tip)"/>
+          <rect class="box" x="200" y="40" width="190" height="120" rx="10" style="stroke:#9C6B30"/>
+          <text class="t b" x="295" y="68" text-anchor="middle">Bronze</text>
+          <text class="t s" x="295" y="90" text-anchor="middle">as arrived, all text</text>
+          <text class="t m" x="295" y="118" text-anchor="middle">bronze_accident …</text>
+          <text class="t s" x="295" y="140" text-anchor="middle">checked against the receipt</text>
+        </g>
+        <g data-say="Silver is clean: real types, clear names, and the same rules as your dbt models." data-chip="all text">
+          <path class="edge" d="M390 100 H426" marker-end="url(#tip)"/>
+          <rect class="box" x="430" y="40" width="190" height="120" rx="10" style="stroke:#8A949A"/>
+          <text class="t b" x="525" y="68" text-anchor="middle">Silver</text>
+          <text class="t s" x="525" y="90" text-anchor="middle">clean, typed, rules</text>
+          <text class="t m" x="525" y="118" text-anchor="middle">silver_vehicle_checks …</text>
+          <text class="t s" x="525" y="140" text-anchor="middle">= dbt staging + intermediate</text>
+        </g>
+        <g data-say="Gold holds the answers. They must match the ones dbt gave you." data-chip="clean rows">
+          <path class="edge" d="M620 100 H656" marker-end="url(#tip)"/>
+          <rect class="box hot" x="660" y="40" width="210" height="120" rx="10"/>
+          <text class="t b acc" x="765" y="68" text-anchor="middle">Gold</text>
+          <text class="t s" x="765" y="90" text-anchor="middle">answers people use</text>
+          <text class="t m" x="765" y="118" text-anchor="middle">gold_metrics …</text>
+          <text class="t s" x="765" y="140" text-anchor="middle">compared with dbt</text>
+        </g>
+        <g data-say="Every table is Delta, so a failed update leaves no mess behind.">
+          <text class="t s" x="440" y="188" text-anchor="middle">every table is Delta: Parquet files + a transaction log, so updates are all-or-nothing and history is kept</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Bronze, silver and gold is called the <strong>medallion</strong> layout. It's the same idea as raw, staging and marts in lessons <a href="/learn/data-engineering/load-a-warehouse/">5</a> to <a href="/learn/data-engineering/dbt-marts-and-metrics/">9</a>, with new names.</figcaption>
+  </figure>
+  <div class="widget" id="fc">
+    <h3>Follow one crash from bronze to gold</h3>
+    <p class="wsub">These are the seven practice crashes. Pick one and move it through the layers.</p>
+    <div class="controls"><label class="lbl" for="fc-n">Crash</label><select id="fc-n"><option value="1">1: only one vehicle</option><option value="2">2: a car and a motorcycle</option><option value="3">3: a car with no weight</option><option value="4">4: a car with no driver</option><option value="5">5: a ute from "1900"</option><option value="6" selected>6: passes every rule</option><option value="7">7: two cars of the same weight</option></select><span class="seg" id="fc-l"><button type="button" aria-pressed="true" data-l="bronze">Bronze</button><button type="button" aria-pressed="false" data-l="silver">Silver</button><button type="button" aria-pressed="false" data-l="gold">Gold</button></span></div>
+    <div class="mini-wrap" id="fc-out"></div>
+    <p class="wmsg" id="fc-msg" aria-live="polite"></p>
+  </div>
+
+  <h2 id="1-get-a-free-account">1. Get a free account</h2>
+  <p>Go to <a href="https://www.databricks.com/learn/free-edition">databricks.com/learn/free-edition</a>. Sign up with Google, Microsoft or an email address. Free Edition stays free. There's no card and no cloud bill, and it can't touch your Azure credit. It's also <strong>serverless</strong>. That means Databricks starts the computers for you when you run something, and stops them after. One rule: only upload data that's already public. Databricks says it <a href="https://docs.databricks.com/gcp/en/getting-started/free-trial-vs-free-edition">may train on the data you put in Free Edition</a>. Our crash data is public, so it's fine.</p>
+  <div class="note careful">
+    <p class="note-label">Does it say "not a member of any workspaces"?</p>
+    <p>This can happen if you sign in with a Microsoft account from work or university. Databricks takes you to their account, and you may not have a place in it. That isn't Free Edition. Sign up for Free Edition with your own email. If both accounts show up at sign-in, pick the right one there.</p>
+  </div>
+
+  <h2 id="2-the-notebook">2. The notebook</h2>
+  <p>A <strong>notebook</strong> is a page made of <strong>cells</strong>. Each cell holds a bit of code. You run it, and the output shows up right under it. In a saved file, <code># COMMAND ----------</code> lines split the cells, and text cells start with <code># MAGIC %md</code>. Make a file called <code>databricks/crash_lakehouse.py</code> in your repo:</p>
+  <figure class="code"><figcaption><span>databricks/crash_lakehouse.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># Databricks notebook source</span></span>
+<span class="ln"><span class="c"># MAGIC %md</span></span>
+<span class="ln"><span class="c"># MAGIC # Crash lakehouse: the same pipeline, on Spark</span></span>
+<span class="ln"><span class="c"># MAGIC</span></span>
+<span class="ln"><span class="c"># MAGIC Lesson 17. This notebook rebuilds the crash pipeline in three layers:</span></span>
+<span class="ln"><span class="c"># MAGIC</span></span>
+<span class="ln"><span class="c"># MAGIC | Layer | What it holds | Same idea in the DuckDB pipeline |</span></span>
+<span class="ln"><span class="c"># MAGIC |---|---|---|</span></span>
+<span class="ln"><span class="c"># MAGIC | **Bronze** | the CSVs exactly as they arrived, every column as text | `raw.accident`, `raw.vehicle`, `raw.person` |</span></span>
+<span class="ln"><span class="c"># MAGIC | **Silver** | cleaned, typed and checked rows | the dbt staging and intermediate models |</span></span>
+<span class="ln"><span class="c"># MAGIC | **Gold** | the answers people use | `fct_driver_pairs`, `rpt_selection_flow`, `rpt_metrics` |</span></span>
+<span class="ln"><span class="c"># MAGIC</span></span>
+<span class="ln"><span class="c"># MAGIC At the end it compares its 11 numbers with the ones dbt produced on your laptop.</span></span>
+<span class="ln"><span class="c"># MAGIC Two different engines, one answer: that is how you know both are right.</span></span>
+<span class="ln"><span class="c"># MAGIC</span></span>
+<span class="ln"><span class="c"># MAGIC **Run the first two cells, upload your files, then run the rest.**</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Settings. Change SNAPSHOT to the folder name you upload in step 3.</span></span>
+<span class="ln">CATALOG = "workspace"               <span class="c">  # Free Edition gives you this catalog</span></span>
+<span class="ln">SCHEMA = f"{CATALOG}.crash"         <span class="c">  # where the tables will live</span></span>
+<span class="ln">SNAPSHOT = "ckan_2026-12-14"        <span class="c">  # the snapshot folder you upload</span></span>
+<span class="ln">FILES = f"/Volumes/{CATALOG}/crash/files/{SNAPSHOT}"</span>
+<span class="ln">TARE_MIN, TARE_MAX = 600, 3500      <span class="c">  # the same tare weight rule as dbt's vars</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># A schema is a folder for tables. A volume is a folder for files.</span></span>
+<span class="ln">spark.sql(f"create schema if not exists {SCHEMA}")</span>
+<span class="ln">spark.sql(f"create volume if not exists {SCHEMA}.files")</span>
+<span class="ln">print(f"Ready. Now upload your files into {FILES}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># MAGIC %md</span></span>
+<span class="ln"><span class="c"># MAGIC ## Upload your files (by hand, once per release)</span></span>
+<span class="ln"><span class="c"># MAGIC</span></span>
+<span class="ln"><span class="c"># MAGIC 1. Left sidebar: **Catalog** → **workspace** → **crash** → **files**.</span></span>
+<span class="ln"><span class="c"># MAGIC 2. **Create directory**, named exactly like `SNAPSHOT` above.</span></span>
+<span class="ln"><span class="c"># MAGIC 3. Open it and **Upload to this volume**: `accident.csv`, `vehicle.csv`, `person.csv` and</span></span>
+<span class="ln"><span class="c"># MAGIC    `manifest.json` from `data/raw/&lt;snapshot&gt;/`, plus `rpt_metrics.csv` from `data/exports/&lt;snapshot&gt;/`.</span></span>
+<span class="ln"><span class="c"># MAGIC</span></span>
+<span class="ln"><span class="c"># MAGIC Then click the next cell and choose **Run all below**.</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Bronze: read each CSV as text, check it against the receipt, keep it as a table.</span></span>
+<span class="ln">import json</span>
+<span class="ln"></span>
+<span class="ln">from pyspark.sql import functions as F</span>
+<span class="ln"></span>
+<span class="ln">NEEDED = {</span>
+<span class="ln">    "accident": ["ACCIDENT_NO", "ACCIDENT_DATE", "SPEED_ZONE"],</span>
+<span class="ln">    "vehicle": ["ACCIDENT_NO", "VEHICLE_ID", "VEHICLE_TYPE_DESC", "TARE_WEIGHT",</span>
+<span class="ln">                "VEHICLE_YEAR_MANUF", "INITIAL_IMPACT"],</span>
+<span class="ln">    "person": ["ACCIDENT_NO", "PERSON_ID", "VEHICLE_ID", "ROAD_USER_TYPE_DESC", "INJ_LEVEL",</span>
+<span class="ln">               "SEX", "AGE_GROUP", "HELMET_BELT_WORN"],</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">receipt = json.loads(spark.read.text(f"{FILES}/manifest.json", wholetext=True).first()[0])</span>
+<span class="ln"></span>
+<span class="ln">for table, columns in NEEDED.items():</span>
+<span class="ln">    df = (</span>
+<span class="ln">        spark.read</span>
+<span class="ln">        .option("header", True) <span class="c">  # the first line holds the column names</span></span>
+<span class="ln">        .option("escape", "\\") <span class="c">  # this publisher writes \" for a quote inside a quoted value</span></span>
+<span class="ln">        .csv(f"{FILES}/{table}.csv")<span class="c">  # no schema given, so every column arrives as text</span></span>
+<span class="ln">        .withColumn("_snapshot", F.lit(SNAPSHOT))</span>
+<span class="ln">        .withColumn("_source_file", F.col("_metadata.file_path"))</span>
+<span class="ln">        .withColumn("_loaded_at", F.current_timestamp())</span>
+<span class="ln">    )</span>
+<span class="ln">    missing = [c for c in columns if c not in df.columns]</span>
+<span class="ln">    if missing:</span>
+<span class="ln">        raise ValueError(f"{table}.csv has no {missing}. Did the publisher rename a column?")</span>
+<span class="ln">    rows, expected = df.count(), receipt["files"][table]["rows"]</span>
+<span class="ln">    if rows != expected:</span>
+<span class="ln">        raise ValueError(f"{table}.csv: Spark read {rows:,} rows, the receipt says {expected:,}. Stopping.")</span>
+<span class="ln">    df.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{SCHEMA}.bronze_{table}")</span>
+<span class="ln">    print(f"bronze_{table}: {rows:,} rows, the same as the receipt")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Two helpers that write SQL for us, like dbt's macros did.</span></span>
+<span class="ln">def clean(column):</span>
+<span class="ln">    """Blank or spaces-only text becomes NULL."""</span>
+<span class="ln">    return f"nullif(trim({column}), '')"</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def to_int(column):</span>
+<span class="ln">    """Text to a whole number, decimals cut off. Anything else becomes NULL, never an error."""</span>
+<span class="ln">    return f"try_cast(try_cast({clean(column)} as double) as int)"</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def build(name, sql):</span>
+<span class="ln">    """Run a SELECT and keep the answer as a table. On Databricks every table is Delta."""</span>
+<span class="ln">    spark.sql(sql).write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{SCHEMA}.{name}")</span>
+<span class="ln">    print(f"{name}: {spark.table(f'{SCHEMA}.{name}').count():,} rows")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Silver, part 1: the three tables cleaned and renamed (dbt's staging models).</span></span>
+<span class="ln">build("silver_accidents", f"""</span>
+<span class="ln">    select</span>
+<span class="ln">        {clean('ACCIDENT_NO')}                          as accident_no,</span>
+<span class="ln">        try_cast({clean('ACCIDENT_DATE')} as date)      as accident_date,</span>
+<span class="ln">        {to_int('substr(trim(ACCIDENT_DATE), 1, 4)')}   as accident_year,</span>
+<span class="ln">        {clean('SPEED_ZONE')}                           as speed_zone_code,</span>
+<span class="ln">        _snapshot                                       as snapshot</span>
+<span class="ln">    from {SCHEMA}.bronze_accident</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln">build("silver_vehicles", f"""</span>
+<span class="ln">    select</span>
+<span class="ln">        {clean('ACCIDENT_NO')}          as accident_no,</span>
+<span class="ln">        {clean('VEHICLE_ID')}           as vehicle_id,</span>
+<span class="ln">        {clean('VEHICLE_TYPE_DESC')}    as vehicle_type,</span>
+<span class="ln">        {to_int('TARE_WEIGHT')}         as tare_weight_kg,</span>
+<span class="ln">        {clean('VEHICLE_YEAR_MANUF')}   as year_made_text,</span>
+<span class="ln">        {to_int('VEHICLE_YEAR_MANUF')}  as year_made,</span>
+<span class="ln">        {clean('INITIAL_IMPACT')}       as impact_code,</span>
+<span class="ln">        _snapshot                       as snapshot</span>
+<span class="ln">    from {SCHEMA}.bronze_vehicle</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln">build("silver_persons", f"""</span>
+<span class="ln">    select</span>
+<span class="ln">        {clean('ACCIDENT_NO')}          as accident_no,</span>
+<span class="ln">        {clean('PERSON_ID')}            as person_id,</span>
+<span class="ln">        {clean('VEHICLE_ID')}           as vehicle_id,</span>
+<span class="ln">        {clean('ROAD_USER_TYPE_DESC')}  as road_user_type,</span>
+<span class="ln">        {clean('INJ_LEVEL')}            as injury_level,</span>
+<span class="ln">        {clean('SEX')}                  as sex_code,</span>
+<span class="ln">        {clean('AGE_GROUP')}            as age_group,</span>
+<span class="ln">        {clean('HELMET_BELT_WORN')}     as seatbelt_code,</span>
+<span class="ln">        _snapshot                       as snapshot</span>
+<span class="ln">    from {SCHEMA}.bronze_person</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Silver, part 2: the rules. Copied from dbt's intermediate models, almost word for word.</span></span>
+<span class="ln">build("silver_vehicle_checks", f"""</span>
+<span class="ln">    with drivers as (</span>
+<span class="ln">        select accident_no, vehicle_id, count(*) as drivers</span>
+<span class="ln">        from {SCHEMA}.silver_persons</span>
+<span class="ln">        where road_user_type = 'Drivers'</span>
+<span class="ln">        group by accident_no, vehicle_id</span>
+<span class="ln">    )</span>
+<span class="ln">    select</span>
+<span class="ln">        v.accident_no,</span>
+<span class="ln">        v.vehicle_id,</span>
+<span class="ln">        v.vehicle_type,</span>
+<span class="ln">        coalesce(v.vehicle_type in ('Car', 'Station Wagon', 'Utility', 'Panel Van', 'Taxi'), false)</span>
+<span class="ln">            as is_passenger,</span>
+<span class="ln">        v.tare_weight_kg,</span>
+<span class="ln">        coalesce(v.tare_weight_kg between {TARE_MIN} and {TARE_MAX}, false) as is_tare_ok,</span>
+<span class="ln">        coalesce(d.drivers, 0) as drivers,</span>
+<span class="ln">        v.year_made,</span>
+<span class="ln">        a.accident_year,</span>
+<span class="ln">        case</span>
+<span class="ln">            when v.year_made_text is null then 'blank'</span>
+<span class="ln">            when v.year_made is null then 'not a number'</span>
+<span class="ln">            when v.year_made in (0, 1900) then 'placeholder'</span>
+<span class="ln">            when v.year_made &gt; a.accident_year then 'later than crash'</span>
+<span class="ln">            else 'ok'</span>
+<span class="ln">        end as year_check,</span>
+<span class="ln">        v.snapshot</span>
+<span class="ln">    from {SCHEMA}.silver_vehicles as v</span>
+<span class="ln">    inner join {SCHEMA}.silver_accidents as a on a.accident_no = v.accident_no</span>
+<span class="ln">    left join drivers as d on d.accident_no = v.accident_no and d.vehicle_id = v.vehicle_id</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln">build("silver_crash_selection", f"""</span>
+<span class="ln">    with per_crash as (</span>
+<span class="ln">        select</span>
+<span class="ln">            accident_no,</span>
+<span class="ln">            count(*)                    as vehicles,</span>
+<span class="ln">            bool_and(is_passenger)      as all_passenger,</span>
+<span class="ln">            bool_and(is_tare_ok)        as all_tare_ok,</span>
+<span class="ln">            bool_and(drivers = 1)       as all_one_driver,</span>
+<span class="ln">            bool_and(year_check = 'ok') as all_years_ok</span>
+<span class="ln">        from {SCHEMA}.silver_vehicle_checks</span>
+<span class="ln">        group by accident_no</span>
+<span class="ln">    ),</span>
+<span class="ln">    answers as (</span>
+<span class="ln">        select</span>
+<span class="ln">            a.accident_no,</span>
+<span class="ln">            a.snapshot,</span>
+<span class="ln">            coalesce(c.vehicles = 2, false)    as two_vehicles,</span>
+<span class="ln">            coalesce(c.all_passenger, false)   as all_passenger,</span>
+<span class="ln">            coalesce(c.all_tare_ok, false)     as all_tare_ok,</span>
+<span class="ln">            coalesce(c.all_one_driver, false)  as all_one_driver,</span>
+<span class="ln">            coalesce(c.all_years_ok, false)    as all_years_ok</span>
+<span class="ln">        from {SCHEMA}.silver_accidents as a</span>
+<span class="ln">        left join per_crash as c on c.accident_no = a.accident_no</span>
+<span class="ln">    )</span>
+<span class="ln">    select</span>
+<span class="ln">        accident_no,</span>
+<span class="ln">        two_vehicles as passed_step_1,</span>
+<span class="ln">        two_vehicles and all_passenger as passed_step_2,</span>
+<span class="ln">        two_vehicles and all_passenger and all_tare_ok as passed_step_3,</span>
+<span class="ln">        two_vehicles and all_passenger and all_tare_ok and all_one_driver as passed_step_4,</span>
+<span class="ln">        two_vehicles and all_passenger and all_tare_ok and all_one_driver and all_years_ok as passed_step_5,</span>
+<span class="ln">        snapshot</span>
+<span class="ln">    from answers</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Gold: the analysis table, the funnel and the 11 headline numbers.</span></span>
+<span class="ln">build("gold_driver_pairs", f"""</span>
+<span class="ln">    with pair_crashes as (</span>
+<span class="ln">        select accident_no, passed_step_5 as in_model_sample</span>
+<span class="ln">        from {SCHEMA}.silver_crash_selection</span>
+<span class="ln">        where passed_step_4</span>
+<span class="ln">    ),</span>
+<span class="ln">    drivers as (</span>
+<span class="ln">        select accident_no, vehicle_id, injury_level</span>
+<span class="ln">        from {SCHEMA}.silver_persons</span>
+<span class="ln">        where road_user_type = 'Drivers'</span>
+<span class="ln">    ),</span>
+<span class="ln">    pairs as (</span>
+<span class="ln">        select</span>
+<span class="ln">            v.accident_no,</span>
+<span class="ln">            v.vehicle_id,</span>
+<span class="ln">            v.accident_year as crash_year,</span>
+<span class="ln">            v.tare_weight_kg,</span>
+<span class="ln">            cast(sum(v.tare_weight_kg) over (partition by v.accident_no) - v.tare_weight_kg as int)</span>
+<span class="ln">                as partner_tare_weight_kg,</span>
+<span class="ln">            case when v.year_check = 'ok' then v.accident_year - v.year_made end as vehicle_age_years,</span>
+<span class="ln">            p.in_model_sample,</span>
+<span class="ln">            coalesce(d.injury_level in ('1', '2'), false) as is_ksi,</span>
+<span class="ln">            coalesce(d.injury_level = '1', false) as is_fatal,</span>
+<span class="ln">            v.snapshot</span>
+<span class="ln">        from {SCHEMA}.silver_vehicle_checks as v</span>
+<span class="ln">        inner join pair_crashes as p on p.accident_no = v.accident_no</span>
+<span class="ln">        inner join drivers as d on d.accident_no = v.accident_no and d.vehicle_id = v.vehicle_id</span>
+<span class="ln">    )</span>
+<span class="ln">    select</span>
+<span class="ln">        accident_no, vehicle_id, crash_year, tare_weight_kg, partner_tare_weight_kg,</span>
+<span class="ln">        case</span>
+<span class="ln">            when tare_weight_kg &lt; partner_tare_weight_kg then 'lighter'</span>
+<span class="ln">            when tare_weight_kg &gt; partner_tare_weight_kg then 'heavier'</span>
+<span class="ln">            else 'equal'</span>
+<span class="ln">        end as weight_role,</span>
+<span class="ln">        vehicle_age_years, in_model_sample, is_ksi, is_fatal, snapshot</span>
+<span class="ln">    from pairs</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln">build("gold_selection_flow", f"""</span>
+<span class="ln">    with s as (select * from {SCHEMA}.silver_crash_selection),</span>
+<span class="ln">    counts as (</span>
+<span class="ln">        select 0 as step_number, 'All crashes' as step, count(*) as crashes from s</span>
+<span class="ln">        union all select 1, 'Exactly two vehicles', count(*) filter (where passed_step_1) from s</span>
+<span class="ln">        union all select 2, 'Both passenger vehicles', count(*) filter (where passed_step_2) from s</span>
+<span class="ln">        union all select 3, 'Both tare weights {TARE_MIN}-{TARE_MAX} kg', count(*) filter (where passed_step_3) from s</span>
+<span class="ln">        union all select 4, 'Exactly one driver per vehicle', count(*) filter (where passed_step_4) from s</span>
+<span class="ln">        union all select 5, 'Both manufacture years usable', count(*) filter (where passed_step_5) from s</span>
+<span class="ln">    )</span>
+<span class="ln">    select step_number, step, crashes, lag(crashes) over (order by step_number) - crashes as dropped</span>
+<span class="ln">    from counts</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln">build("gold_metrics", f"""</span>
+<span class="ln">    with flow as (select * from {SCHEMA}.gold_selection_flow),</span>
+<span class="ln">    pairs as (select * from {SCHEMA}.gold_driver_pairs)</span>
+<span class="ln">    select 'crashes_all' as metric, crashes as value from flow where step_number = 0</span>
+<span class="ln">    union all select 'crashes_two_vehicles', crashes from flow where step_number = 1</span>
+<span class="ln">    union all select 'crashes_both_passenger', crashes from flow where step_number = 2</span>
+<span class="ln">    union all select 'crashes_both_tare_plausible', crashes from flow where step_number = 3</span>
+<span class="ln">    union all select 'crashes_one_driver_each', crashes from flow where step_number = 4</span>
+<span class="ln">    union all select 'crashes_model_sample', crashes from flow where step_number = 5</span>
+<span class="ln">    union all select 'driver_rows', count(*) from pairs</span>
+<span class="ln">    union all select 'driver_rows_in_model', count(*) filter (where in_model_sample) from pairs</span>
+<span class="ln">    union all select 'drivers_ksi', count(*) filter (where is_ksi) from pairs</span>
+<span class="ln">    union all select 'drivers_killed', count(*) filter (where is_fatal) from pairs</span>
+<span class="ln">    union all select 'vehicle_age_missing', count(*) filter (where vehicle_age_years is null) from pairs</span>
+<span class="ln">""")</span>
+<span class="ln"></span>
+<span class="ln">display(spark.table(f"{SCHEMA}.gold_selection_flow").orderBy("step_number"))</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># COMMAND ----------</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># The check: Spark's 11 numbers next to dbt's. Every row must match.</span></span>
+<span class="ln">ours = spark.table(f"{SCHEMA}.gold_metrics").withColumnRenamed("value", "spark")</span>
+<span class="ln">try:</span>
+<span class="ln">    theirs = (</span>
+<span class="ln">        spark.read.option("header", True).csv(f"{FILES}/rpt_metrics.csv")</span>
+<span class="ln">        .select("metric", F.col("value").cast("long").alias("dbt"))</span>
+<span class="ln">    )</span>
+<span class="ln">    side_by_side = ours.join(theirs, "metric", "full").orderBy("metric")</span>
+<span class="ln">    display(side_by_side)</span>
+<span class="ln">    different = side_by_side.filter(~F.col("spark").eqNullSafe(F.col("dbt"))).count()</span>
+<span class="ln">    if different:</span>
+<span class="ln">        raise ValueError(f"{different} of the numbers differ. Look at the table above.")</span>
+<span class="ln">    print("All 11 numbers agree: Spark and dbt give the same answer.")</span>
+<span class="ln">except Exception as error:</span>
+<span class="ln">    if "PATH_NOT_FOUND" not in str(error) and "does not exist" not in str(error):</span>
+<span class="ln">        raise</span>
+<span class="ln">    print("No rpt_metrics.csv in the folder, so there is nothing to compare with. Upload it and run this cell again.")</span>
+<span class="ln">    display(ours)</span></code></pre></figure>
+  <p>Put it next to your dbt models. The SQL is almost the same! There are a few small changes. Here, <code>clean()</code> and <code>to_int()</code> are Python functions that write SQL, just like dbt's macros did. Spark's <code>trunc()</code> doesn't work on numbers. But <code>try_cast(... as int)</code> already cuts off the decimals, and it gives NULL if the text isn't a number. And Spark reads CSV files with the backslash rule. That's the very rule we needed for that one odd trailer.</p>
+
+  <h2 id="3-bring-it-in-and-run-the-first-two-cells">3. Bring it in and run the first two cells</h2>
+  <ol>
+    <li>In Databricks, open <span class="ui">Workspace</span> on the left, then your home folder.</li>
+    <li>Use the <span class="ui">⋮</span> menu, or right-click, then choose <span class="ui">Import</span>. Pick <span class="ui">File</span> and drop in <code>crash_lakehouse.py</code>. It opens as a notebook, thanks to its first line, <code># Databricks notebook source</code>.</li>
+    <li>At the top right, choose <span class="ui">Connect</span>, then <span class="ui">Serverless</span>.</li>
+    <li>Run the settings cell. Then run the cell that makes the schema and the volume. To run a cell, click it and press <kbd>Shift</kbd>+<kbd>Enter</kbd>.</li>
+  </ol>
+  <p><code>workspace.crash.gold_metrics</code> is a name in <strong>three parts</strong>: <em>catalog.schema.table</em>. It's like a street address for a table. The catalog is part of <strong>Unity Catalog</strong>. That's Databricks' list of every table and folder, and of who may use each one. A <strong>volume</strong> is a folder for files.</p>
+
+  <h2 id="4-upload-the-files">4. Upload the files</h2>
+  <p>Free Edition can't reach most of the internet, so you put the files in by hand. Open <span class="ui">Catalog › workspace › crash › files</span>. Click <span class="ui">Create directory</span>, and give it the same name as <code>SNAPSHOT</code>, such as <code>ckan_2026-12-14</code>. Open it, click <span class="ui">Upload to this volume</span>, and add five files from your laptop. Four are in <code>data\raw\ckan_2026-12-14</code>: <code>accident.csv</code>, <code>vehicle.csv</code>, <code>person.csv</code> and <code>manifest.json</code>. The last one is <code>rpt_metrics.csv</code>, in <code>data\exports\ckan_2026-12-14</code>. Is your snapshot newer? Then change <code>SNAPSHOT</code> in the settings cell to match.</p>
+
+  <h2 id="5-run-the-rest">5. Run the rest</h2>
+  <p>Click the bronze cell and choose <span class="ui">Run all below</span>. The cells print this:</p>
+  <figure class="out"><figcaption>Real output of the print lines (full December 2026 release)</figcaption><pre><code>bronze_accident: 203,100 rows, the same as the receipt
+bronze_vehicle: 370,635 rows, the same as the receipt
+bronze_person: 474,221 rows, the same as the receipt
+silver_accidents: 203,100 rows
+silver_vehicles: 370,635 rows
+silver_persons: 474,221 rows
+silver_vehicle_checks: 370,635 rows
+silver_crash_selection: 203,100 rows
+gold_driver_pairs: 130,572 rows
+gold_selection_flow: 6 rows
+gold_metrics: 11 rows</code></pre></figure>
+  <figure class="out"><figcaption>The funnel, as gold_selection_flow</figcaption><pre><code>+-----------+------------------------------+-------+-------+
+|step_number|step                          |crashes|dropped|
++-----------+------------------------------+-------+-------+
+|0          |All crashes                   |203100 |NULL   |
+|1          |Exactly two vehicles          |115016 |88084  |
+|2          |Both passenger vehicles       |71950  |43066  |
+|3          |Both tare weights 600-3500 kg |69291  |2659   |
+|4          |Exactly one driver per vehicle|65286  |4005   |
+|5          |Both manufacture years usable |64109  |1177   |
++-----------+------------------------------+-------+-------+</code></pre></figure>
+  <figure class="out"><figcaption>The last cell: Spark next to dbt</figcaption><pre><code>+---------------------------+------+------+
+|metric                     |spark |dbt   |
++---------------------------+------+------+
+|crashes_all                |203100|203100|
+|crashes_both_passenger     |71950 |71950 |
+|crashes_both_tare_plausible|69291 |69291 |
+|crashes_model_sample       |64109 |64109 |
+|crashes_one_driver_each    |65286 |65286 |
+|crashes_two_vehicles       |115016|115016|
+|driver_rows                |130572|130572|
+|driver_rows_in_model       |128218|128218|
+|drivers_killed             |366   |366   |
+|drivers_ksi                |17041 |17041 |
+|vehicle_age_missing        |1207  |1207  |
++---------------------------+------+------+
+All 11 numbers agree: Spark and dbt give the same answer.</code></pre></figure>
+  <p>In Databricks, <code>display()</code> shows these as tables that you can sort and turn into charts. What you see above is how Spark prints them as text. Look at that: the same eleven numbers, from a third tool! DuckDB, pandas and Spark all agree on 203,100 crashes.</p>
+  <div class="note">
+    <p class="note-label">How we tested this</p>
+    <p>We ran this notebook from start to end with Apache Spark 4.3, on the full December 2026 release and on the 7 practice crashes. All 11 numbers matched dbt both times. But we ran it outside Databricks. We used local tables in place of Unity Catalog, and Parquet files in place of Delta. The clicks in steps 1 to 4 come from Databricks' own guide for Free Edition. Buttons change their names now and then, so look for the closest match.</p>
+  </div>
+
+  <h2 id="6-fun-things-to-try">6. Fun things to try</h2>
+  <p>Add a new cell: move between two cells and click <span class="ui">+</span>. Then try these. They show what Delta can do that plain files can't:</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> new cells in the notebook</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">display(spark.sql(f"describe history {SCHEMA}.gold_metrics"))    <span class="c">  # every version of the table</span></span>
+<span class="ln">display(spark.sql(f"select * from {SCHEMA}.gold_metrics version as of 0"))<span class="c">  # time travel</span></span>
+<span class="ln">display(spark.table(f"{SCHEMA}.gold_driver_pairs").groupBy("weight_role").count())<span class="c">  # the DataFrame way</span></span></code></pre></figure>
+  <p>Run the whole notebook twice. Now <code>describe history</code> shows two versions of each table. <code>version as of 0</code> shows the table as it was the first time. That's time travel! The last line asks the same question you asked in SQL, but with Spark's <strong>DataFrame</strong> functions. Most teams use both.</p>
+
+  <h2 id="7-put-it-on-a-timer">7. Put it on a timer</h2>
+  <p>On the left, open <span class="ui">Jobs &amp; Pipelines</span> and make a job with one task. Set the type to <span class="ui">Notebook</span> and pick your notebook. Add a schedule, say Mondays at 9 am, and save. You've now put the same pipeline on a timer in three ways: Dagster, GitHub Actions and Databricks Jobs. In a real company, this job would read new files from the lake in <a href="/learn/data-engineering/azure-sign-in-without-a-password/">lesson 16</a>. In Free Edition you upload them yourself, so think of the timer as practice.</p>
+  <p>Commit the notebook to your repo, so its history is saved with the rest.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Lots of data engineering job ads ask for Databricks and Spark, often next to Azure. Learn these words well. Spark is <strong>lazy</strong>: nothing runs until you ask for a result, like <code>count()</code>. Data is split into <strong>partitions</strong>, and Spark works on many at once. Delta gives you <strong>ACID</strong> writes, which means all or nothing, and it lets you travel back in time. The <strong>medallion</strong> layout keeps things tidy. Unity Catalog says who can see what. Databricks has free training, and a certificate called <em>Data Engineer Associate</em> that fits this lesson well.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-17">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-17-1"><p class="qtext" id="q-lesson-17-1">You type <code>df = spark.read.csv(...)</code> and nothing seems to happen. Why?</p><div class="qopts"><button type="button" class="qopt">The file is empty</button><button type="button" class="qopt" data-ok>Spark is lazy. It waits until you ask for a result</button><button type="button" class="qopt">Spark has stopped, and you need to start it again</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Spark only makes a plan. When you call something like <code>count()</code>, it does the work.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-17-2"><p class="qtext" id="q-lesson-17-2">What does Delta add to plain Parquet files?</p><div class="qopts"><button type="button" class="qopt" data-ok>A diary of changes, so you can go back in time</button><button type="button" class="qopt">Bright colours</button><button type="button" class="qopt">A bigger file size, and nothing else that you'd notice</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The diary makes writes safe, all or nothing. It also lets you read the table as it was before.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-17-3"><p class="qtext" id="q-lesson-17-3">Why do we compare Spark's numbers with dbt's at the end?</p><div class="qopts"><button type="button" class="qopt">To see which of the two tools is faster on a big file</button><button type="button" class="qopt">Databricks makes you do it</button><button type="button" class="qopt" data-ok>If two different tools agree, both are probably right</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It's lesson 10's idea again. When you move a pipeline to a new tool, this is the last check you do.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

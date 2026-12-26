@@ -1,0 +1,164 @@
+---
+title: "Tune fairly"
+description: >-
+  You'll pick the best settings for each model, then pick between the models. You'll do it all without looking at the test years.
+---
+{% raw %}
+<p class="hook">Two models. One scores 0.001 higher. Which one do you pick?</p>
+  <p class="goal">You'll pick the best settings for each model, then pick between the models. You'll do it all without looking at the test years. Then you'll open the sealed test once, at the very end.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>Models have two kinds of numbers. <strong>Parameters</strong> are the dials the model learns, like the weights in <a href="/learn/machine-learning/logistic-regression/">lesson 2</a>. <strong>Hyperparameters</strong> are settings that you choose before it starts. How deep can a tree grow? How big is each boosting step? How hard do we hold logistic regression back from wild weights? (That last one is <code>C</code>. Smaller means simpler.)</p>
+  <p>Don't pick settings by their test score. That's reading the exam paper again. Try 50 settings, keep the best score, and part of that "best" is just luck. So we make practice exams from the training years. <strong>Cross-validation</strong> cuts them into 5 parts, called folds. The model learns from 4 parts and gets marked on the fifth. Do that five times, then take the average.</p>
+  <p>One more rule: both drivers of a crash must go in the same fold. They share the same road, the same speed zone and the same moment. Say one driver is in the learning part and the other is in the marking part. Then the model has already seen half the answer. <code>GroupKFold</code> keeps them together.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 230" role="img" aria-label="Five rounds of cross-validation. In each round, one fifth of the crashes is used for marking and the rest for learning. Both drivers of a crash always stay in the same fifth.">
+        <text class="t b" x="20" y="24">The training years, cut into 5 folds of whole crashes</text>
+        <g data-say="Cut the training years into five parts. Learn from four and mark on the one in orange." data-each data-plain>
+          <text class="t s" x="20" y="54">round 1</text>
+          <rect x="90" y="40" width="112" height="22" rx="4" class="box warnbox"></rect>
+          <rect x="206" y="40" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="322" y="40" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="438" y="40" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="554" y="40" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="90" y="204" width="16" height="12" rx="3" class="box hot"></rect>
+          <rect x="170" y="204" width="16" height="12" rx="3" class="box warnbox"></rect>
+          <text class="t s" x="112" y="214">learn</text>
+          <text class="t s" x="192" y="214">mark</text>
+        </g>
+        <g data-say="Then the next part takes its turn at marking." data-each data-plain>
+          <text class="t s" x="20" y="86">round 2</text>
+          <rect x="90" y="72" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="206" y="72" width="112" height="22" rx="4" class="box warnbox"></rect>
+          <rect x="322" y="72" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="438" y="72" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="554" y="72" width="112" height="22" rx="4" class="box hot"></rect>
+        </g>
+        <g data-say="And the next." data-each data-plain>
+          <text class="t s" x="20" y="118">round 3</text>
+          <rect x="90" y="104" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="206" y="104" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="322" y="104" width="112" height="22" rx="4" class="box warnbox"></rect>
+          <rect x="438" y="104" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="554" y="104" width="112" height="22" rx="4" class="box hot"></rect>
+        </g>
+        <g data-say="And the next." data-each data-plain>
+          <text class="t s" x="20" y="150">round 4</text>
+          <rect x="90" y="136" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="206" y="136" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="322" y="136" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="438" y="136" width="112" height="22" rx="4" class="box warnbox"></rect>
+          <rect x="554" y="136" width="112" height="22" rx="4" class="box hot"></rect>
+        </g>
+        <g data-say="After five rounds, every crash has been used for marking once. You average the five marks." data-each data-plain>
+          <text class="t s" x="20" y="182">round 5</text>
+          <rect x="90" y="168" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="206" y="168" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="322" y="168" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="438" y="168" width="112" height="22" rx="4" class="box hot"></rect>
+          <rect x="554" y="168" width="112" height="22" rx="4" class="box warnbox"></rect>
+        </g>
+        <g data-say="Both drivers of a crash stay together. If they were split, one would give the answer away." data-still>
+          <circle cx="300" cy="210" r="5" class="okdot"></circle>
+          <circle cx="322" cy="210" r="5" class="okdot"></circle>
+          <line class="edge acc" x1="305" y1="210" x2="317" y2="210"></line>
+          <text class="t s" x="334" y="214">the two drivers of one crash always share a fold</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Five practice exams. Their average guides every choice in this lesson. The test years from <a href="/learn/machine-learning/scoring-a-model/">lesson 3</a> stay sealed.</figcaption>
+  </figure>
+
+  <h2 id="the-code">The code</h2>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l6_tune.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 6: tune fairly with cross-validation, then look at the test years ONCE.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l6_tune</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">from sklearn.metrics import roc_auc_score</span>
+<span class="ln">from sklearn.model_selection import GridSearchCV, GroupKFold, KFold, RandomizedSearchCV, cross_val_score</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import FEATURES, TARGET, load_features, time_split</span>
+<span class="ln">from ml.models import gradient_boosting, logistic</span>
+<span class="ln"></span>
+<span class="ln">df = load_features()</span>
+<span class="ln">train, test = time_split(df)</span>
+<span class="ln">X, y, crashes = train[FEATURES], train[TARGET], train["accident_no"]</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 1. Cross-validation: five practice exams made from the training years.</span></span>
+<span class="ln"><span class="c"># Both drivers of a crash must land in the same fold, or the exam leaks.</span></span>
+<span class="ln">by_crash = GroupKFold(n_splits=5)</span>
+<span class="ln">by_row = KFold(n_splits=5, shuffle=True, random_state=0)</span>
+<span class="ln">rows = cross_val_score(logistic(), X, y, cv=by_row, scoring="roc_auc")</span>
+<span class="ln">groups = cross_val_score(logistic(), X, y, cv=by_crash, groups=crashes, scoring="roc_auc")</span>
+<span class="ln">print(f"5 folds split by row:   {rows.round(3)}  mean {rows.mean():.3f}")</span>
+<span class="ln">print(f"5 folds split by crash: {groups.round(3)}  mean {groups.mean():.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 2. Tune logistic regression: one dial, C (smaller C = simpler model).</span></span>
+<span class="ln">grid = GridSearchCV(logistic(), {"logisticregression__C": [0.01, 0.1, 1.0, 10.0]},</span>
+<span class="ln">                    cv=by_crash, scoring="roc_auc")</span>
+<span class="ln">grid.fit(X, y, groups=crashes)</span>
+<span class="ln">print(f"\nlogistic regression: best C {grid.best_params_['logisticregression__C']}, "</span>
+<span class="ln">      f"cross-validated AUC {grid.best_score_:.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 3. Tune gradient boosting: four dials, 10 random combinations x 5 folds = 50 fits.</span></span>
+<span class="ln">search = RandomizedSearchCV(</span>
+<span class="ln">    gradient_boosting(),</span>
+<span class="ln">    {</span>
+<span class="ln">        "histgradientboostingclassifier__learning_rate": [0.03, 0.06, 0.1, 0.2],</span>
+<span class="ln">        "histgradientboostingclassifier__max_leaf_nodes": [7, 15, 31],</span>
+<span class="ln">        "histgradientboostingclassifier__min_samples_leaf": [50, 200, 800],</span>
+<span class="ln">        "histgradientboostingclassifier__l2_regularization": [0.0, 1.0, 10.0],</span>
+<span class="ln">    },</span>
+<span class="ln">    n_iter=10, cv=by_crash, scoring="roc_auc", random_state=0, n_jobs=-1,</span>
+<span class="ln">)</span>
+<span class="ln">search.fit(X, y, groups=crashes)</span>
+<span class="ln">best = {k.split("__")[1]: v for k, v in search.best_params_.items()}</span>
+<span class="ln">print(f"gradient boosting:   best {best}, cross-validated AUC {search.best_score_:.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 4. Pick on the practice exams. Prefer the simpler model unless the other is clearly better.</span></span>
+<span class="ln">if search.best_score_ &gt; grid.best_score_ + 0.005:</span>
+<span class="ln">    label, winner = "gradient boosting", search.best_estimator_</span>
+<span class="ln">else:</span>
+<span class="ln">    label, winner = "logistic regression", grid.best_estimator_</span>
+<span class="ln">print(f"\nchosen: {label}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 5. The real exam, once: the test years nobody has looked at.</span></span>
+<span class="ln">p = winner.predict_proba(test[FEATURES])[:, 1]</span>
+<span class="ln">print(f"test AUC on 2023-2025: {roc_auc_score(test[TARGET], p):.3f}")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l6_tune</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see (about a minute: some 80 model fits)</figcaption><pre><code>5 folds split by row:   [0.706 0.709 0.698 0.707 0.708]  mean 0.706
+5 folds split by crash: [0.706 0.709 0.706 0.706 0.703]  mean 0.706
+
+logistic regression: best C 0.1, cross-validated AUC 0.706
+gradient boosting:   best {'min_samples_leaf': 200, 'max_leaf_nodes': 7, 'learning_rate': 0.06, 'l2_regularization': 0.0}, cross-validated AUC 0.707
+
+chosen: logistic regression
+test AUC on 2023-2025: 0.702</code></pre></figure>
+  <div class="widget" id="mg">
+    <h3>Write the rule before you see the scores</h3>
+    <div class="controls"><label class="lbl" for="mg-r">Boosting must win by more than</label><input type="range" id="mg-r" min="0" max="10" step="1" value="5"><b id="mg-v">0.005</b></div>
+    <div id="mg-bars"></div>
+    <p class="wmsg" id="mg-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">Both scores are real. Logistic regression got 0.706 and boosting got 0.707 on the practice exams. The code asks for a lead of more than 0.005.</p>
+  <p>Three things to spot:</p>
+  <ul>
+    <li><strong>Both ways of cutting the folds agree here</strong> (0.706 both times). The two drivers of a crash look quite different. They have opposite weight gaps, different cars and often different ages. So seeing one tells you little about the other. Keeping them together still costs nothing. And it saves you when the same customer or patient shows up many times.</li>
+    <li><strong>The rule picked logistic regression.</strong> Boosting's 0.707 beats 0.706, but by less than the 0.005 we wrote in the code before we ran it. Write the rule first, and you can't bend it later.</li>
+    <li><strong>We looked at the test years once: 0.702.</strong> That's a little below the 0.706 from practice, and it's normal. The years 2023 to 2025 are a bit different from the years it learned from. <a href="/learn/machine-learning/monitoring/">Lesson 13</a> shows just how.</li>
+  </ul>
+
+  <div class="quiz" data-quiz="lesson-6">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-6-1"><p class="qtext" id="q-lesson-6-1">Which one is a setting that <em>you</em> choose?</p><div class="qopts"><button type="button" class="qopt" data-ok>How deep a tree can grow</button><button type="button" class="qopt">The weight that goes with "fast road"</button><button type="button" class="qopt">The bias</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>You set the depth before training starts, so it's a hyperparameter. The weight and the bias are learned, so they're parameters.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-6-2"><p class="qtext" id="q-lesson-6-2">You try 50 settings and keep the one with the best <em>test</em> score. What's wrong with that?</p><div class="qopts"><button type="button" class="qopt">50 is too few</button><button type="button" class="qopt" data-ok>Part of that best score is luck</button><button type="button" class="qopt">Nothing. That's how everyone picks the best model</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The test has become part of the training, and you have no honest score left. Use practice exams to choose.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-6-3"><p class="qtext" id="q-lesson-6-3">When does it matter most to keep groups together in one fold?</p><div class="qopts"><button type="button" class="qopt">When the file is very big</button><button type="button" class="qopt">When every row is about a totally different person</button><button type="button" class="qopt" data-ok>When one customer or patient shows up many times</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If the same person is on both sides, the model can recognise the person and not the pattern. The score would lie.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>For bigger searches, teams use tools like Optuna. They look at the scores so far to pick what to try next. When time order matters, teams cut the folds by date. But the rules stay the same. Tune on practice exams. Decide by a rule you wrote first. Open the test once.</p>
+  </aside>
+{% endraw %}

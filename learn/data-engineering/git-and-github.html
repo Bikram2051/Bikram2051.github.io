@@ -1,0 +1,218 @@
+---
+title: "Git and GitHub from zero"
+description: >-
+  A private repo on GitHub called vic-crash-pipeline, with a copy on your computer. Your first two files are saved in both.
+---
+{% raw %}
+<p class="hook">Ever lost hours of work to one bad save? After this lesson, that can't happen again.</p>
+  <p class="goal"><strong>Goal:</strong> a private repo on GitHub called <code>vic-crash-pipeline</code>, with a copy on your computer. Your first two files are saved in both.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p><strong>Git</strong> gives a folder save points, like a video game. Each save point is a <strong>commit</strong>. It keeps a picture of every file, plus a note on what changed and why. You can always go back. <strong>GitHub</strong> is a website that keeps a copy of your folder and all its save points. So your work is backed up and easy to share, and employers can see it. A <strong>repository</strong>, or repo, is just a folder that Git looks after.</p>
+  </div>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 860 200" role="img" aria-label="Where your files live in Git: working folder, staging area, local history and GitHub, and the commands that move changes between them.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <text class="t s" x="430" y="26" text-anchor="middle">git status tells you, at any moment, which files are in which box</text>
+        <g data-say="You change a file in your folder. Git sees it, but nothing is saved yet.">
+          <rect class="box" x="10" y="50" width="160" height="80" rx="10"/>
+          <text class="t b" x="90" y="80" text-anchor="middle">Your folder</text>
+          <text class="t s" x="90" y="100" text-anchor="middle">the files you edit</text>
+        </g>
+        <g data-say="git add picks what goes into the next save." data-chip="app.py">
+          <path class="edge acc" d="M170 78 H232" marker-end="url(#tip)"/>
+          <text class="t m" x="203" y="70" text-anchor="middle">add</text>
+          <rect class="box soft" x="236" y="50" width="164" height="80" rx="10"/>
+          <text class="t b" x="318" y="80" text-anchor="middle">Staging area</text>
+          <text class="t s" x="318" y="100" text-anchor="middle">"put these in the next save"</text>
+        </g>
+        <g data-say="git commit saves it, with a message, on your own laptop." data-chip="app.py">
+          <path class="edge acc" d="M400 78 H462" marker-end="url(#tip)"/>
+          <text class="t m" x="433" y="70" text-anchor="middle">commit</text>
+          <rect class="box hot" x="466" y="50" width="158" height="80" rx="10"/>
+          <text class="t b acc" x="545" y="80" text-anchor="middle">Local history</text>
+          <text class="t s" x="545" y="100" text-anchor="middle">commits on your laptop</text>
+        </g>
+        <g data-say="git push sends your saves to GitHub, so they are safe and others can see them." data-chip="1 commit">
+          <path class="edge acc" d="M624 78 H686" marker-end="url(#tip)"/>
+          <text class="t m" x="657" y="70" text-anchor="middle">push</text>
+          <rect class="box" x="690" y="50" width="160" height="80" rx="10"/>
+          <text class="t b" x="770" y="80" text-anchor="middle">GitHub</text>
+          <text class="t s" x="770" y="100" text-anchor="middle">the copy online</text>
+        </g>
+        <g data-say="git pull brings back what changed on GitHub." data-chip="changes">
+          <path class="edge dash" d="M770 134 V170 H90 V134" marker-end="url(#tip)"/>
+          <text class="t m" x="430" y="188" text-anchor="middle">clone (the first time) or pull (later): bring GitHub's copy down to your folder</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Three commands move your work to the right: <code>git add</code>, <code>git commit</code> and <code>git push</code>. Learn those three, plus <code>git status</code>, and you can use Git every day.</figcaption>
+  </figure>
+  <div class="widget" id="gs">
+    <h3>Push your work to GitHub, one box at a time</h3>
+    <p class="wsub">Press the buttons in any order. Try a wrong order too, and read what Git says.</p>
+    <div class="controls"><button class="btn ghost" type="button" data-g="edit">Change a file</button><button class="btn" type="button" data-g="add">git add .</button><button class="btn" type="button" data-g="commit">git commit</button><button class="btn" type="button" data-g="push">git push</button><button class="btn ghost" type="button" data-g="reset">Start again</button></div>
+    <div class="boxes" id="gs-boxes"></div>
+    <p class="wmsg" id="gs-msg" aria-live="polite"></p>
+  </div>
+
+  <h2 id="1-keep-your-email-private">1. Keep your email private</h2>
+  <p>Every commit stores a name and an email. Anyone who can see the repo can read them. So GitHub gives you a stand-in address. On github.com, click your picture, then <span class="ui">Settings › Emails</span>. Tick <span class="ui">Keep my email addresses private</span> and copy the address it shows. It looks like <code>12345678+yourname@users.noreply.github.com</code>.</p>
+
+  <h2 id="2-tell-git-who-you-are-once-per-computer">2. Tell Git who you are (once per computer)</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">git config --global user.name "Your Name"</span>
+<span class="ln">git config --global user.email "12345678+yourname@users.noreply.github.com"</span>
+<span class="ln">git config --global init.defaultBranch main</span></code></pre></figure>
+
+  <h2 id="3-starting-again-delete-the-old-repo-first">3. Starting again? Delete the old repo first</h2>
+  <p>Skip this step if you've never made a repo called <code>vic-crash-pipeline</code>. If you have an old one, GitHub won't let you make another with the same name. To delete it:</p>
+  <ol>
+    <li>Open the repo on github.com. Click its <span class="ui">Settings</span> tab. (Use the one inside the repo, not the one for your account.)</li>
+    <li>Scroll to the red <span class="ui">Danger Zone</span> at the bottom. Click <span class="ui">Delete this repository</span>.</li>
+    <li>GitHub asks twice if you're sure. Then it asks you to type the repo's full name, such as <code>yourname/vic-crash-pipeline</code>. Do it.</li>
+  </ol>
+  <div class="note careful">
+    <p class="note-label">Treat this as final</p>
+    <p>Its code, history and settings all go. GitHub can bring back some deleted repos for 90 days, but don't count on it. Check the name twice. Only delete the one you want to start over.</p>
+  </div>
+
+  <h2 id="4-make-the-new-repo">4. Make the new repo</h2>
+  <p>On github.com, click <span class="ui">+</span> at the top right, then <span class="ui">New repository</span>. Name it <code>vic-crash-pipeline</code> and choose <span class="ui">Private</span>. Leave <span class="ui">Add README</span> switched off, and don't pick a .gitignore or a licence. You'll write your own files. Click <span class="ui">Create repository</span>.</p>
+  <p>GitHub shows a page with a web address that ends in <code>.git</code>. Copy it.</p>
+
+  <h2 id="5-clone-it-to-your-computer">5. Clone it to your computer</h2>
+  <p>To <strong>clone</strong> a repo means to download it and link your copy to the one on GitHub.</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">cd $HOME\projects</span>
+<span class="ln">git clone https://github.com/YOUR-NAME/vic-crash-pipeline.git</span>
+<span class="ln">cd vic-crash-pipeline</span>
+<span class="ln">code .</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>Cloning into 'vic-crash-pipeline'...
+warning: You appear to have cloned an empty repository.
+done.</code></pre></figure>
+  <p>Git warns that the repo is empty. That's right: there's nothing in it yet. <code>code .</code> opens the folder in VS Code. That's where you'll make every file in this course.</p>
+
+  <h2 id="6-your-first-two-files">6. Your first two files</h2>
+  <p>In VS Code, make a file called <code>README.md</code> with one line: <code># Victorian road crash pipeline</code>. Then make <code>.gitignore</code>. The dot at the front matters. This file lists what Git must never save:</p>
+  <figure class="code"><figcaption><span>.gitignore</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"># Data is rebuilt by the pipeline: never commit it</span>
+<span class="ln">data/</span>
+<span class="ln"></span>
+<span class="ln"># Python (.venv*/ also covers .venv-stacks and .venv-sqlmesh from the other-stacks part)</span>
+<span class="ln">.venv*/</span>
+<span class="ln">__pycache__/</span>
+<span class="ln">.pytest_cache/</span>
+<span class="ln"></span>
+<span class="ln"># dbt</span>
+<span class="ln">dbt_project/target/</span>
+<span class="ln">dbt_project/logs/</span>
+<span class="ln">dbt_project/.user.yml</span>
+<span class="ln"></span>
+<span class="ln"># Dagster</span>
+<span class="ln">.dagster_home/</span>
+<span class="ln"></span>
+<span class="ln"># MLflow, if it is ever started without pointing it at data/</span>
+<span class="ln">mlflow.db</span>
+<span class="ln">mlruns/</span>
+<span class="ln"></span>
+<span class="ln"># Terraform (infra/): downloaded providers and state, which can hold secrets</span>
+<span class="ln">infra/.terraform/</span>
+<span class="ln">*.tfstate</span>
+<span class="ln">*.tfstate.*</span>
+<span class="ln"></span>
+<span class="ln"># SQLMesh (other_stacks/sqlmesh): its cache and logs</span>
+<span class="ln">other_stacks/sqlmesh/.cache/</span>
+<span class="ln">other_stacks/sqlmesh/logs/</span>
+<span class="ln"></span>
+<span class="ln"># Terraform settings with your IDs (infra/terraform.tfvars)</span>
+<span class="ln">infra/*.tfvars</span></code></pre></figure>
+  <p>Why ignore <code>data/</code>? The crash files are over 100 MB, and they belong to someone else. The pipeline can also download them again at any time. A repo holds the <em>recipe</em>, not the food. The other lines are folders that tools make on your computer. They'd only be clutter.</p>
+
+  <h2 id="7-the-loop-youll-repeat-after-every-lesson">7. The loop you'll repeat after every lesson</h2>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> status, add, commit, push</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">git status</span>
+<span class="ln">git add .</span>
+<span class="ln">git commit -m "Start the project"</span>
+<span class="ln">git push -u origin main</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output</figcaption><pre><code>$ git status
+On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add &lt;file&gt;..." to include in what will be committed)
+	.gitignore
+	README.md
+
+nothing added to commit but untracked files present (use "git add" to track)
+
+$ git add .
+$ git commit -m "Start the project"
+[main (root-commit) 34fcd95] Start the project
+ 2 files changed, 20 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 README.md
+
+$ git push -u origin main
+To https://github.com/YOUR-NAME/vic-crash-pipeline.git
+ * [new branch]      main -&gt; main
+branch 'main' set up to track 'origin/main'.</code></pre></figure>
+  <p>The first push opens your browser, so you can sign in to GitHub. Git remembers you after that. Now refresh the repo page on github.com. Your two files are there! From now on, a plain <code>git push</code> is enough.</p>
+  <p>A good commit message ends the sentence "This commit will…". For example: <em>Add the download step</em>, or <em>Fix blank weights passing the check</em>. Not <em>changes</em> or <em>stuff</em>. Do you like buttons better? The next part does this same loop in VS Code.</p>
+
+  <h2 id="8-branches-try-things-without-breaking-main">8. Branches: try things without breaking main</h2>
+  <p>A <strong>branch</strong> is a side road for your commits. <code>main</code> is the version that works. For anything new, make a branch and commit there. When it's right, merge it back into <code>main</code>.</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">git switch -c readme-line</span>
+<span class="ln"><span class="c"># edit README.md, add a second line, save</span></span>
+<span class="ln">git diff</span>
+<span class="ln">git commit -am "Say what the project does"</span>
+<span class="ln">git log --oneline</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output</figcaption><pre><code>$ git switch -c readme-line
+Switched to a new branch 'readme-line'
+
+$ git diff
+diff --git a/README.md b/README.md
+index 362ba28..9ab056e 100644
+--- a/README.md
++++ b/README.md
+@@ -1 +1,2 @@
+ # Victorian road crash pipeline
++Downloads Victoria's road crash data, checks it twice and builds tables for analysis.
+
+$ git commit -am "Say what the project does"
+[readme-line a8f0635] Say what the project does
+ 1 file changed, 1 insertion(+)
+
+$ git log --oneline
+a8f0635 Say what the project does
+34fcd95 Start the project</code></pre></figure>
+  <p><code>git diff</code> shows what changed. A <code>+</code> line was added, and a <code>-</code> line was taken out. To put your branch on GitHub, run <code>git push -u origin readme-line</code>. GitHub then shows a green <span class="ui">Compare &amp; pull request</span> button. A <strong>pull request</strong> (PR) asks to merge your branch into <code>main</code>. It gives people a page where they can read the change and comment. Open one, then click <span class="ui">Merge pull request</span>. Back in the terminal, <code>git switch main</code> and <code>git pull</code> bring the merged version down to you.</p>
+
+  <h2 id="9-undo-without-panic">9. Undo, without panic</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>What happened</th><th>Command</th></tr></thead>
+      <tbody>
+        <tr><td>I broke a file and want my last save back</td><td><code>git restore README.md</code></td></tr>
+        <tr><td>I staged a file by mistake</td><td><code>git restore --staged README.md</code></td></tr>
+        <tr><td>My last commit message has a typo, and I haven't pushed</td><td><code>git commit --amend -m "Better message"</code></td></tr>
+        <tr><td>I pushed a commit that broke something</td><td><code>git revert &lt;commit id&gt;</code> makes a new commit that undoes the bad one</td></tr>
+        <tr><td>I just want to see what's going on</td><td><code>git status</code>, then <code>git log --oneline</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The commit id is the short code at the start of each line of <code>git log --oneline</code>, like <code>a8f0635</code>. Stay away from <code>--force</code> and <code>reset --hard</code> until you know just what they throw away.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>On a data team, nobody commits straight to <code>main</code>. Every change is a branch and a pull request. A teammate reads it, and robots test it. (You'll build that robot in <a href="/learn/data-engineering/github-actions/">lesson 13</a>.) Interviewers often ask how you'd undo a bad change. Say: "I'd revert the commit. That makes a new commit, so the history stays honest."</p>
+  </div>
+
+  <div class="quiz" data-quiz="lesson-2">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-2-1"><p class="qtext" id="q-lesson-2-1">You ran <code>git commit</code> on a train with no internet. Where is your work saved?</p><div class="qopts"><button type="button" class="qopt" data-ok>On your laptop only, until you push</button><button type="button" class="qopt">On GitHub and on your laptop</button><button type="button" class="qopt">Nowhere yet, because a commit needs the internet</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A commit is a save point on your laptop. A push sends your new save points to GitHub. You can commit ten times on the train and push once at home.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-2-2"><p class="qtext" id="q-lesson-2-2">Why is <code>data/</code> in your <code>.gitignore</code>?</p><div class="qopts"><button type="button" class="qopt">Because GitHub charges money for data</button><button type="button" class="qopt" data-ok>Because it's big, and the pipeline can fetch it again</button><button type="button" class="qopt">Because Git can't save CSV files, only code and pictures</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Git keeps the recipe, not the food. The files are over 100 MB, they belong to someone else, and one command brings them back.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-2-3"><p class="qtext" id="q-lesson-2-3">Your last commit broke something, and it's already on GitHub. What's the safe way to undo it?</p><div class="qopts"><button type="button" class="qopt">Delete the repo and start again</button><button type="button" class="qopt">Use <code>--force</code> to wipe it from the history for good</button><button type="button" class="qopt" data-ok>Run <code>git revert</code> with the commit's id</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Revert makes a new commit that undoes the bad one. Nothing gets lost, and the history stays honest.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

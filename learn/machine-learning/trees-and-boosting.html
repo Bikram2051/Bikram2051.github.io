@@ -1,0 +1,209 @@
+---
+title: "Trees, forests, boosting"
+description: >-
+  You'll meet the models that companies use most on tables of data. You'll read a real decision tree. You'll watch one learn the past by heart.
+---
+{% raw %}
+<p class="hook">This tree gets a perfect score on the past. On the future, it's barely better than a coin toss.</p>
+  <p class="goal">You'll meet the models that companies use most on tables of data. You'll read a real decision tree. You'll watch one learn the past by heart. Can a whole forest of trees, or a chain of them, beat your simple model from <a href="/learn/machine-learning/features-and-leakage/">lesson 4</a>? You'll find out.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>A <strong>decision tree</strong> plays twenty questions. It asks a yes or no question about a driver. The answer decides the next question. In the end, each driver lands in a box. The box shows how many of the training drivers who landed there were KSI. How does the tree pick a question? It tries them all, and keeps the one that best splits high risk from low risk.</p>
+  <p>Here's the real tree your code grows, with only two questions allowed:</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 270" role="img" aria-label="A depth-2 decision tree. First question: is the weight gap 87.5 kg or less? If yes, is the speed zone 60 or less? Then 8.2 percent KSI for 32,564 drivers, otherwise 13.1 percent for 23,382. If the gap is larger, is the age group one of the codes up to 50-59? Then 15.6 percent for 33,111 drivers, otherwise 28.8 percent for 7,919.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <g data-say="All 96,976 drivers start at the top. The tree looks for the question that splits them best.">
+          <rect class="box hot" x="250" y="12" width="220" height="48" rx="8"></rect>
+          <text class="t b" x="360" y="33" text-anchor="middle">weight gap ≤ 87.5 kg?</text>
+          <text class="t s" x="360" y="50" text-anchor="middle">all 96,976 training drivers</text>
+        </g>
+        <g data-say="Was the other car no more than 87.5 kg heavier? Everyone goes left or right.">
+          <path class="edge" d="M330,60 L190,104" marker-end="url(#tip)"></path>
+          <path class="edge" d="M390,60 L530,104" marker-end="url(#tip)"></path>
+          <text class="t s" x="236" y="80">yes</text>
+          <text class="t s" x="470" y="80">no</text>
+          <rect class="box" x="90" y="104" width="200" height="44" rx="8"></rect>
+          <text class="t b" x="190" y="131" text-anchor="middle">speed zone 60 or less?</text>
+          <rect class="box" x="430" y="104" width="200" height="44" rx="8"></rect>
+          <text class="t b" x="530" y="124" text-anchor="middle">age group A–Z up to</text>
+          <text class="t b" x="530" y="140" text-anchor="middle">"50-59"?</text>
+        </g>
+        <g data-say="Each side gets its own second question. On the left it is the speed zone.">
+          <path class="edge" d="M150,148 L84,190" marker-end="url(#tip)"></path>
+          <path class="edge" d="M230,148 L278,190" marker-end="url(#tip)"></path>
+          <text class="t s" x="98" y="164">yes</text>
+          <text class="t s" x="262" y="164">no</text>
+          <rect class="box soft" x="16" y="190" width="136" height="62" rx="8"></rect>
+          <text class="t b big" x="84" y="216" text-anchor="middle">8.2% KSI</text>
+          <text class="t s" x="84" y="236" text-anchor="middle">32,564 drivers</text>
+          <rect class="box soft" x="210" y="190" width="136" height="62" rx="8"></rect>
+          <text class="t b big" x="278" y="216" text-anchor="middle">13.1% KSI</text>
+          <text class="t s" x="278" y="236" text-anchor="middle">23,382 drivers</text>
+        </g>
+        <g data-say="On the right it is age. The last box has the highest risk: 28.8%.">
+          <path class="edge" d="M490,148 L442,190" marker-end="url(#tip)"></path>
+          <path class="edge" d="M570,148 L636,190" marker-end="url(#tip)"></path>
+          <text class="t s" x="442" y="164">yes</text>
+          <text class="t s" x="604" y="164">no</text>
+          <rect class="box soft" x="374" y="190" width="136" height="62" rx="8"></rect>
+          <text class="t b big" x="442" y="216" text-anchor="middle">15.6% KSI</text>
+          <text class="t s" x="442" y="236" text-anchor="middle">33,111 drivers</text>
+          <rect class="box warnbox" x="568" y="190" width="136" height="62" rx="8"></rect>
+          <text class="t b big" x="636" y="216" text-anchor="middle">28.8% KSI</text>
+          <text class="t s" x="636" y="236" text-anchor="middle">7,919 drivers</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>These are the same three facts you used in <a href="/learn/machine-learning/logistic-regression/">lesson 2</a>. The tree found them by itself: first the weight gap, then the speed zone or the age. The riskiest box is the lighter car with a driver aged 60 or over. ("Unknown" ages land there too. We'll see why below.)</figcaption>
+  </figure>
+  <p>Let the tree ask more questions, and it fits the training drivers better and better. In the end, each box holds only a few drivers. The tree has learned them by heart. That's called <strong>overfitting</strong>: great on the past, worse on the future.</p>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">Deeper trees: better on the past, worse on the future</p><div class="chart-scroll"><svg id="c-depth" class="lc" viewBox="0 0 720 300" role="img" aria-label="Deeper trees: better on the past, worse on the future"><line class="grid" x1="64" x2="570" y1="258.0" y2="258.0"/><text class="axis" x="56" y="262.0" text-anchor="end">0.50</text><line class="grid" x1="64" x2="570" y1="210.0" y2="210.0"/><text class="axis" x="56" y="214.0" text-anchor="end">0.60</text><line class="grid" x1="64" x2="570" y1="162.0" y2="162.0"/><text class="axis" x="56" y="166.0" text-anchor="end">0.70</text><line class="grid" x1="64" x2="570" y1="114.0" y2="114.0"/><text class="axis" x="56" y="118.0" text-anchor="end">0.80</text><line class="grid" x1="64" x2="570" y1="66.0" y2="66.0"/><text class="axis" x="56" y="70.0" text-anchor="end">0.90</text><line class="grid" x1="64" x2="570" y1="18.0" y2="18.0"/><text class="axis" x="56" y="22.0" text-anchor="end">1.00</text><text class="axis" x="64.0" y="278" text-anchor="middle">1</text><text class="axis" x="120.2" y="278" text-anchor="middle">2</text><text class="axis" x="176.4" y="278" text-anchor="middle">3</text><text class="axis" x="232.7" y="278" text-anchor="middle">4</text><text class="axis" x="288.9" y="278" text-anchor="middle">6</text><text class="axis" x="345.1" y="278" text-anchor="middle">8</text><text class="axis" x="401.3" y="278" text-anchor="middle">10</text><text class="axis" x="457.6" y="278" text-anchor="middle">14</text><text class="axis" x="513.8" y="278" text-anchor="middle">20</text><text class="axis" x="570.0" y="278" text-anchor="middle">no limit</text><text class="axis ttl" x="64" y="296">AUC by tree depth (questions asked)</text><path class="s s2" d="M64.0,218.6 L120.2,202.8 L176.4,187.4 L232.7,177.8 L288.9,166.3 L345.1,157.2 L401.3,145.7 L457.6,105.4 L513.8,39.1 L570.0,18.0"/><circle class="p s2" cx="64.0" cy="218.6" r="4.5"><title>training years, 1: 0.58</title></circle><circle class="p s2" cx="120.2" cy="202.8" r="4.5"><title>training years, 2: 0.61</title></circle><circle class="p s2" cx="176.4" cy="187.4" r="4.5"><title>training years, 3: 0.65</title></circle><circle class="p s2" cx="232.7" cy="177.8" r="4.5"><title>training years, 4: 0.67</title></circle><circle class="p s2" cx="288.9" cy="166.3" r="4.5"><title>training years, 6: 0.69</title></circle><circle class="p s2" cx="345.1" cy="157.2" r="4.5"><title>training years, 8: 0.71</title></circle><circle class="p s2" cx="401.3" cy="145.7" r="4.5"><title>training years, 10: 0.73</title></circle><circle class="p s2" cx="457.6" cy="105.4" r="4.5"><title>training years, 14: 0.82</title></circle><circle class="p s2" cx="513.8" cy="39.1" r="4.5"><title>training years, 20: 0.96</title></circle><circle class="p s2" cx="570.0" cy="18.0" r="4.5"><title>training years, no limit: 1.00</title></circle><text class="dl s2" x="580.0" y="22.0">training years</text><path class="s s1" d="M64.0,222.5 L120.2,207.1 L176.4,190.8 L232.7,179.3 L288.9,171.1 L345.1,170.6 L401.3,177.4 L457.6,195.1 L513.8,231.6 L570.0,239.3"/><circle class="p s1" cx="64.0" cy="222.5" r="4.5"><title>test years, 1: 0.57</title></circle><circle class="p s1" cx="120.2" cy="207.1" r="4.5"><title>test years, 2: 0.61</title></circle><circle class="p s1" cx="176.4" cy="190.8" r="4.5"><title>test years, 3: 0.64</title></circle><circle class="p s1" cx="232.7" cy="179.3" r="4.5"><title>test years, 4: 0.66</title></circle><circle class="p s1" cx="288.9" cy="171.1" r="4.5"><title>test years, 6: 0.68</title></circle><circle class="p s1" cx="345.1" cy="170.6" r="4.5"><title>test years, 8: 0.68</title></circle><circle class="p s1" cx="401.3" cy="177.4" r="4.5"><title>test years, 10: 0.67</title></circle><circle class="p s1" cx="457.6" cy="195.1" r="4.5"><title>test years, 14: 0.63</title></circle><circle class="p s1" cx="513.8" cy="231.6" r="4.5"><title>test years, 20: 0.56</title></circle><circle class="p s1" cx="570.0" cy="239.3" r="4.5"><title>test years, no limit: 0.54</title></circle><text class="dl s1" x="580.0" y="243.3">test years</text></svg></div></div><figcaption>These are real scores from lesson 5. The test score is best at depth 6 to 8, then it falls. The training score keeps going up to a perfect 1.00. The tree has learned the past by heart.</figcaption></figure>
+  <div class="widget" id="tw">
+    <h3>Walk one driver down the real tree</h3>
+    <p class="tree-q" id="tw-q" aria-live="polite"></p>
+    <div class="controls" id="tw-btns"><button class="btn" type="button" id="tw-yes">Yes</button><button class="btn" type="button" id="tw-no">No</button><button class="btn ghost" type="button" id="tw-reset">Start again</button></div>
+    <p class="tree-out" id="tw-out"></p>
+    <p class="wmsg" id="tw-msg"></p>
+  </div>
+  <p class="widget-cap">These are the same questions and boxes as in the tree above. It grew on the 96,976 training drivers. "Up to 50-59" means A to Z order, which we explain below. So "Unknown" ages land with the over-60s.</p>
+  <div class="widget" id="dp">
+    <h3>How deep should the tree go?</h3>
+    <div class="controls"><label class="lbl" for="dp-r">Questions the tree may ask (depth)</label><input type="range" id="dp-r" min="0" max="9" step="1" value="0"><b id="dp-v">1</b></div>
+    <div id="dp-bars"></div>
+    <p class="wmsg" id="dp-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">Real scores from this lesson. Watch the gap between the two bars. That gap is learning by heart.</p>
+  <p>There are two ways to get the power of deep trees without learning by heart:</p>
+  <ul>
+    <li><strong>A random forest</strong> grows hundreds of trees. Each one sees a random share of the drivers and questions. Then it takes the average of all their answers. Each tree is wrong in its own way, so the mistakes cancel out. It's like asking a crowd to guess the number of jelly beans in a jar.</li>
+    <li><strong>Gradient boosting</strong> grows small trees, one after another. Each new tree works on what the last ones got wrong. Think of a line of tutors. Each one helps only with the questions the student still misses.</li>
+  </ul>
+
+  <h2 id="the-code">The code</h2>
+  <p>The tree recipes are already in <code>ml\models.py</code> from lesson 4. If you skipped them, type them now.</p>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l5_trees.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 5: decision trees, forests and boosting.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l5_trees</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import time</span>
+<span class="ln"></span>
+<span class="ln">from sklearn.ensemble import RandomForestClassifier</span>
+<span class="ln">from sklearn.metrics import roc_auc_score</span>
+<span class="ln">from sklearn.pipeline import make_pipeline</span>
+<span class="ln">from sklearn.tree import DecisionTreeClassifier</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import CATEGORICAL, FEATURES, TARGET, load_features, time_split</span>
+<span class="ln">from ml.models import gradient_boosting, logistic, tree_prep</span>
+<span class="ln"></span>
+<span class="ln">df = load_features()</span>
+<span class="ln">train, test = time_split(df)</span>
+<span class="ln">X, y, X_test, y_test = train[FEATURES], train[TARGET], test[FEATURES], test[TARGET]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def auc(model, X_, y_):</span>
+<span class="ln">    return roc_auc_score(y_, model.predict_proba(X_)[:, 1])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 1. A tree small enough to read: two questions deep.</span></span>
+<span class="ln">tree = make_pipeline(tree_prep(), DecisionTreeClassifier(max_depth=2, random_state=0)).fit(X, y)</span>
+<span class="ln">inner = tree[-1].tree_</span>
+<span class="ln">names = [n.split("__")[1] for n in tree[0].get_feature_names_out()]</span>
+<span class="ln">values = dict(zip(CATEGORICAL, tree[0].named_transformers_["cat"].categories_))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def show(node=0, indent=""):</span>
+<span class="ln">    if inner.children_left[node] == -1:<span class="c">  # a leaf: no more questions</span></span>
+<span class="ln">        print(f"{indent}=&gt; {inner.value[node][0][1]:.1%} KSI  ({inner.n_node_samples[node]:,} drivers)")</span>
+<span class="ln">        return</span>
+<span class="ln">    name, cut = names[inner.feature[node]], inner.threshold[node]</span>
+<span class="ln">    if name in values:<span class="c">  # a category: codes 0, 1, 2 ... stand for its values in A-Z order</span></span>
+<span class="ln">        left = [v for i, v in enumerate(values[name]) if i &lt;= cut]</span>
+<span class="ln">        right = [v for v in values[name] if v not in left]</span>
+<span class="ln">        yes, no = f"{name} is one of {left}", f"{name} is one of {right}"</span>
+<span class="ln">    else:</span>
+<span class="ln">        yes, no = f"{name} &lt;= {cut:.1f}", f"{name} &gt; {cut:.1f}"</span>
+<span class="ln">    print(f"{indent}if {yes}:")</span>
+<span class="ln">    show(inner.children_left[node], indent + "    ")</span>
+<span class="ln">    print(f"{indent}if {no}:")</span>
+<span class="ln">    show(inner.children_right[node], indent + "    ")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">show()</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 2. Deeper trees: better on the past, worse on the future. That is overfitting.</span></span>
+<span class="ln">print("\ndepth   train AUC   test AUC")</span>
+<span class="ln">for depth in (1, 2, 3, 4, 6, 8, 10, 14, 20, None):</span>
+<span class="ln">    model = make_pipeline(tree_prep(), DecisionTreeClassifier(max_depth=depth, random_state=0)).fit(X, y)</span>
+<span class="ln">    print(f"{str(depth):&gt;5} {auc(model, X, y):11.3f} {auc(model, X_test, y_test):10.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 3. Many trees together, against lesson 4's logistic regression.</span></span>
+<span class="ln">print("\nmodel                 test AUC   seconds to train")</span>
+<span class="ln">forest = RandomForestClassifier(n_estimators=300, min_samples_leaf=50, n_jobs=-1, random_state=0)</span>
+<span class="ln">for label, model in [</span>
+<span class="ln">    ("logistic regression", logistic()),</span>
+<span class="ln">    ("random forest", make_pipeline(tree_prep(), forest)),</span>
+<span class="ln">    ("gradient boosting", gradient_boosting()),</span>
+<span class="ln">]:</span>
+<span class="ln">    start = time.time()</span>
+<span class="ln">    model.fit(X, y)</span>
+<span class="ln">    print(f"{label:20s} {auc(model, X_test, y_test):9.3f} {time.time() - start:12.1f}")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l5_trees</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see (about 20 seconds)</figcaption><pre><code>if weight_gap_kg &lt;= 87.5:
+    if speed_zone is one of ['60 or less']:
+        =&gt; 8.2% KSI  (32,564 drivers)
+    if speed_zone is one of ['above 60', 'unknown']:
+        =&gt; 13.1% KSI  (23,382 drivers)
+if weight_gap_kg &gt; 87.5:
+    if driver_age_group is one of ['0-4', '13-15', '16-17', '18-21', '22-25', '26-29', '30-39', '40-49', '5-12', '50-59']:
+        =&gt; 15.6% KSI  (33,111 drivers)
+    if driver_age_group is one of ['60-64', '65-69', '70+', 'Unknown']:
+        =&gt; 28.8% KSI  (7,919 drivers)
+
+depth   train AUC   test AUC
+    1       0.582      0.574
+    2       0.615      0.606
+    3       0.647      0.640
+    4       0.667      0.664
+    6       0.691      0.681
+    8       0.710      0.682
+   10       0.734      0.668
+   14       0.818      0.631
+   20       0.956      0.555
+ None       1.000      0.539
+
+model                 test AUC   seconds to train
+logistic regression      0.702          0.4
+random forest            0.695          7.2
+gradient boosting        0.699          0.6</code></pre></figure>
+  <p>Stop and look at these results. All three models had the same eight facts:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Model</th><th class="r">Test AUC</th><th class="r">Seconds to train</th></tr></thead>
+      <tbody>
+        <tr><td>Logistic regression</td><td class="r">0.702</td><td class="r">0.4</td></tr>
+        <tr><td>Random forest, 300 trees</td><td class="r">0.695</td><td class="r">7.2</td></tr>
+        <tr><td>Gradient boosting</td><td class="r">0.699</td><td class="r">0.6</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The simplest model wins! That's not a let-down. It tells us something: here, risks mostly <em>add up</em>. A heavier other car adds risk on any road, for any driver. That's just what logistic regression expects. Trees do better when one fact changes what another one means. You only find out by trying both, and scoring them fairly.</p>
+  <aside class="note careful">
+    <p class="note-label">The A to Z trap: why "Unknown" sits with the over-60s</p>
+    <p><code>OrdinalEncoder</code> gives each group a number in A to Z order: <code>0-4</code>, <code>13-15</code>, <code>16-17</code> … <code>40-49</code>, <code>5-12</code>, <code>50-59</code>, <code>60-64</code>, <code>65-69</code>, <code>70+</code>, <code>Unknown</code>. A plain tree can only cut that list into a left part and a right part. So "Unknown" (2.5% KSI) got stuck with the over-60s, just because U comes after 7. The tree still helps, but the order means nothing. That's why <code>gradient_boosting()</code> sets <code>categorical_features</code>. It tells the model, "these are names, not numbers, so group them any way you like".</p>
+  </aside>
+
+  <div class="quiz" data-quiz="lesson-5">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-5-1"><p class="qtext" id="q-lesson-5-1">A tree scores a perfect 1.000 on the training years. Is that good news?</p><div class="qopts"><button type="button" class="qopt">Yes, no other model could ever beat a score like that</button><button type="button" class="qopt" data-ok>No, it has learned those drivers by heart</button><button type="button" class="qopt">Yes, but only for small cars</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>On new crashes it scored 0.539, which is barely better than a coin toss. Knowing the past by heart doesn't help with the future.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-5-2"><p class="qtext" id="q-lesson-5-2">Which one builds its trees one after another?</p><div class="qopts"><button type="button" class="qopt" data-ok>Gradient boosting</button><button type="button" class="qopt">A random forest</button><button type="button" class="qopt">Logistic regression, as in lesson 2</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Each new tree works on the mistakes of the ones before. In a forest, the trees don't know about each other.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-5-3"><p class="qtext" id="q-lesson-5-3">Boosting beats the simple model by 0.002. Should you use it?</p><div class="qopts"><button type="button" class="qopt">Yes. A win is a win, and higher is always better</button><button type="button" class="qopt">Yes, because it has a cooler name</button><button type="button" class="qopt" data-ok>Not for that alone. It could just be luck</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The simple model is faster and easier to explain. In lesson 6, we'll settle it with a rule we write first.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Boosted trees are the first pick for tables of data at many banks, insurers and shops. You'll hear the names XGBoost, LightGBM and CatBoost. Good engineers do what you just did. They always keep a simple model next to the fancy one. That way they know what the extra work is buying.</p>
+  </aside>
+{% endraw %}

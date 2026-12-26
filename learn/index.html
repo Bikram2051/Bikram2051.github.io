@@ -4,31 +4,57 @@ title: Learn
 description: Two free, hands-on courses in plain English, both built on real Victorian road crash data. Data engineering from a blank laptop to a weekly pipeline, then machine learning on top of it.
 permalink: /learn/
 image: /assets/og/learn.png
+learn: true
+scripts: [learn, motion, scenes]
 ---
-<header class="wrap page-head">
-  <h1 class="page-head__title">Learn</h1>
-  <p class="page-head__lede">Two free courses in plain English. You build real things with real data: Victoria's public record of road crashes. Start with data engineering. The machine learning course carries on from it.</p>
+<header class="wrap page-head learn-head">
+  <div>
+    <h1 class="page-head__title">Two free courses, one real dataset</h1>
+    <p class="page-head__lede">Build a data pipeline, then teach a model on top of it. Both use Victoria's public record of road crashes, and both are in plain English.</p>
+  </div>
+  <button class="find" type="button" data-search hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.75"/><path d="M10.2 10.2 15 15"/></svg><span>Find a topic, a tool or an error</span><kbd>/</kbd></button>
 </header>
 
-<section class="section" style="padding-top: 1.5rem">
-  <div class="wrap work">
-    {% for c in site.data.courses %}
-    <article class="work__item" id="{{ c.id }}">
-      <div class="work__body">
-        <h2 class="work__title"><a href="{{ c.url }}">{{ c.title }}</a></h2>
-        <p class="work__context">{{ c.context }}</p>
-        <p>{{ c.summary }}</p>
-        {% for para in c.more %}<p>{{ para }}</p>{% endfor %}
-        <p class="work__tools"><b>Tools</b> {{ c.tools }}</p>
-        <p class="hero__actions">
-          <a class="btn" href="{{ c.url }}">{{ c.start }}</a>
-          <a href="{{ c.url }}#drill">Interview questions</a>
-        </p>
-      </div>
-      <div class="work__figure">{% include {{ c.figure }} %}</div>
-    </article>
+<section class="wrap dash" aria-label="Courses">
+  <div class="dash__tabs">
+    {% for c in site.data.courses %}{% include course-counts.html course=c %}
+    <a class="ctab" href="#{{ c.id }}" data-tab="{{ c.id }}">
+      <span class="ctab__when">Course {{ forloop.index }}</span>
+      <span class="ctab__title">{{ c.short }}</span>
+      <span class="ctab__line">{{ c.tagline }}</span>
+      <span class="ctab__kpis">
+        <span><b data-count>{{ parts }}</b>parts</span>
+        <span><b data-count>{{ c.time }}</b>{{ c.time_label | split: "," | first }}</span>
+        <span><b data-count>{{ labs }}</b>things to try</span>
+        <span><b data-count>{{ questions }}</b>quiz questions</span>
+      </span>
+      <span class="ctab__me" data-progress="{{ c.id }}" data-started hidden><span class="meter"><span></span></span><span class="ctab__count"></span></span>
+    </a>
     {% endfor %}
   </div>
+
+  {% for c in site.data.courses %}
+  <article class="panel" id="{{ c.id }}" aria-labelledby="{{ c.id }}-title">
+    <div class="panel__top">
+      <div class="panel__text">
+        <h2 class="panel__title" id="{{ c.id }}-title">{{ c.title }}</h2>
+        <p>{{ c.summary }}</p>
+        <h3>What you finish with</h3>
+        <ul class="ticks">{% for f in c.finish %}<li>{{ f }}</li>{% endfor %}</ul>
+        <p class="work__tools"><b>Tools</b> {{ c.tools }}</p>
+        <p class="hero__actions">
+          <a class="btn" href="{{ c.url }}{{ c.intro.page }}/" data-continue="{{ c.id }}">{{ c.start }}</a>
+          <a href="{{ c.url }}interview-drill/">Interview questions</a>
+        </p>
+        <p class="panel__before">{{ c.before }}</p>
+      </div>
+      <div class="panel__figure">{% include {{ c.figure }} %}</div>
+    </div>
+    <h3 class="panel__path">Beginner to professional, lesson by lesson</h3>
+    {% include course-stages.html course=c %}
+    {% include course-info.html course=c %}
+  </article>
+  {% endfor %}
 </section>
 
 <section class="section section--wash" aria-labelledby="know-title">
@@ -38,7 +64,7 @@ image: /assets/og/learn.png
       <div><dt>Cost</dt><dd>Free. The Azure lessons are optional and cost less than one cent.</dd></div>
       <div><dt>You need</dt><dd>A Windows computer. The first course has notes for Mac too.</dd></div>
       <div><dt>Your progress</dt><dd>Saved in your browser. No account needed.</dd></div>
-      <div><dt>The data</dt><dd><a href="/learn/data-engineering/#credits">Victoria road crash data</a>, &copy; State of Victoria, shared under CC&nbsp;BY&nbsp;4.0.</dd></div>
+      <div><dt>The data</dt><dd><a href="/learn/data-engineering/credits/">Victoria road crash data</a>, &copy; State of Victoria, shared under CC&nbsp;BY&nbsp;4.0.</dd></div>
     </dl>
     <p class="lede">The code was tested on Linux in December 2026. The steps are written for Windows, so if one doesn't work for you, please <a href="#contact">tell me</a>.</p>
   </div>

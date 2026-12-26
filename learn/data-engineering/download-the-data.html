@@ -1,0 +1,274 @@
+---
+title: "Download with a receipt"
+description: >-
+  One command that gets the latest three crash files from the government's data site. It also writes a receipt that proves just what you got.
+---
+{% raw %}
+<p class="hook">Over 200,000 crashes are sitting on a government website. Let's go and get them, and prove we did.</p>
+  <p class="goal"><strong>Goal:</strong> one command that gets the latest three crash files from the government's data site. It also writes a receipt that proves just what you got.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>An <strong>API</strong> is like a waiter for computers. You ask in a fixed way: "Show me the dataset called <em>victoria-road-crash-data</em>, please." It brings back an answer in <strong>JSON</strong>. That's just text, set out like labelled boxes inside boxes. Victoria's data site runs on <strong>CKAN</strong>, a free tool. Hundreds of government sites use it, so what you learn here works on many of them.</p>
+    <p>A <strong>receipt</strong> proves what you bought at a shop. Ours is a file called <code>manifest.json</code>. It writes down how many rows each file had. It also keeps a "fingerprint" of each file. Months later, anyone can check that they have the very same files that the pipeline used.</p>
+  </div>
+
+  <h2 id="1-look-before-you-build">1. Look before you build</h2>
+  <p>Before you build anything, ask the API what it has. With your environment on, start <code>python</code> and paste this:</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ask the portal what's in the dataset</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">import requests</span>
+<span class="ln">r = requests.get("https://opendata.transport.vic.gov.au/api/3/action/package_show",</span>
+<span class="ln">                 params={"id": "victoria-road-crash-data"}, timeout=60)</span>
+<span class="ln">print(r.status_code)</span>
+<span class="ln">data = r.json()["result"]</span>
+<span class="ln">print(data["title"], "|", data["license_title"])</span>
+<span class="ln">for res in data["resources"]:</span>
+<span class="ln">    print(res["name"], "|", res["format"], "|", res.get("last_modified"))</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output, 22 December 2026</figcaption><pre><code>200
+Victoria road crash data | Creative Commons Attribution 4.0
+Accident | CSV | 2026-12-14T13:03:51.407274
+Vehicle | CSV | 2026-12-14T13:03:44.815624
+Person | CSV | 2026-12-14T13:04:28.716396
+SUB DCA | CSV | 2026-12-14T13:04:35.994091
+Node | CSV | 2026-12-14T13:04:20.649741
+Accident Event | CSV | 2026-12-14T13:04:52.797933
+Road Surface Condition | CSV | 2026-12-14T13:04:13.541892
+Accident Location | CSV | 2026-12-14T13:04:07.636961
+Victorian Road Crash Data | CSV | 2026-12-14T13:03:58.895463
+DCA Chart and Sub DCA Codes | PDF | 2024-12-04T05:06:00.674185
+Atmospheric Condition | CSV | 2026-12-14T13:04:43.741635</code></pre></figure>
+  <p><code>200</code> is how the web says "OK". (You've met its cousin <code>404</code>, which means "not found".) The dataset has eleven files, and all of them were refreshed on 14 December 2026. We need three. <strong>Accident</strong> has one row per crash. <strong>Vehicle</strong> has one row per vehicle in a crash. <strong>Person</strong> has one row per person. The licence is Creative Commons Attribution 4.0. That means you can use and share the data if you say where it came from. We do that in the <a href="/learn/data-engineering/credits/">last section</a>.</p>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 880 230" role="img" aria-label="What the download step does: ask the API, name the snapshot after the newest file date, skip if already downloaded, stream each file to a .part file, rename it when complete, then write the receipt and the LATEST pointer.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <g data-say="First you ask the portal what files it has, and how new they are.">
+          <rect class="box" x="10" y="20" width="150" height="62" rx="10"/>
+          <text class="t b" x="85" y="45" text-anchor="middle">Ask the API</text>
+          <text class="t s" x="85" y="64" text-anchor="middle">list of files + dates</text>
+        </g>
+        <g data-say="The newest date becomes the name of the folder." data-chip="14 Dec">
+          <path class="edge" d="M160 51 H186" marker-end="url(#tip)"/>
+          <rect class="box" x="190" y="20" width="160" height="62" rx="10"/>
+          <text class="t b" x="270" y="45" text-anchor="middle">Name the snapshot</text>
+          <text class="t s" x="270" y="64" text-anchor="middle">ckan_2026-12-14</text>
+        </g>
+        <g data-say="Do you have that folder already? Then there is nothing to do.">
+          <path class="edge" d="M350 51 H376" marker-end="url(#tip)"/>
+          <rect class="box warnbox" x="380" y="20" width="150" height="62" rx="10"/>
+          <text class="t b" x="455" y="45" text-anchor="middle">Already here?</text>
+          <text class="t s" x="455" y="64" text-anchor="middle">then stop: done</text>
+        </g>
+        <g data-say="If not, the file arrives in small pieces under a .part name." data-chip="1 MB">
+          <path class="edge" d="M530 51 H556" marker-end="url(#tip)"/>
+          <rect class="box" x="560" y="20" width="150" height="62" rx="10"/>
+          <text class="t b" x="635" y="45" text-anchor="middle">Stream to .part</text>
+          <text class="t s" x="635" y="64" text-anchor="middle">1 MB at a time, 3 tries</text>
+        </g>
+        <g data-say="It gets its real name only when it is whole. A half file can never pass for a full one.">
+          <path class="edge" d="M710 51 H736" marker-end="url(#tip)"/>
+          <rect class="box" x="740" y="20" width="130" height="62" rx="10"/>
+          <text class="t b" x="805" y="45" text-anchor="middle">Rename</text>
+          <text class="t s" x="805" y="64" text-anchor="middle">only when complete</text>
+        </g>
+        <g data-say="Then you write a receipt: rows, size, and a fingerprint of each file.">
+          <path class="edge" d="M805 82 V112 H495 V136" marker-end="url(#tip)"/>
+          <rect class="box hot" x="380" y="140" width="230" height="70" rx="10"/>
+          <text class="t b acc" x="495" y="166" text-anchor="middle">Receipt: manifest.json</text>
+          <text class="t s" x="495" y="186" text-anchor="middle">rows, size and a fingerprint</text>
+        </g>
+        <g data-say="LATEST points to the newest folder, so the next step knows where to look.">
+          <path class="edge" d="M610 175 H656" marker-end="url(#tip)"/>
+          <rect class="box soft" x="660" y="140" width="210" height="70" rx="10"/>
+          <text class="t b" x="765" y="166" text-anchor="middle">LATEST</text>
+          <text class="t s" x="765" y="186" text-anchor="middle">names the newest snapshot</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Each box answers a question that a careful person would ask. Which release is this? Do I have it already? What if the network drops halfway? How will I prove later what I used?</figcaption>
+  </figure>
+
+  <h2 id="2-build-it">2. Build it</h2>
+  <p>Make a file called <code>pipeline/ingest.py</code>:</p>
+  <figure class="code"><figcaption><span>pipeline/ingest.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 4: get the three crash CSVs into data/raw/&lt;snapshot&gt;/, with a receipt.</span>
+<span class="ln"></span>
+<span class="ln">python -m pipeline.ingest portal              download the latest release</span>
+<span class="ln">python -m pipeline.ingest folder PATH NAME    copy CSVs you already have</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import csv</span>
+<span class="ln">import hashlib</span>
+<span class="ln">import json</span>
+<span class="ln">import shutil</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln">from datetime import UTC, datetime</span>
+<span class="ln">from pathlib import Path</span>
+<span class="ln"></span>
+<span class="ln">import requests</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">API = "https://opendata.transport.vic.gov.au/api/3/action/package_show"</span>
+<span class="ln">DATASET = "victoria-road-crash-data"</span>
+<span class="ln">NAMES = {"accident": "Accident", "vehicle": "Vehicle", "person": "Person"}</span>
+<span class="ln">HEADERS = {"User-Agent": "vic-crash-pipeline (learning project)"}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def fingerprint(path):</span>
+<span class="ln">    """SHA-256 of the file. Change one byte and this changes completely."""</span>
+<span class="ln">    h = hashlib.sha256()</span>
+<span class="ln">    with open(path, "rb") as f:</span>
+<span class="ln">        for block in iter(lambda: f.read(1024 * 1024), b""):</span>
+<span class="ln">            h.update(block)</span>
+<span class="ln">    return h.hexdigest()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def count_rows(path):</span>
+<span class="ln">    """Records, not lines: a quoted field can contain a line break."""</span>
+<span class="ln">    with open(path, newline="", encoding="utf-8-sig") as f:</span>
+<span class="ln">        return sum(1 for _ in csv.reader(f)) - 1<span class="c">  # minus the header</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def download(url, target, attempts=3):</span>
+<span class="ln">    """Stream a big file to disk in 1 MB pieces. If the network drops, wait and try again."""</span>
+<span class="ln">    for attempt in range(1, attempts + 1):</span>
+<span class="ln">        try:</span>
+<span class="ln">            with requests.get(url, headers=HEADERS, stream=True, timeout=(30, 300)) as r:</span>
+<span class="ln">                r.raise_for_status()</span>
+<span class="ln">                with open(target, "wb") as f:</span>
+<span class="ln">                    for block in r.iter_content(1024 * 1024):</span>
+<span class="ln">                        f.write(block)</span>
+<span class="ln">            return</span>
+<span class="ln">        except requests.RequestException as error:</span>
+<span class="ln">            if attempt == attempts:</span>
+<span class="ln">                raise<span class="c">  # three strikes: give up, loudly</span></span>
+<span class="ln">            wait = 10 * attempt</span>
+<span class="ln">            print(f"  attempt {attempt} failed ({type(error).__name__}), trying again in {wait} s")</span>
+<span class="ln">            time.sleep(wait)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def write_receipt(folder, source):</span>
+<span class="ln">    files = {}</span>
+<span class="ln">    for table in settings.TABLES:</span>
+<span class="ln">        path = folder / f"{table}.csv"</span>
+<span class="ln">        files[table] = {</span>
+<span class="ln">            "rows": count_rows(path),</span>
+<span class="ln">            "sha256": fingerprint(path),</span>
+<span class="ln">            "bytes": path.stat().st_size,</span>
+<span class="ln">        }</span>
+<span class="ln">        print(f"  {table}: {files[table]['rows']:,} rows")</span>
+<span class="ln">    receipt = {</span>
+<span class="ln">        "snapshot": folder.name,</span>
+<span class="ln">        "source": source,</span>
+<span class="ln">        "created": datetime.now(UTC).isoformat(timespec="seconds"),</span>
+<span class="ln">        "files": files,</span>
+<span class="ln">    }</span>
+<span class="ln">    (folder / "manifest.json").write_text(json.dumps(receipt, indent=2))</span>
+<span class="ln">    (settings.RAW / "LATEST").write_text(folder.name)</span>
+<span class="ln">    print(f"snapshot ready: {folder}")</span>
+<span class="ln">    return folder</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def from_portal():</span>
+<span class="ln">    r = requests.get(API, params={"id": DATASET}, headers=HEADERS, timeout=60)</span>
+<span class="ln">    r.raise_for_status()</span>
+<span class="ln">    resources = r.json()["result"]["resources"]</span>
+<span class="ln">    by_name = {res["name"].strip().lower(): res for res in resources}</span>
+<span class="ln">    missing = [name for name in NAMES.values() if name.lower() not in by_name]</span>
+<span class="ln">    if missing:</span>
+<span class="ln">        raise RuntimeError(f"The portal no longer lists {missing}. Check the dataset page.")</span>
+<span class="ln">    wanted = {table: by_name[name.lower()] for table, name in NAMES.items()}</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">    # Name the snapshot after the newest file date, so a second run finds it.</span></span>
+<span class="ln">    newest = max(res.get("last_modified") or res["metadata_modified"] for res in wanted.values())</span>
+<span class="ln">    folder = settings.RAW / f"ckan_{newest[:10]}"</span>
+<span class="ln">    if (folder / "manifest.json").exists():</span>
+<span class="ln">        print(f"{folder.name} is already here: nothing to download")</span>
+<span class="ln">        (settings.RAW / "LATEST").write_text(folder.name)</span>
+<span class="ln">        return folder</span>
+<span class="ln"></span>
+<span class="ln">    folder.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    for table, res in wanted.items():</span>
+<span class="ln">        print(f"downloading {res['name']} ...")</span>
+<span class="ln">        part = folder / f"{table}.csv.part"</span>
+<span class="ln">        download(res["url"], part)</span>
+<span class="ln">        part.replace(folder / f"{table}.csv")<span class="c">  # only a finished file gets the real name</span></span>
+<span class="ln">    return write_receipt(folder, source="portal")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def from_folder(src, name):</span>
+<span class="ln">    folder = settings.RAW / name</span>
+<span class="ln">    folder.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    for table in settings.TABLES:</span>
+<span class="ln">        shutil.copy2(Path(src) / f"{table}.csv", folder / f"{table}.csv")</span>
+<span class="ln">    return write_receipt(folder, source=str(src))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    if sys.argv[1:2] == ["portal"]:</span>
+<span class="ln">        from_portal()</span>
+<span class="ln">    elif sys.argv[1:2] == ["folder"] and len(sys.argv) == 4:</span>
+<span class="ln">        from_folder(sys.argv[2], sys.argv[3])</span>
+<span class="ln">    else:</span>
+<span class="ln">        print(__doc__)</span></code></pre></figure>
+
+  <h2 id="3-five-smart-ideas-in-that-file">3. Five smart ideas in that file</h2>
+  <dl class="gloss">
+    <dt>Streaming</dt><dd>With <code>stream=True</code> and <code>iter_content(1024 * 1024)</code>, each file goes to disk 1 MB at a time. So your computer never has to hold all 47 MB at once. The same code would work for a file of 47 GB.</dd>
+    <dt>Try again</dt><dd>Networks drop out for a moment all the time. So <code>download()</code> tries three times. It waits 10 seconds after the first miss and 20 after the second. If it still fails, it stops with a loud error, using <code>raise</code>. That's far better than carrying on with half a file and saying nothing.</dd>
+    <dt>Rename at the end</dt><dd>The file is called <code>vehicle.csv.part</code> while it downloads. It becomes <code>vehicle.csv</code> only when it's complete. So a file with the real name is never half done. If the power goes off, the leftover has a name that nothing else reads. People call this an <strong>atomic</strong> rename.</dd>
+    <dt>Idempotent</dt><dd>It's a big word for a simple promise: run it twice, and you get the same as running it once. The folder is named after the newest file date on the site. So on a second run, the code finds the folder and its receipt, and downloads nothing.</dd>
+    <dt>Fingerprint</dt><dd>A tool called SHA-256 turns a whole file into a 64-character code. Change one tiny thing in the file and the whole code changes. So if two codes match, the files match. Try it below.</dd>
+  </dl>
+
+  <div class="widget" id="fp">
+    <h3>Try it: change one letter and watch the fingerprint</h3>
+    <div class="controls"><label class="lbl" for="fp-in">Text</label><input id="fp-in" type="text" value="accident: 203,100 rows" style="font: 16px var(--font-mono); padding: 6px 8px; width: min(100%, 360px); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink);"></div>
+    <p class="formula" style="white-space: normal; word-break: break-all; font-size: 14px; color: var(--ink);">SHA-256: <b id="fp-out">…</b></p>
+    <p class="widget-cap">Change one digit, say 203,100 to 203,101, and look at the code. <code>fingerprint()</code> does the same thing to each file of 30 to 47 MB, in pieces of 1 MB.</p>
+  </div>
+
+  <h2 id="4-run-it">4. Run it</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.ingest portal</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output: about 20 seconds on a home connection</figcaption><pre><code>downloading Accident ...
+downloading Vehicle ...
+downloading Person ...
+  accident: 203,100 rows
+  vehicle: 370,635 rows
+  person: 474,221 rows
+snapshot ready: C:\Users\you\projects\vic-crash-pipeline\data\raw\ckan_2026-12-14</code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> run it again</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.ingest portal</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output: 2 seconds, nothing downloaded</figcaption><pre><code>ckan_2026-12-14 is already here: nothing to download</code></pre></figure>
+  <p>Open <code>data\raw\ckan_2026-12-14\manifest.json</code> in VS Code. That's your receipt:</p>
+  <figure class="out"><figcaption>data\raw\ckan_2026-12-14\manifest.json</figcaption><pre><code>{
+  "snapshot": "ckan_2026-12-14",
+  "source": "portal",
+  "created": "2026-12-21T13:55:47+00:00",
+  "files": {
+    "accident": {
+      "rows": 203100,
+      "sha256": "c2148654385cfee74f109c7b15c4ef4e5b20ee11652e49ed31f0c109dc3ed539",
+      "bytes": 34807809
+    },
+    "vehicle": {
+      "rows": 370635,</code></pre></figure>
+  <p>Why do we count rows with <code>csv.reader</code>, and not just count lines? In a CSV file, a value in quotes can have a line break inside it. Then one row takes up two lines, and your count is wrong. <code>csv.reader</code> knows that, so it counts real rows.</p>
+  <p>You can also use your own files. <code>python -m pipeline.ingest folder sample_data sample</code> makes a snapshot from the 7 practice crashes in <code>sample_data</code>. Lessons <a href="/learn/data-engineering/test-every-number/">10</a> and <a href="/learn/data-engineering/github-actions/">13</a> use it, because a test should be quick and should never need the internet.</p>
+  <div class="note careful">
+    <p class="note-label">Get the practice crashes</p>
+    <p>The seven practice crashes are three tiny CSV files, typed by hand. Each crash is there to test one rule. You'll find them in full in <a href="/learn/data-engineering/test-every-number/">lesson 10</a>, with the reason for each one. Make a folder called <code>sample_data</code> now, and copy the three files from there.</p>
+  </div>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>This step is called <strong>extract</strong>, or ingestion. We keep the raw files just as they came, in a folder that nobody edits. People call it the <em>raw</em> or <em>landing</em> zone. If a number looks odd next year, you can go back to the very same files. Interviewers love two questions here: "How do you make a load idempotent?" and "What if the job dies halfway?" You've just built the answer to both.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-4">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-4-1"><p class="qtext" id="q-lesson-4-1">You run the download on Monday, and again on Tuesday. No new release has come out. What happens on Tuesday?</p><div class="qopts"><button type="button" class="qopt">It downloads the same files again, into a second folder</button><button type="button" class="qopt" data-ok>It sees that you have them and downloads nothing</button><button type="button" class="qopt">It deletes Monday's files</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The folder is named after the release date, not today's date. One release, one folder, however often you run it.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-4-2"><p class="qtext" id="q-lesson-4-2">The internet drops halfway through <code>vehicle.csv</code>. What's left on your disk?</p><div class="qopts"><button type="button" class="qopt" data-ok>A file called <code>vehicle.csv.part</code> that nothing else will read</button><button type="button" class="qopt">Half a file called <code>vehicle.csv</code>, which the next step will load</button><button type="button" class="qopt">An empty folder with a sad face</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The real name appears only when the last bit has arrived. So a half file can never be used by mistake.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-4-3"><p class="qtext" id="q-lesson-4-3">Two files have the same SHA-256 code. What do you know?</p><div class="qopts"><button type="button" class="qopt">They have the same name</button><button type="button" class="qopt">They were made on the same day by the same person</button><button type="button" class="qopt" data-ok>They hold the very same contents</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The code is a fingerprint of what's inside. Change one letter and you get a whole new code.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

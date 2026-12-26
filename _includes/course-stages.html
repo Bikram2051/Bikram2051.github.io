@@ -1,0 +1,18 @@
+{%- assign c = include.course -%}
+<div class="stages" data-lessons="{{ c.id }}">
+  {% if include.anchors %}<p class="stages__intro" id="{{ c.intro.was | default: c.intro.page }}"><a href="{{ c.url }}{{ c.intro.page }}/">{{ c.intro.title }}</a> {{ c.intro.time }}. What you'll build, what it costs and how every lesson works.</p>{% endif %}
+  {% for s in c.stages %}{% assign n = 0 %}{% for m in s.modules %}{% assign n = n | plus: m.lessons.size %}{% endfor %}
+  <section class="stage">
+    <h3 class="stage__title">{{ s.level }}</h3>
+    <p class="stage__about">{{ s.about }}</p>
+    {% for m in s.modules %}
+    <h4 class="stage__part">{{ m.name }}</h4>
+    <ol class="route-list">
+      {% for l in m.lessons %}<li{% if include.anchors %} id="{{ l.was | default: l.page }}"{% endif %}><a href="{{ c.url }}{{ l.page }}/" data-id="{{ l.was | default: l.page }}"><i class="stop">{{ l.code }}</i><span>{{ l.title }}<small>{{ l.time }}{% if l.note %}, {{ l.note }}{% endif %}</small></span></a></li>
+      {% endfor %}
+    </ol>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% if include.anchors %}<p class="stages__ref">Look things up: {% for r in c.ref %}<a href="{{ c.url }}{{ r.page }}/" id="{{ r.page }}">{{ r.title }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}</p>{% endif %}

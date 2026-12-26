@@ -1,0 +1,37 @@
+{%- comment -%}
+The front page of a course. The text on top comes from learn/<course>/index.html, the rest from _data/courses.yml.
+{%- endcomment -%}
+{%- assign bits = page.url | split: "/" -%}
+{%- assign course = site.data.courses | where: "id", bits[2] | first -%}
+{%- assign here = "" -%}
+<!doctype html>
+<html lang="{{ site.lang }}">
+<head>
+{% include head.html css="/assets/css/course.css" learn=true %}
+<script>
+  // Each course used to be one long page. Old links such as {{ course.url }}#drill go on to the page that has that part now.
+  (function () {
+    var at = location.hash.slice(1), pages = { {{ course.intro.was | default: course.intro.page | jsonify }}: {{ course.intro.page | jsonify }}{% for s in course.stages %}{% for m in s.modules %}{% for l in m.lessons %}, {{ l.was | default: l.page | jsonify }}: {{ l.page | jsonify }}{% endfor %}{% endfor %}{% endfor %}{% for r in course.ref %}, {{ r.page | jsonify }}: {{ r.page | jsonify }}{% endfor %} };
+    if (Object.prototype.hasOwnProperty.call(pages, at)) location.replace({{ course.url | jsonify }} + pages[at] + "/");
+  })();
+</script>
+</head>
+<body data-course="{{ course.id }}" data-key="{{ course.key }}" data-last="{{ course.last }}">
+{% include course-bar.html %}
+<main id="lesson" class="course-home">
+<header class="hero">
+{{ content }}
+  <p class="hero__go"><a class="btn" href="{{ course.url }}{{ course.intro.page }}/" data-continue="{{ course.id }}">{{ course.start }}</a> <a href="#contents">See all the lessons</a></p>
+</header>
+{% include course-numbers.html course=course %}
+<section class="syllabus" id="contents" aria-labelledby="contents-title">
+  <h2 id="contents-title">All the lessons</h2>
+  {% include course-stages.html course=course anchors=true %}
+</section>
+<footer class="end">
+  <p>{{ course.title }}<span class="sep" aria-hidden="true"></span>your ticks are saved in this browser only<span class="sep" aria-hidden="true"></span><a href="{{ course.url }}credits/">data and licence</a></p>
+</footer>
+</main>
+{% include course-scripts.html %}
+</body>
+</html>

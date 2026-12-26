@@ -1,0 +1,142 @@
+---
+title: "Conduct it all with Dagster"
+description: >-
+  Your pipeline becomes a picture you can click. Every table is a box with its own history and checks. And there's a schedule for every Monday morning.
+---
+{% raw %}
+<p class="hook">See your whole pipeline as a living map. Click any box to see what's inside.</p>
+  <p class="goal"><strong>Goal:</strong> your pipeline becomes a picture you can click. Every table is a box with its own history and checks. And there's a schedule for every Monday morning.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>An <strong>orchestrator</strong> is like the conductor of an orchestra. It knows what must come first, and it starts each part on time. It can try again when something fails, and it remembers every run. <strong>Dagster</strong> thinks in <strong>assets</strong>. Those are the things your pipeline makes, like the snapshot, the raw tables and each dbt model. It can read your dbt project too. So it draws the whole pipeline as one map, from the download to <code>rpt_metrics</code>.</p>
+  </div>
+
+  <h2 id="1-build-it">1. Build it</h2>
+  <p>Make a file called <code>pipeline/defs.py</code>:</p>
+  <figure class="code"><figcaption><span>pipeline/defs.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 12: the pipeline as Dagster assets, refreshed every week.</span>
+<span class="ln"></span>
+<span class="ln">dagster dev -m pipeline.defs        then open http://localhost:3000</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">from dagster import (</span>
+<span class="ln">    AssetCheckResult,</span>
+<span class="ln">    AssetExecutionContext,</span>
+<span class="ln">    AssetKey,</span>
+<span class="ln">    AssetSelection,</span>
+<span class="ln">    AssetSpec,</span>
+<span class="ln">    Config,</span>
+<span class="ln">    Definitions,</span>
+<span class="ln">    MaterializeResult,</span>
+<span class="ln">    ScheduleDefinition,</span>
+<span class="ln">    asset,</span>
+<span class="ln">    asset_check,</span>
+<span class="ln">    define_asset_job,</span>
+<span class="ln">    multi_asset,</span>
+<span class="ln">)</span>
+<span class="ln">from dagster_dbt import DbtCliResource, DbtProject, dbt_assets</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import ingest, load, reconcile, settings</span>
+<span class="ln"></span>
+<span class="ln">dbt_project = DbtProject(project_dir=settings.DBT_DIR)</span>
+<span class="ln">dbt_project.prepare_if_dev()<span class="c">  # under `dagster dev`, runs `dbt parse` so the models are known</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class SnapshotConfig(Config):</span>
+<span class="ln">    folder: str = ""<span class="c">  # empty: download from the portal. Or a folder holding the 3 CSVs</span></span>
+<span class="ln">    name: str = ""<span class="c">  # the snapshot name when you give a folder, e.g. sample</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@asset(group_name="ingest", description="The three crash CSVs and their receipt (manifest.json).")</span>
+<span class="ln">def csv_snapshot(config: SnapshotConfig) -&gt; MaterializeResult:</span>
+<span class="ln">    if config.folder:</span>
+<span class="ln">        folder = ingest.from_folder(config.folder, config.name or "local")</span>
+<span class="ln">    else:</span>
+<span class="ln">        folder = ingest.from_portal()</span>
+<span class="ln">    return MaterializeResult(metadata={"snapshot": folder.name})</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># One step, three tables. Their names match the dbt source raw.accident etc.,</span></span>
+<span class="ln"><span class="c"># which is how Dagster joins this step to the dbt models in one graph.</span></span>
+<span class="ln">@multi_asset(</span>
+<span class="ln">    specs=[</span>
+<span class="ln">        AssetSpec(AssetKey(["raw", table]), deps=[csv_snapshot], group_name="ingest")</span>
+<span class="ln">        for table in settings.TABLES</span>
+<span class="ln">    ]</span>
+<span class="ln">)</span>
+<span class="ln">def raw_tables():</span>
+<span class="ln">    load.load()</span>
+<span class="ln">    for table in settings.TABLES:</span>
+<span class="ln">        yield MaterializeResult(asset_key=AssetKey(["raw", table]))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@dbt_assets(manifest=dbt_project.manifest_path)</span>
+<span class="ln">def dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):</span>
+<span class="ln">    yield from dbt.cli(["build"], context=context).stream()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@asset_check(asset=AssetKey("rpt_metrics"), description="A pandas recount agrees with every dbt number.")</span>
+<span class="ln">def recount_agrees() -&gt; AssetCheckResult:</span>
+<span class="ln">    rows = reconcile.compare()</span>
+<span class="ln">    different = [metric for metric, sql_value, pandas_value in rows if sql_value != pandas_value]</span>
+<span class="ln">    return AssetCheckResult(</span>
+<span class="ln">        passed=not different,</span>
+<span class="ln">        metadata={"numbers compared": len(rows), "different": ", ".join(different) or "none"},</span>
+<span class="ln">    )</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">everything = define_asset_job("everything", selection=AssetSelection.all())</span>
+<span class="ln"></span>
+<span class="ln">weekly = ScheduleDefinition(</span>
+<span class="ln">    job=everything,</span>
+<span class="ln">    cron_schedule="0 7 * * 1",<span class="c">  # 7 am every Monday</span></span>
+<span class="ln">    execution_timezone="Australia/Melbourne",</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">defs = Definitions(</span>
+<span class="ln">    assets=[csv_snapshot, raw_tables, dbt_models],</span>
+<span class="ln">    asset_checks=[recount_agrees],</span>
+<span class="ln">    jobs=[everything],</span>
+<span class="ln">    schedules=[weekly],</span>
+<span class="ln">    resources={"dbt": DbtCliResource(project_dir=dbt_project)},</span>
+<span class="ln">)</span></code></pre></figure>
+  <p>Read it from top to bottom. <code>@asset</code> turns a function into an asset. <code>SnapshotConfig</code> lets you pick the data when you start a run: the portal, or a folder like <code>sample_data</code>. <code>@multi_asset</code> is one step that makes three assets. We name them just like dbt's raw tables, and that's how Dagster links the Python part to the dbt part. <code>@dbt_assets</code> turns each dbt model into an asset, and each dbt test into a check. <code>@asset_check</code> adds the pandas recount as one more check on <code>rpt_metrics</code>. And the schedule runs it all at 7 am every Monday, Melbourne time.</p>
+
+  <h2 id="2-open-it-in-your-browser">2. Open it in your browser</h2>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> from the repo's top folder</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">mkdir .dagster_home</span>
+<span class="ln">New-Item .dagster_home\dagster.yaml</span>
+<span class="ln">$env:DAGSTER_HOME = "$PWD\.dagster_home"</span>
+<span class="ln">dagster dev -m pipeline.defs</span></code></pre></figure>
+  <p><code>DAGSTER_HOME</code> is the folder where Dagster keeps its history. Without it, the history goes away when you stop Dagster. (The empty <code>dagster.yaml</code> just stops a warning.) Dagster 1.13 also prints a note about a newer command called <code>dg</code>. You can ignore that, because <code>dagster dev</code> still works. Now open <a href="http://localhost:3000">http://localhost:3000</a> and click <span class="ui">Lineage</span>. You'll see this:</p>
+  <figure class="chart"><div class="chart-card"><img src="/assets/learn/dagster-lineage.png" alt="Dagster's lineage graph for this pipeline: csv_snapshot feeds the vehicle, person and accident raw tables in the ingest group, which feed the staging models, then int_vehicle_checks, int_crash_selection, fct_driver_pairs, rpt_selection_flow and rpt_metrics, plus the expected_counts seed." style="display:block;width:100%;height:auto;border-radius:6px;"></div><figcaption>This is a real picture of this course's pipeline in Dagster 1.13. Every box is an asset, and green means it was built. The <span class="ui">Materialize all</span> button runs the lot.</figcaption></figure>
+  <p>Click <span class="ui">Materialize all</span> to run it on the latest release. Want to use the practice crashes? Click the small arrow next to that button, choose <span class="ui">Open launchpad</span>, and type this:</p>
+<figure class="code"><figcaption><span>YAML <span class="sep" aria-hidden="true"></span> launchpad config for the sample crashes</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">ops:</span>
+<span class="ln">  csv_snapshot:</span>
+<span class="ln">    config:</span>
+<span class="ln">      folder: sample_data</span>
+<span class="ln">      name: sample</span></code></pre></figure>
+  <p>Click an asset to see its history, its SQL and its checks. Under <span class="ui">Automation</span> you'll find the <code>weekly</code> schedule, switched off. You can switch it on, but it only works while <code>dagster dev</code> is running. If your laptop is asleep on Monday, nothing happens. That's why <a href="/learn/data-engineering/weekly-refresh/">lesson 14</a> moves the weekly run to the cloud.</p>
+  <p>You can also run the same job without the web page, from a script:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">dagster job execute -m pipeline.defs -j everything</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output, shortened to the key events (34 seconds)</figcaption><pre><code>00:47:01  RUN_START - Started execution of run for "everything".
+ckan_2026-12-14 is already here: nothing to download
+00:47:07  csv_snapshot - STEP_SUCCESS - Finished execution of step "csv_snapshot" in 2.42s.
+00:47:15  raw_tables - STEP_SUCCESS - Finished execution of step "raw_tables" in 3.86s.
+00:47:27  dbt_models - ASSET_CHECK_EVALUATION - Asset check 'assert_metrics_match_expected' on 'rpt_metrics' passed.
+00:47:27  dbt_models - STEP_SUCCESS - Finished execution of step "dbt_models" in 8.49s.
+00:47:34  rpt_metrics_recount_agrees - ASSET_CHECK_EVALUATION - Asset check 'recount_agrees' on 'rpt_metrics' passed.
+00:47:34  rpt_metrics_recount_agrees - STEP_SUCCESS - Finished execution of step "rpt_metrics_recount_agrees" in 2.79s.
+00:47:35  RUN_SUCCESS - Finished execution of run for "everything".</code></pre></figure>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>You'll hear three names a lot: Dagster, Airflow and Prefect. The clouds have their own, like Azure Data Factory and Databricks Workflows. Airflow thinks in <em>tasks</em>: "run this, then that". Dagster thinks in <em>assets</em>: "this table needs that one". An interviewer may ask, "Why not just use a timer, like cron?" Say that an orchestrator gives you five more things. It knows what depends on what. It tries again. It keeps a history. It can run old dates again, which is called a <strong>backfill</strong>. And it shows you the whole picture.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-12">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-12-1"><p class="qtext" id="q-lesson-12-1">Why do we name the raw tables <code>["raw", "accident"]</code> in Dagster?</p><div class="qopts"><button type="button" class="qopt" data-ok>So the name matches dbt's, and the two halves link up</button><button type="button" class="qopt">Because Dagster needs every name to be made of two words</button><button type="button" class="qopt">To put them in A to Z order</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Dagster sees the same name on both sides and draws one map, from the Python steps to the dbt models.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-12-2"><p class="qtext" id="q-lesson-12-2">You switched on the Monday schedule and closed your laptop. What happened on Monday?</p><div class="qopts"><button type="button" class="qopt">It ran in the cloud and sent you an email</button><button type="button" class="qopt" data-ok>Nothing, because Dagster wasn't running</button><button type="button" class="qopt">It ran twice on Tuesday</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The timer lives inside <code>dagster dev</code>. If that's not running, nothing happens. Lesson 14 fixes this.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-12-3"><p class="qtext" id="q-lesson-12-3">In Dagster, what's an "asset"?</p><div class="qopts"><button type="button" class="qopt">A step in your pipeline that takes a long time to run</button><button type="button" class="qopt">Money the company owns</button><button type="button" class="qopt" data-ok>A thing your pipeline makes and keeps, like a table</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Dagster thinks about the things you make. Airflow thinks about the steps you run.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

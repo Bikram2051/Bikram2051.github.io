@@ -1,0 +1,93 @@
+---
+title: "A weekly refresh in the cloud"
+description: >-
+  Every Monday morning, GitHub gets the newest data and runs your whole pipeline. It keeps the finished tables for 90 days. Your laptop can stay shut.
+---
+{% raw %}
+<p class="hook">Monday, 7:23 am. You're asleep. Your pipeline isn't.</p>
+  <p class="goal"><strong>Goal:</strong> every Monday morning, GitHub gets the newest data and runs your whole pipeline. It keeps the finished tables for 90 days. Your laptop can stay shut.</p>
+
+  <h2 id="1-build-it">1. Build it</h2>
+  <p>Make a file called <code>.github/workflows/weekly.yml</code>:</p>
+  <figure class="code"><figcaption><span>.github/workflows/weekly.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># Lesson 14: every Monday morning, a fresh computer in the cloud fetches the latest</span></span>
+<span class="ln"><span class="c"># release, runs the whole pipeline, and keeps the finished tables for 90 days.</span></span>
+<span class="ln">name: weekly refresh</span>
+<span class="ln">on:</span>
+<span class="ln">  schedule:</span>
+<span class="ln">    - cron: "23 20 * * 0"<span class="c">  # 20:23 UTC on Sunday = 7:23 am Monday in Melbourne (6:23 in winter)</span></span>
+<span class="ln">  workflow_dispatch:<span class="c">  # adds a "Run workflow" button, for testing by hand</span></span>
+<span class="ln"></span>
+<span class="ln">jobs:</span>
+<span class="ln">  refresh:</span>
+<span class="ln">    runs-on: ubuntu-latest</span>
+<span class="ln">    timeout-minutes: 30</span>
+<span class="ln">    steps:</span>
+<span class="ln">      - uses: actions/checkout@v4</span>
+<span class="ln">      - uses: actions/setup-python@v5</span>
+<span class="ln">        with:</span>
+<span class="ln">          python-version: "3.13"</span>
+<span class="ln">          cache: pip</span>
+<span class="ln">      - name: Install</span>
+<span class="ln">        run: pip install -r requirements.txt</span>
+<span class="ln">      - name: Run the pipeline on the latest release</span>
+<span class="ln">        run: python -m pipeline.run</span>
+<span class="ln">      - name: Keep the finished tables</span>
+<span class="ln">        uses: actions/upload-artifact@v4</span>
+<span class="ln">        with:</span>
+<span class="ln">          name: exports</span>
+<span class="ln">          path: data/exports/</span>
+<span class="ln">          retention-days: 90</span>
+<span class="ln">      - name: Keep the receipt and dbt's log, even when a step failed</span>
+<span class="ln">        if: always()</span>
+<span class="ln">        uses: actions/upload-artifact@v4</span>
+<span class="ln">        with:</span>
+<span class="ln">          name: logs</span>
+<span class="ln">          path: |</span>
+<span class="ln">            data/raw/*/manifest.json</span>
+<span class="ln">            dbt_project/logs/dbt.log</span>
+<span class="ln">          retention-days: 90</span></code></pre></figure>
+
+  <h2 id="2-read-the-schedule">2. Read the schedule</h2>
+  <p><code>cron</code> is a 50-year-old way to write a schedule, with five fields. GitHub reads it in <strong>UTC</strong>, which is the world's shared clock. It isn't Melbourne time:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th><code>23</code></th><th><code>20</code></th><th><code>*</code></th><th><code>*</code></th><th><code>0</code></th></tr></thead>
+      <tbody><tr><td>minute 23</td><td>hour 20 (8 pm UTC)</td><td>any day of the month</td><td>any month</td><td>day of week 0 = Sunday</td></tr></tbody>
+    </table>
+  </div>
+  <p>When it's 8:23 pm on Sunday in UTC, it's 7:23 am on Monday in Melbourne. (In winter, it's 6:23 am.) Why minute 23? At the top of the hour, everyone's jobs start at once, so yours can end up in a queue. An odd minute skips the crowd. <code>workflow_dispatch</code> adds a <span class="ui">Run workflow</span> button to the Actions page. So you can test it now, and not wait for Monday.</p>
+  <div class="widget" id="cr">
+    <h3>Turn a Melbourne time into a cron line</h3>
+    <div class="controls">
+      <label class="lbl" for="cr-h">Melbourne time</label>
+      <input type="number" id="cr-h" min="0" max="23" value="7" aria-label="Hour, 0 to 23"> <span>:</span>
+      <input type="number" id="cr-m" min="0" max="59" value="23" aria-label="Minute, 0 to 59">
+      <label class="lbl" for="cr-d">Days</label>
+      <select id="cr-d"><option value="mon">Monday only</option><option value="wk">Weekdays</option><option value="all">Every day</option><option value="sat">Saturday only</option></select>
+    </div>
+    <div class="controls"><span class="lbl">Season</span><span class="seg" id="cr-s"><button type="button" aria-pressed="true" data-o="11">Daylight saving (UTC+11)</button><button type="button" aria-pressed="false" data-o="10">Winter (UTC+10)</button></span></div>
+    <p class="cron-out" id="cr-out" aria-live="polite"></p>
+    <p class="wmsg" id="cr-msg"></p>
+  </div>
+  <p class="widget-cap">It starts on this lesson's schedule: 7:23 am on Monday in Melbourne, in summer, is <code>23 20 * * 0</code>. Now try 6:15 am on weekdays. The quiz below will ask you about it.</p>
+
+  <h2 id="3-run-it-and-collect-the-results">3. Run it and collect the results</h2>
+  <p>Commit and push. Then go to <span class="ui">Actions › weekly refresh › Run workflow</span>. It takes about three minutes, and that includes a 107 MB download. When it's done, look for the <span class="ui">Artifacts</span> part of the page. <code>exports</code> has your three finished tables. <code>logs</code> has the receipt and dbt's log. <code>if: always()</code> keeps the logs even when a step fails, and that's when you need them most. <code>timeout-minutes: 30</code> stops a stuck run from eating your free minutes.</p>
+  <ul>
+    <li>If a weekly run fails, GitHub sends an email to the person who last changed the <code>cron</code> line. That's you.</li>
+    <li>GitHub gives you free minutes each month. Three minutes a week uses only a few of them.</li>
+    <li>On a public repo, GitHub pauses the schedule if nobody commits for 60 days. One push wakes it up again.</li>
+  </ul>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Jobs like this, on a timer, are some of the most common pipelines in the world. Big teams often use an orchestrator (<a href="/learn/data-engineering/dagster/">lesson 12</a>) on a server that's always on. For a small pipeline, GitHub Actions does the job, and it's free. The habit to keep is this: every run leaves proof behind. You get the results, the receipt and the logs. So if something breaks on Monday, you can work out why on Tuesday.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-14">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-14-1"><p class="qtext" id="q-lesson-14-1">It's 6:15 am on Monday in Melbourne in summer. What time is it for GitHub, which uses UTC?</p><div class="qopts"><button type="button" class="qopt" data-ok>7:15 pm on Sunday</button><button type="button" class="qopt">6:15 am on Monday, the same time</button><button type="button" class="qopt">5:15 pm on Monday</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Melbourne is 11 hours ahead in summer. So 6:15 am on weekdays becomes <code>15 19 * * 0-4</code>, which is Sunday to Thursday in UTC.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-14-2"><p class="qtext" id="q-lesson-14-2">Monday's run failed at the download. Where do you look first?</p><div class="qopts"><button type="button" class="qopt">In your email's spam folder</button><button type="button" class="qopt" data-ok>At the last lines of the failed step's log</button><button type="button" class="qopt">In the finished tables from last week's good run</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Start with the log on the Actions page. The site may have been down, and the three tries will show up there.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-14-3"><p class="qtext" id="q-lesson-14-3">Why does the job run at minute 23, not on the hour?</p><div class="qopts"><button type="button" class="qopt">23 is the default</button><button type="button" class="qopt">The government puts out new data at 23 minutes past each hour</button><button type="button" class="qopt" data-ok>Lots of jobs start on the hour, so an odd minute skips the queue</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>When thousands of jobs start at once, some have to wait. An odd minute avoids the rush.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

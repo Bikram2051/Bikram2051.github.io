@@ -1,0 +1,8 @@
+{%- include course-counts.html course=include.course -%}
+<dl class="kpis">
+  <div><dt>parts</dt><dd data-count>{{ parts }}</dd></div>
+  <div><dt>{{ include.course.time_label }}</dt><dd data-count>{{ include.course.time }}</dd></div>
+  <div><dt>things to try on the page</dt><dd data-count>{{ labs }}</dd></div>
+  <div><dt>quiz questions</dt><dd data-count>{{ questions }}</dd></div>
+  <div><dt>interview questions</dt><dd data-count>{{ talks }}</dd></div>
+</dl>

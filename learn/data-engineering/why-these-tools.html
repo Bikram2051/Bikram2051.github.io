@@ -1,0 +1,88 @@
+---
+title: "Why these tools, and not others?"
+description: >-
+  For each tool in your pipeline, you can answer, "Why did you choose this one?" You'll know the one big idea behind each tool. And you'll know what's growing.
+---
+{% raw %}
+<p class="hook">"Why did you use that?" It's the question behind every tech interview. Let's get your answers ready.</p>
+  <p class="goal"><strong>Goal:</strong> for each tool in your pipeline, you can answer, "Why did you choose this one?" You'll know the one big idea behind each tool. And you'll know what's growing.</p>
+
+  <h2 id="five-questions-that-help-you-choose-any-tool">Five questions that help you choose any tool</h2>
+  <ol>
+    <li><strong>How much data, and how fast?</strong> Count the rows and the gigabytes. How soon does someone need it?</li>
+    <li><strong>Who uses it?</strong> Is it one person, a whole team, or programs and AI helpers?</li>
+    <li><strong>What does the company already use?</strong> The best tool is often the one people know and have paid for.</li>
+    <li><strong>What does it really cost?</strong> Add up the bills, and the hours it takes to look after it.</li>
+    <li><strong>How hard is it to leave?</strong> Open files like Parquet, and SQL that lives in dbt, make it easy to move.</li>
+  </ol>
+  <p>Our choices come from the first two questions. We have about a million rows, a new release every few weeks, and one person learning. So we picked the smallest tools that do each job well. And you can swap any of them later, as Part 10 showed. In an interview, there's no single "right" tool. People want to hear how you think. Start from what's needed, then say what would change your mind.</p>
+
+  <h2 id="your-tools-and-the-big-idea-in-each">Your tools, and the big idea in each</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tool</th><th>What it is</th><th>The big idea</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Python</strong></td><td>the language that joins all the steps</td><td>functions, virtual environments and exit codes</td><td>L3, L11</td></tr>
+        <tr><td><strong>SQL</strong></td><td>the language of tables</td><td>joins, <code>GROUP BY</code>, window functions, NULL</td><td>L6, L8, L9</td></tr>
+        <tr><td><strong>requests and the portal's API</strong></td><td>asks a website for files</td><td>try again, run twice safely, keep a receipt</td><td>L4</td></tr>
+        <tr><td><strong>DuckDB</strong></td><td>a database inside your own program</td><td>load it all as text, and all or nothing</td><td>L5</td></tr>
+        <tr><td><strong>dbt</strong></td><td>SQL models with tests and a map</td><td><code>ref()</code>, views and tables, tests, contracts</td><td>L7 to L9</td></tr>
+        <tr><td><strong>pandas and pytest</strong></td><td>a table tool, and small tests that run by themselves</td><td>count it a second way, and a test must be able to fail</td><td>L10</td></tr>
+        <tr><td><strong>Git and GitHub</strong></td><td>your history, and a place to check changes</td><td>commit, branch, pull request, revert</td><td>L2, VS</td></tr>
+        <tr><td><strong>Dagster</strong></td><td>an orchestrator that thinks in tables</td><td>assets, schedules, asset checks</td><td>L12</td></tr>
+        <tr><td><strong>GitHub Actions</strong></td><td>the robot that checks and runs your code</td><td>triggers, runners, secrets, and sign-in with no password</td><td>L13, L14, L16</td></tr>
+        <tr><td><strong>Azure Data Lake Storage</strong></td><td>file storage in the cloud, with real folders</td><td>data roles, and an identity for a robot</td><td>L15, L16</td></tr>
+        <tr><td><strong>Databricks, Spark, Delta</strong></td><td>many computers working as one</td><td>lazy plans, slices of data, and bronze, silver, gold</td><td>L17</td></tr>
+        <tr><td><strong>Parquet and the dataset card</strong></td><td>files that know their types, with a label</td><td>say what it means, where it came from and who can use it</td><td>L18</td></tr>
+        <tr><td><strong>Docker</strong></td><td>your whole setup in one box</td><td>an image is the box, a container is the box running</td><td>S3</td></tr>
+        <tr><td><strong>Terraform</strong></td><td>your cloud, written in a file</td><td>read the plan before you apply it</td><td>S3</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="why-this-and-not-that-sample-answers">"Why this and not that?" Sample answers</h2>
+  <p>Each answer gives a reason, some proof from your project, and what would change your mind. Say your own answer out loud first. And only say the parts you've really done.</p>
+  <div class="drill">
+    <details><summary>Why DuckDB and not Snowflake or BigQuery?</summary><p>"Because of the size, and who uses it. I have about a million rows and one user, so it fits on a laptop. DuckDB runs inside Python. It's free, it needs no account, and my test robot can run it too. Snowflake and BigQuery are worth the money when you have lots of users and huge data. It's also easy to leave. My SQL lives in dbt, so I'd change a plug-in and fix a few lines. I'd move if several people had to write to it, or if the data got too big for one computer."</p></details>
+    <details><summary>Why dbt, and not plain Python or SQL stored in the database?</summary><p>"My rules are about sets of rows, and SQL is best at that. dbt adds what plain SQL lacks. Each model is a file in Git. It works out the order from <code>ref()</code>. The tests and notes sit next to the code. And there's a contract on the table people use. If you hide the rules inside the database, they're hard to check and test. I did use Python for the recount, and that was on purpose. A second check should be built in a different way. I'd also pick Python for things SQL does badly, like reading documents."</p></details>
+    <details><summary>Why Dagster and not Airflow?</summary><p>"My pipeline makes tables, and Dagster thinks in tables. So I got the map and the checks almost for free, and it starts in seconds. But more job ads ask for Airflow, so I ran the same pipeline there too. The big ideas are the same: a timer, second tries, and steps you can safely run twice. If a company already uses Airflow, I'd use Airflow."</p></details>
+    <details><summary>Why GitHub Actions and not Azure DevOps or Jenkins?</summary><p>"My code lives on GitHub, so Actions is already there. One file in the repo sets it up. It signs in to Azure with no password, so there's nothing to steal. Azure DevOps has the same parts with other names, and I know how the same file looks there. It's common where people use Microsoft tools. Jenkins is older, and you run it yourself. You'll still find it in big, older teams."</p></details>
+    <details><summary>Why Azure, and not AWS or Google Cloud?</summary><p>"I had free student credit there. Microsoft's data tools also come up in Australian job ads. But I learned the ideas, not just the brand. I can set up file storage, and give a robot an identity and only the rights it needs. I can let it sign in with no password. AWS and Google Cloud have all of these, and I can name them." (They're in the table below.)</p></details>
+    <details><summary>Why Databricks, if DuckDB handles the data?</summary><p>"To show that the same rules work on many computers. Also, lots of job ads ask for Spark and Databricks. My notebook gives the same 11 numbers as dbt, from bronze, silver and gold tables. For this data, DuckDB is still the right tool day to day. I'd switch when the data gets too big for one computer, or when data scientists need to share the same place."</p></details>
+    <details><summary>Why once a week, and not live with Kafka?</summary><p>"A new file comes out every few weeks, and nobody needs a crash count within minutes. Live data needs systems that never sleep. You also have to deal with events that arrive late or out of order. We'd get nothing for all that work. If events came in all day and someone had to act fast, I'd use Kafka or Event Hubs. I'd save the events in the lake and keep my weekly checks on top."</p></details>
+    <details><summary>Why write the download code, and not use Fivetran or Airbyte?</summary><p>"I have one open source and three files. That's about 150 lines of Python, with second tries, a receipt and fingerprints. A connector would cost money or need a server. And it wouldn't check the files the way my receipt does. If I had dozens of sources, I'd buy connectors. Looking after all that code would cost more than the bill."</p></details>
+    <details><summary>Why pandas for the recount, and not Polars?</summary><p>"Almost every data team can read pandas, and the recount is a small job. I built the funnel in Polars too, and it matched at every step. For big jobs on one computer, I'd pick Polars or DuckDB, because they're faster. For code that a whole team looks after, I'd pick what the team knows."</p></details>
+    <details><summary>Why Parquet files, and not Iceberg or Delta tables, for the exports?</summary><p>"I write each export once and never change it. So a folder for each release already gives me versions, and any tool can open Parquet. Iceberg and Delta are worth it when a table keeps changing, or when many tools write to it. I did make an Iceberg version to compare. It adds time travel, but it also adds a catalog that someone has to look after."</p></details>
+    <details><summary>Why Docker, if requirements.txt already fixes the packages?</summary><p>"<code>requirements.txt</code> fixes the Python packages. It doesn't fix Python itself, or the system under it. A Docker image fixes it all. So my pipeline acts the same on my laptop, on a test robot and in the cloud. I built the image and ran it on the full release, and the numbers matched."</p></details>
+    <details><summary>Why Terraform, and not just the az commands?</summary><p>"The commands taught me what each thing is. Terraform puts them in a file that others can check. <code>plan</code> shows every change before it happens. <code>apply</code> gives the same result each time. <code>destroy</code> cleans it all up. Bicep would work too, but only on Azure. Terraform works on every cloud."</p></details>
+    <details><summary>In a bigger company, which tool would you change first?</summary><p>"The warehouse. DuckDB is one file on one computer. With lots of people, I'd move to what the company uses, like Snowflake, Databricks SQL or Fabric. I'd keep dbt and all my tests. Then I'd run the practice crashes and the recount to prove that no number changed. Git, the robots and the checks would stay the same."</p></details>
+  </div>
+
+  <h2 id="the-same-ideas-on-three-clouds">The same ideas on three clouds</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Idea</th><th>Azure (this course)</th><th>AWS</th><th>Google Cloud</th></tr></thead>
+      <tbody>
+        <tr><td>Files in a data lake</td><td>Data Lake Storage Gen2</td><td>S3</td><td>Cloud Storage</td></tr>
+        <tr><td>An identity for a robot</td><td>managed identity</td><td>IAM role</td><td>service account</td></tr>
+        <tr><td>Sign-in from GitHub with no password</td><td>federated credential (L16)</td><td>an OIDC provider and a role</td><td>Workload Identity Federation</td></tr>
+        <tr><td>Warehouse</td><td>Fabric Warehouse, Synapse</td><td>Redshift</td><td>BigQuery</td></tr>
+        <tr><td>Moving data on a timer</td><td>Data Factory</td><td>Glue, Step Functions, MWAA (hosted Airflow)</td><td>Cloud Composer (hosted Airflow), Workflows</td></tr>
+        <tr><td>Live events</td><td>Event Hubs</td><td>Kinesis, MSK (hosted Kafka)</td><td>Pub/Sub</td></tr>
+        <tr><td>Spark</td><td>Databricks, Fabric</td><td>EMR, Databricks</td><td>Dataproc, Databricks</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="whats-growing-december-2026">What's growing (December 2026)</h2>
+  <div class="cards">
+    <div class="card"><h3>Two jobs, one company</h3><ul><li>Fivetran and dbt Labs joined up on 1 June 2026 (<a href="https://www.fivetran.com/press/fivetran-dbt-labs-complete-merger-to-create-the-data-infrastructure-for-trusted-ai-agents">Fivetran</a>). Fivetran had already bought the maker of SQLMesh in 2025 (<a href="https://www.fivetran.com/press/fivetran-acquires-tobiko-data-to-power-the-next-generation-of-advanced-ai-ready-data-transformation">Fivetran</a>).</li><li><strong>For you:</strong> keep your dbt skills sharp. Knowing SQLMesh's ideas is a bonus.</li></ul></div>
+    <div class="card"><h3>A new, faster dbt</h3><ul><li>dbt Core v2.0 has been written again from scratch, in a fast language called Rust. It's still an early test version (<a href="https://docs.getdbt.com/blog/dbt-core-v2-is-here">dbt blog</a>).</li><li><strong>For you:</strong> try it on a branch. Keep 1.x for anything that must not break.</li></ul></div>
+    <div class="card"><h3>Open tables that anyone can read</h3><ul><li>Snowflake now supports Iceberg v3 (<a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-05-07-iceberg-v3-ga">May 2026</a>). Databricks can look after Iceberg tables too (<a href="https://www.databricks.com/blog/unity-catalog-and-next-era-apache-icebergtm">Databricks</a>). And DuckLake has reached version 1.0 (<a href="https://duckdb.org/2026/04/13/ducklake-10">April 2026</a>).</li><li><strong>For you:</strong> know what snapshots, catalogs and time travel are (S1).</li></ul></div>
+    <div class="card"><h3>Orchestrators that think in tables</h3><ul><li>Airflow 3 can start a job when new data lands, as Dagster does. Version 3.4 came out in November 2026 (<a href="https://airflow.apache.org/docs/apache-airflow/stable/release_notes.html">release notes</a>).</li><li><strong>For you:</strong> talk about the data your pipeline makes, not just its steps.</li></ul></div>
+    <div class="card"><h3>One computer can do a lot</h3><ul><li>A laptop with DuckDB or Polars can now do work that needed many computers a few years ago. Polars had about 72 million downloads in 30 days, and pandas had about 708 million (<a href="https://pepy.tech/projects/polars">pepy</a>).</li><li><strong>For you:</strong> learn pandas for interviews, and DuckDB or Polars for speed.</li></ul></div>
+    <div class="card"><h3>Data that AI can use</h3><ul><li>"AI-ready" means the data fits the job, and you keep proving it (<a href="https://www.gartner.com/en/articles/ai-ready-data">Gartner</a>). AI helpers can now reach company data through MCP servers, such as the one from dbt (<a href="https://docs.getdbt.com/docs/dbt-ai/about-mcp">dbt docs</a>).</li><li><strong>For you:</strong> <a href="/learn/data-engineering/ai-ready-data/">lesson 18</a> is your proof. You made a data card, and a gate that stops unexplained data.</li></ul></div>
+    <div class="card"><h3>Microsoft bets on Fabric</h3><ul><li>Microsoft's certificate for data engineers is now DP-700. The old one, DP-203, has been retired (<a href="https://learn.microsoft.com/en-us/credentials/certifications/fabric-data-engineer-associate/">Microsoft Learn</a>).</li><li><strong>For you:</strong> do you want to work where Microsoft tools rule? Then take DP-700 after AZ-900 and DP-900.</li></ul></div>
+  </div>
+  <p>"Growing" doesn't mean "taking over". Most job ads still ask for SQL, Python, a warehouse, dbt, an orchestrator, Git and a cloud. So learn the basics really well. Then each new tool is just a new twist on something you know.</p>
+{% endraw %}

@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ include.css | default: '/assets/css/site.css' }}?v={{ site.time | date: '%Y%m%d%H%M' }}">
-{% feed_meta %}
+{% if include.learn or page.learn %}<link rel="stylesheet" href="/assets/css/learn.css?v={{ site.time | date: '%Y%m%d%H%M' }}">
+{% endif %}{% feed_meta %}
 <script>
   document.documentElement.classList.add('js');
   try {

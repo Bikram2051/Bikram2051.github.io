@@ -1,0 +1,78 @@
+---
+title: "Data Engineering glossary"
+heading: Glossary
+description: >-
+  The words of data engineering in plain English, each with the lesson that uses it.
+---
+{% raw %}
+  <div class="finder"><label for="gl-q">Find a word</label><input type="search" id="gl-q" autocomplete="off"><span class="cnt" id="gl-n" aria-live="polite"></span></div>
+  <dl class="gloss">
+    <dt id="acid">ACID</dt><dd>A promise: a change happens fully or not at all, and nobody sees half of it. Lessons <a href="/learn/data-engineering/load-a-warehouse/">5</a> and <a href="/learn/data-engineering/spark-and-databricks/">17</a>.</dd>
+    <dt id="ai-ready-data">AI-ready data</dt><dd>Data that comes with proof that it's fit to use: what it means, what was checked, and who may use it. <a href="/learn/data-engineering/ai-ready-data/">Lesson 18</a>.</dd>
+    <dt id="api">API</dt><dd>A fixed way for one program to ask another for something. <a href="/learn/data-engineering/download-the-data/">Lesson 4</a>.</dd>
+    <dt id="artifact-github">Artifact (GitHub)</dt><dd>A file that a GitHub run keeps after it ends, like the exports in <a href="/learn/data-engineering/weekly-refresh/">lesson 14</a>.</dd>
+    <dt id="asset-dagster">Asset (Dagster)</dt><dd>Something a pipeline makes and keeps, such as a table. <a href="/learn/data-engineering/dagster/">Lesson 12</a>.</dd>
+    <dt id="audit-sqlmesh">Audit (SQLMesh)</dt><dd>A check that must pass after a model is built, like a dbt test. S2.</dd>
+    <dt id="backfill">Backfill</dt><dd>Running a pipeline again for old dates, after a fix.</dd>
+    <dt id="bronze-silver-gold">Bronze, silver, gold</dt><dd>Three layers of tables: as it came, cleaned, and ready to use. <a href="/learn/data-engineering/spark-and-databricks/">Lesson 17</a>.</dd>
+    <dt id="catalog-tables">Catalog (tables)</dt><dd>A list of all your tables, and where to find the newest version of each. S1 and <a href="/learn/data-engineering/spark-and-databricks/">lesson 17</a>.</dd>
+    <dt id="ci-cd">CI/CD</dt><dd>A robot checks every change (CI). Then it sends out the ones that pass (CD). <a href="/learn/data-engineering/github-actions/">Lesson 13</a>.</dd>
+    <dt id="ckan">CKAN</dt><dd>Free software that runs many government data sites, and Victoria's is one of them.</dd>
+    <dt id="clone">Clone</dt><dd>To copy a repo from GitHub to your computer and keep the two linked.</dd>
+    <dt id="commit">Commit</dt><dd>A saved snapshot of your files in Git, with a message. <a href="/learn/data-engineering/git-and-github/">Lesson 2</a>.</dd>
+    <dt id="connector">Connector</dt><dd>A ready-made tool that copies data from one system to another, like those in Fivetran. S3.</dd>
+    <dt id="container-image">Container, image</dt><dd>An image is a frozen box with a whole system, your tools and your code in it. A container is that box, running. S3.</dd>
+    <dt id="cron">Cron</dt><dd>A way to write a schedule with five fields. <a href="/learn/data-engineering/weekly-refresh/">Lesson 14</a>.</dd>
+    <dt id="cte">CTE</dt><dd>A step with a name inside a SQL question, written <code>WITH name AS (...)</code>. <a href="/learn/data-engineering/sql-from-zero/">Lesson 6</a>.</dd>
+    <dt id="dag">DAG</dt><dd>Steps joined by one-way arrows, with no loops. It's how dbt and Dagster see your pipeline.</dd>
+    <dt id="data-contract">Data contract</dt><dd>A promise about a table's columns and types that the tool makes you keep. <a href="/learn/data-engineering/dbt-marts-and-metrics/">Lesson 9</a>.</dd>
+    <dt id="data-lake">Data lake</dt><dd>Cheap storage for any kind of file, sorted into folders. <a href="/learn/data-engineering/azure-data-lake/">Lesson 15</a>.</dd>
+    <dt id="dataset-card">Dataset card</dt><dd>A label for a dataset: its columns, source, licence, checks and warnings. <a href="/learn/data-engineering/ai-ready-data/">Lesson 18</a>.</dd>
+    <dt id="dbt-model">dbt model</dt><dd>One <code>.sql</code> file whose <code>SELECT</code> becomes a table or view. <a href="/learn/data-engineering/dbt-clean-the-raw-tables/">Lesson 7</a>.</dd>
+    <dt id="delta-lake">Delta Lake</dt><dd>Parquet files plus a diary of changes. It gives you safe updates and time travel. <a href="/learn/data-engineering/spark-and-databricks/">Lesson 17</a>.</dd>
+    <dt id="dialect">Dialect</dt><dd>One warehouse's own way of spelling SQL. S1.</dd>
+    <dt id="elt-etl">ELT / ETL</dt><dd>ELT loads the raw data, then cleans it in the warehouse. ETL cleans it first. <a href="/learn/data-engineering/load-a-warehouse/">Lesson 5</a>.</dd>
+    <dt id="exit-code">Exit code</dt><dd>The number a program ends with. 0 means it worked, and anything else means it failed. <a href="/learn/data-engineering/one-command-pipeline/">Lesson 11</a>.</dd>
+    <dt id="fact-dimension">Fact / dimension</dt><dd>A fact table holds events you can measure. A dimension table describes things. <a href="/learn/data-engineering/dbt-marts-and-metrics/">Lesson 9</a>.</dd>
+    <dt id="fixture">Fixture</dt><dd>A small set of data where you know the answers. We use one for tests in <a href="/learn/data-engineering/test-every-number/">lesson 10</a>.</dd>
+    <dt id="grain">Grain</dt><dd>What one row of a table stands for.</dd>
+    <dt id="iceberg">Iceberg</dt><dd>An open kind of table: Parquet files, plus lists that say which files make up each version. S1.</dd>
+    <dt id="idempotent">Idempotent</dt><dd>You can run it many times and get the same result. <a href="/learn/data-engineering/download-the-data/">Lesson 4</a>.</dd>
+    <dt id="json">JSON</dt><dd>Text set out as names and values. Most APIs answer in it.</dd>
+    <dt id="ksi">KSI</dt><dd>Killed or seriously injured. In this data, that's injury levels 1 and 2.</dd>
+    <dt id="lakehouse">Lakehouse</dt><dd>Tidy tables that sit on top of a data lake. <a href="/learn/data-engineering/spark-and-databricks/">Lesson 17</a>.</dd>
+    <dt id="lineage">Lineage</dt><dd>What feeds what: the arrows from the first files to the last tables.</dd>
+    <dt id="macro">Macro</dt><dd>A bit of dbt code that writes SQL for you. <a href="/learn/data-engineering/dbt-clean-the-raw-tables/">Lesson 7</a>.</dd>
+    <dt id="managed-identity">Managed identity</dt><dd>An Azure account for a program, with no password. <a href="/learn/data-engineering/azure-sign-in-without-a-password/">Lesson 16</a>.</dd>
+    <dt id="mcp">MCP</dt><dd>Model Context Protocol. A shared way for AI helpers to use tools and data. <a href="/learn/data-engineering/ai-ready-data/">Lesson 18</a>.</dd>
+    <dt id="null">NULL</dt><dd>SQL's way of saying "we don't know". Totals skip it, and that's the trap in <a href="/learn/data-engineering/dbt-rules-and-nulls/">lesson 8</a>.</dd>
+    <dt id="offset-kafka">Offset (Kafka)</dt><dd>A bookmark: how far a program has read in a Kafka topic. S3.</dd>
+    <dt id="oidc">OIDC</dt><dd>OpenID Connect. You sign in with a signed note, not a password. <a href="/learn/data-engineering/azure-sign-in-without-a-password/">Lesson 16</a>.</dd>
+    <dt id="orchestrator">Orchestrator</dt><dd>A tool that runs your steps in order and on time. It tries again and keeps a history. <a href="/learn/data-engineering/dagster/">Lesson 12</a>.</dd>
+    <dt id="parquet">Parquet</dt><dd>A small, fast file type that keeps each column together and knows its type.</dd>
+    <dt id="partition">Partition</dt><dd>One slice of a big table or job, stored or worked on by itself.</dd>
+    <dt id="pull-request">Pull request</dt><dd>A request to merge your branch, with a page where others can check it. <a href="/learn/data-engineering/git-and-github/">Lesson 2</a>.</dd>
+    <dt id="rbac">RBAC</dt><dd>A way to say who gets which rights on what. <a href="/learn/data-engineering/azure-data-lake/">Lesson 15</a>.</dd>
+    <dt id="reconciliation">Reconciliation</dt><dd>Checking your numbers against a second count or source. <a href="/learn/data-engineering/test-every-number/">Lesson 10</a>.</dd>
+    <dt id="repository">Repository</dt><dd>A folder that Git looks after, often with a copy on GitHub.</dd>
+    <dt id="resource-group">Resource group</dt><dd>A box on Azure for things you look after and delete together.</dd>
+    <dt id="runner">Runner</dt><dd>The fresh computer that GitHub uses to run your job.</dd>
+    <dt id="seed">Seed</dt><dd>A small CSV that dbt loads as a table. <a href="/learn/data-engineering/test-every-number/">Lesson 10</a>.</dd>
+    <dt id="semantic-layer">Semantic layer</dt><dd>Each number explained in one place, so every tool works it out the same way. <a href="/learn/data-engineering/ai-ready-data/">Lesson 18</a>.</dd>
+    <dt id="sha-256">SHA-256</dt><dd>A fingerprint for a file. If two files match, their codes match. <a href="/learn/data-engineering/download-the-data/">Lesson 4</a>.</dd>
+    <dt id="snapshot">Snapshot</dt><dd>In this course: one release of the files, in its own folder, with a receipt.</dd>
+    <dt id="spark">Spark</dt><dd>A tool that splits a big job across many computers. <a href="/learn/data-engineering/spark-and-databricks/">Lesson 17</a>.</dd>
+    <dt id="staging-model">Staging model</dt><dd>A dbt model that only cleans and renames one raw table. <a href="/learn/data-engineering/dbt-clean-the-raw-tables/">Lesson 7</a>.</dd>
+    <dt id="state-terraform">State (Terraform)</dt><dd>Terraform's list of what it made. It compares the list with your files to make a plan. S3.</dd>
+    <dt id="tare-weight">Tare weight</dt><dd>How much a vehicle weighs when it's empty.</dd>
+    <dt id="topic-kafka">Topic (Kafka)</dt><dd>A named stream of events in Kafka. S3.</dd>
+    <dt id="transaction">Transaction</dt><dd>A group of changes that all work or all get undone. <a href="/learn/data-engineering/load-a-warehouse/">Lesson 5</a>.</dd>
+    <dt id="transpiler">Transpiler</dt><dd>A tool that rewrites code from one language or accent into another. S1.</dd>
+    <dt id="unity-catalog">Unity Catalog</dt><dd>Databricks' list of tables and folders, and who may use each one. <a href="/learn/data-engineering/spark-and-databricks/">Lesson 17</a>.</dd>
+    <dt id="view">View</dt><dd>A saved question. It runs again each time someone reads it. <a href="/learn/data-engineering/dbt-clean-the-raw-tables/">Lesson 7</a>.</dd>
+    <dt id="virtual-environment">Virtual environment</dt><dd>A private set of Python tools for one project. <a href="/learn/data-engineering/python-project/">Lesson 3</a>.</dd>
+    <dt id="virtual-warehouse-snowflake">Virtual warehouse (Snowflake)</dt><dd>The rented computers that run your Snowflake questions. You pay while they run. S1.</dd>
+    <dt id="window-function">Window function</dt><dd>A sum over a group of rows that keeps every row. You write it with <code>OVER (...)</code>. Lessons <a href="/learn/data-engineering/sql-from-zero/">6</a> and <a href="/learn/data-engineering/dbt-marts-and-metrics/">9</a>.</dd>
+    <dt id="yaml">YAML</dt><dd>A file of settings, with lines like <code>name: value</code>. dbt and GitHub Actions use it.</dd>
+  </dl>
+{% endraw %}

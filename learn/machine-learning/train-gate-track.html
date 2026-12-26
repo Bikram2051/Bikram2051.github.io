@@ -1,0 +1,246 @@
+---
+title: "Train, gate, track"
+description: >-
+  You've run eight experiments. Now you'll turn them into one job. A single command trains the model and checks it against a pass mark you set first.
+---
+{% raw %}
+<p class="hook">What stops a bad model from reaching real people? One line of code: a pass mark.</p>
+  <p class="goal">You've run eight experiments. Now you'll turn them into one job. A single command trains the model and checks it against a pass mark you set first. It writes down the run in MLflow. And it swaps out the model in use only if the new one passed.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>Lessons <a href="/learn/machine-learning/a-line-that-learns/">1</a> to <a href="/learn/machine-learning/neural-network-by-hand/">8</a> were experiments: run it, look, think. A model that people use needs something more. It needs a job that anyone can run, at any time, and get the same kind of result. Three ideas make that safe:</p>
+  <ul>
+    <li><strong>A quality gate.</strong> This is the nurse's final exam. We write down the pass mark <em>before</em> anyone sees the results. The test AUC must be at least 0.65. And the average guess must be within 5 points of what really happened. If the model fails, the old one stays in use.</li>
+    <li><strong>A lab notebook.</strong> MLflow writes down every run: the settings, the data, the scores and the model file. Six months from now, someone may ask, "Which model were we using in December, and how good was it?" You'll have the answer.</li>
+    <li><strong>A registry.</strong> Think of it as a shelf of models that passed. Each one gets a version number under one name, <code>ksi-risk</code>. A label called <code>champion</code> sits on the one in use. To switch to a new model, or back to an old one, you move the label.</li>
+  </ul>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 230" role="img" aria-label="The training job: load features, train on 2012 to 2022, score on 2023 to 2025, then the gate. If it passes: save the model and its card, register a new version and point the champion label at it. If it fails: record the attempt, keep the old model, and exit with an error.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <g data-say="The job loads the features table.">
+          <rect class="box soft" x="16" y="86" width="104" height="56" rx="8"></rect>
+          <text class="t b" x="68" y="110" text-anchor="middle">features</text>
+          <text class="t s" x="68" y="128" text-anchor="middle">dbt table</text>
+        </g>
+        <g data-say="It trains on the older years." data-chip="rows">
+          <line class="edge" x1="120" y1="114" x2="144" y2="114" marker-end="url(#tip)"></line>
+          <rect class="box" x="146" y="86" width="104" height="56" rx="8"></rect>
+          <text class="t b" x="198" y="110" text-anchor="middle">train</text>
+          <text class="t s" x="198" y="128" text-anchor="middle">2012–2022</text>
+        </g>
+        <g data-say="It marks the new model on years it has not seen." data-chip="model">
+          <line class="edge" x1="250" y1="114" x2="274" y2="114" marker-end="url(#tip)"></line>
+          <rect class="box" x="276" y="86" width="104" height="56" rx="8"></rect>
+          <text class="t b" x="328" y="110" text-anchor="middle">score</text>
+          <text class="t s" x="328" y="128" text-anchor="middle">2023–2025</text>
+        </g>
+        <g data-say="The gate compares the marks with the limits you set." data-chip="AUC">
+          <line class="edge" x1="380" y1="114" x2="392" y2="114" marker-end="url(#tip)"></line>
+          <polygon points="452,74 512,114 452,154 392,114" class="box warnbox"></polygon>
+          <text class="t b" x="452" y="118" text-anchor="middle">gate</text>
+        </g>
+        <g data-say="Pass: this exact model is saved, and champion now points to it." data-chip="pass">
+          <path class="edge acc" d="M512,114 L540,114 L540,46 L560,46" marker-end="url(#tip)"></path>
+          <text class="t s acc" x="546" y="104">pass</text>
+          <rect class="box hot" x="560" y="16" width="148" height="62" rx="8"></rect>
+          <text class="t b acc" x="574" y="38">save + register</text>
+          <text class="t s" x="574" y="54">new version, alias</text>
+          <text class="t s" x="574" y="70">champion moves to it</text>
+        </g>
+        <g data-say="Fail: the attempt is written down, and the old model stays." data-chip="fail">
+          <path class="edge" d="M452,154 L452,186 L560,186" marker-end="url(#tip)"></path>
+          <text class="t s" x="462" y="176">fail</text>
+          <rect class="box warnbox" x="560" y="156" width="148" height="62" rx="8"></rect>
+          <text class="t b" x="574" y="178">record the attempt</text>
+          <text class="t s" x="574" y="194">old model stays live</text>
+          <text class="t s" x="574" y="210">job exits with error</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>One rule above all: we ship the very model that we tested. No "quick retrain" after the scores come in.</figcaption>
+  </figure>
+  <div class="widget" id="pm">
+    <h3>Set the pass mark</h3>
+    <p class="wsub">These are our model's real scores. Move the two limits and see if it still gets the job.</p>
+    <div class="controls"><label class="lbl" for="pm-a">The AUC must be at least</label><input type="range" id="pm-a" min="55" max="80" value="65"><b id="pm-av">0.65</b></div>
+    <div class="controls"><label class="lbl" for="pm-g">The guess may be off by up to</label><input type="range" id="pm-g" min="0" max="10" value="5"><b id="pm-gv">5 points</b></div>
+    <div id="pm-bars"></div>
+    <pre class="screen" id="pm-out" aria-live="polite"></pre>
+    <p class="wmsg" id="pm-msg"></p>
+  </div>
+
+  <h2 id="the-code">The code</h2>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\train.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Train the KSI model, check it against a quality gate, record it, save it.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.train</span>
+<span class="ln">mlflow ui --backend-store-uri sqlite:///data/mlflow.db      then open http://localhost:5000</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import json</span>
+<span class="ln">from datetime import datetime, timezone</span>
+<span class="ln"></span>
+<span class="ln">import joblib</span>
+<span class="ln">from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import FEATURES, TARGET, load_features, time_split</span>
+<span class="ln">from ml.models import logistic</span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">MODEL_DIR = settings.DATA / "models"</span>
+<span class="ln">MODEL_NAME = "ksi-risk"</span>
+<span class="ln"><span class="c"># Agreed BEFORE looking at any results, like a pass mark set before the exam.</span></span>
+<span class="ln">GATE = {"min_auc": 0.65, "max_calibration_gap": 0.05}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def evaluate(model, frame):</span>
+<span class="ln">    p = model.predict_proba(frame[FEATURES])[:, 1]</span>
+<span class="ln">    y = frame[TARGET]</span>
+<span class="ln">    return {</span>
+<span class="ln">        "auc": round(float(roc_auc_score(y, p)), 4),</span>
+<span class="ln">        "average_precision": round(float(average_precision_score(y, p)), 4),</span>
+<span class="ln">        "brier": round(float(brier_score_loss(y, p)), 4),</span>
+<span class="ln">        "mean_predicted": round(float(p.mean()), 4),</span>
+<span class="ln">        "actual_rate": round(float(y.mean()), 4),</span>
+<span class="ln">    }</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def gate_problems(metrics):</span>
+<span class="ln">    problems = []</span>
+<span class="ln">    if metrics["auc"] &lt; GATE["min_auc"]:</span>
+<span class="ln">        problems.append(f"AUC {metrics['auc']} is below {GATE['min_auc']}")</span>
+<span class="ln">    gap = abs(metrics["mean_predicted"] - metrics["actual_rate"])</span>
+<span class="ln">    if gap &gt; GATE["max_calibration_gap"]:</span>
+<span class="ln">        problems.append(f"average prediction is off by {gap:.3f} (limit {GATE['max_calibration_gap']})")</span>
+<span class="ln">    return problems</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def track(model, params, metrics, passed, example):</span>
+<span class="ln">    """Record the run in MLflow. Only a model that passed gets a registry version."""</span>
+<span class="ln">    import warnings</span>
+<span class="ln"></span>
+<span class="ln">    import mlflow<span class="c">  # imported here, so the tests (which skip tracking) stay fast</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c">    # MLflow hints that whole-number columns cannot hold blanks. Ours are never blank</span></span>
+<span class="ln"><span class="c">    # (dbt's not_null tests make sure), so we switch off exactly that message.</span></span>
+<span class="ln">    warnings.filterwarnings("ignore", message="Hint: Inferred schema contains integer")</span>
+<span class="ln"></span>
+<span class="ln">    mlflow.set_tracking_uri(f"sqlite:///{(settings.DATA / 'mlflow.db').as_posix()}")</span>
+<span class="ln">    if mlflow.get_experiment_by_name(MODEL_NAME) is None:</span>
+<span class="ln">        mlflow.create_experiment(MODEL_NAME, artifact_location=(settings.DATA / "mlruns").as_uri())</span>
+<span class="ln">    mlflow.set_experiment(MODEL_NAME)</span>
+<span class="ln">    with mlflow.start_run():</span>
+<span class="ln">        mlflow.log_params(params)</span>
+<span class="ln">        mlflow.log_metrics(metrics)</span>
+<span class="ln">        mlflow.set_tag("passed_gate", passed)</span>
+<span class="ln">        info = mlflow.sklearn.log_model(</span>
+<span class="ln">            model, name="model", input_example=example,</span>
+<span class="ln">            pyfunc_predict_fn="predict_proba",<span class="c">  # a risk model answers with probabilities</span></span>
+<span class="ln">            registered_model_name=MODEL_NAME if passed else None,</span>
+<span class="ln">        )</span>
+<span class="ln">    if not passed:</span>
+<span class="ln">        return None</span>
+<span class="ln">    version = info.registered_model_version</span>
+<span class="ln">    mlflow.MlflowClient().set_registered_model_alias(MODEL_NAME, "champion", version)</span>
+<span class="ln">    return version</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def train(df=None, model_dir=MODEL_DIR, track_run=True):</span>
+<span class="ln">    df = load_features() if df is None else df</span>
+<span class="ln">    train_df, test_df = time_split(df)</span>
+<span class="ln">    params = {</span>
+<span class="ln">        "model": "logistic regression",</span>
+<span class="ln">        "C": 0.1,<span class="c">  # lesson 6's choice</span></span>
+<span class="ln">        "snapshot": str(df.snapshot.iloc[0]),</span>
+<span class="ln">        "train_years": f"{train_df.crash_year.min()}-{train_df.crash_year.max()}",</span>
+<span class="ln">        "test_years": f"{test_df.crash_year.min()}-{test_df.crash_year.max()}",</span>
+<span class="ln">        "train_rows": len(train_df),</span>
+<span class="ln">    }</span>
+<span class="ln">    model = logistic(C=params["C"]).fit(train_df[FEATURES], train_df[TARGET])</span>
+<span class="ln">    metrics = evaluate(model, test_df)</span>
+<span class="ln">    problems = gate_problems(metrics)</span>
+<span class="ln">    passed = not problems</span>
+<span class="ln">    card = {</span>
+<span class="ln">        **params, **metrics,</span>
+<span class="ln">        "passed_gate": passed, "problems": problems, "features": FEATURES,</span>
+<span class="ln">        "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),</span>
+<span class="ln">    }</span>
+<span class="ln">    example = train_df[FEATURES].head(3)<span class="c">  # MLflow stores it, so others see what the input looks like</span></span>
+<span class="ln">    card["registry_version"] = track(model, params, metrics, passed, example) if track_run else None</span>
+<span class="ln"></span>
+<span class="ln">    model_dir.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    (model_dir / "last_attempt.json").write_text(json.dumps(card, indent=2))</span>
+<span class="ln">    if passed:<span class="c">  # only a model that passed replaces the one in service</span></span>
+<span class="ln">        joblib.dump(model, model_dir / "ksi_model.joblib")</span>
+<span class="ln">        (model_dir / "ksi_model.json").write_text(json.dumps(card, indent=2))</span>
+<span class="ln">    return card</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    card = train()</span>
+<span class="ln">    for key in ("snapshot", "train_years", "test_years", "auc", "average_precision",</span>
+<span class="ln">                "mean_predicted", "actual_rate"):</span>
+<span class="ln">        print(f"{key:18s} {card[key]}")</span>
+<span class="ln">    if card["passed_gate"]:</span>
+<span class="ln">        print(f"PASSED the gate: saved data/models/ksi_model.joblib "</span>
+<span class="ln">              f"(registry version {card['registry_version']}, alias 'champion')")</span>
+<span class="ln">    else:</span>
+<span class="ln">        print("FAILED the gate. The model in service was NOT replaced:")</span>
+<span class="ln">        for problem in card["problems"]:</span>
+<span class="ln">            print("  -", problem)</span>
+<span class="ln">        raise SystemExit(1)</span></code></pre></figure>
+  <p>The code follows the drawing. <code>evaluate</code> works out five numbers. <code>gate_problems</code> lists each rule that was broken, and an empty list is a pass. <code>track</code> writes to MLflow. <code>train</code> ties them all together. Three small things to notice:</p>
+  <ul>
+    <li>The <strong>card</strong> saved next to the model is a small model card. It holds the data used, the years, the scores, the facts and the training date. The API in <a href="/learn/machine-learning/model-api/">lesson 10</a> reads from it.</li>
+    <li><code>last_attempt.json</code> is written every time, pass or fail. <code>ksi_model.joblib</code> is written only on a pass. So you can always see what the last run did, and a failed run never touches the live model.</li>
+    <li>The <code>warnings.filterwarnings</code> line hides just one MLflow hint, by its exact words. MLflow warns that whole-number columns can't hold blanks. Ours never do, because dbt's <code>not_null</code> tests make sure of it. So read a warning and think about it. If it doesn't matter here, hide <em>only that one</em> and say why. Never hide them all.</li>
+  </ul>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.train</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>2026/12/22 12:47:33 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/22 12:47:33 INFO mlflow.store.db.utils: Updating database tables
+Successfully registered model 'ksi-risk'.
+Created version '1' of model 'ksi-risk'.
+snapshot           ckan_2026-12-14
+train_years        2012-2022
+test_years         2023-2025
+auc                0.702
+average_precision  0.2367
+mean_predicted     0.1353
+actual_rate        0.1096
+PASSED the gate: saved data/models/ksi_model.joblib (registry version 1, alias 'champion')</code></pre></figure>
+  <p>You'll see the first two lines only once, when MLflow makes its database in <code>data\mlflow.db</code>. The training job writes everything under <code>data</code>, and Git already ignores that folder. Now open the notebook:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">mlflow ui --backend-store-uri sqlite:///data/mlflow.db</span></code></pre></figure>
+  <p>Go to <a href="http://localhost:5000">http://localhost:5000</a>. You'll find an experiment called <code>ksi-risk</code> with one run. Open it to see the settings (the data, the years, <code>C</code>), the scores and the saved model. The models page lists <code>ksi-risk</code>, version 1, with the <code>champion</code> label. To stop the page, press Ctrl+C in PowerShell.</p>
+  <p>Now anyone who can reach this notebook can load the champion by name. They don't need to know where the file is. Try it. Start Python with <code>python</code>, then paste this:</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> in a python shell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">import mlflow, pandas as pd</span>
+<span class="ln">mlflow.set_tracking_uri("sqlite:///data/mlflow.db")</span>
+<span class="ln">model = mlflow.pyfunc.load_model("models:/ksi-risk@champion")</span>
+<span class="ln">model.predict(pd.DataFrame([{"weight_gap_kg": 800, "tare_weight_kg": 1100, "vehicle_age_years": 12, "speed_zone": "above 60", "seatbelt": "worn", "initial_impact": "right", "driver_sex": "female", "driver_age_group": "70+"}]))</span></code></pre></figure>
+<figure class="out"><figcaption>You should see</figcaption><pre><code>[[0.32065186 0.67934814]]</code></pre></figure>
+  <p>You get two numbers: the chance of "not KSI" and the chance of "KSI". This driver is in a car 800 kg lighter, on a fast road. They're 70 or older and were hit on the driver's side. The risk is 68%.</p>
+
+  <h2 id="break-it-on-purpose">Break it on purpose</h2>
+  <p>Make the exam harder. In <code>GATE</code>, change <code>0.65</code> to <code>0.75</code>. Then run <code>python -m ml.train</code> again.</p>
+  <figure class="out bad"><figcaption>You should see</figcaption><pre><code>snapshot           ckan_2026-12-14
+train_years        2012-2022
+test_years         2023-2025
+auc                0.702
+average_precision  0.2367
+mean_predicted     0.1353
+actual_rate        0.1096
+FAILED the gate. The model in service was NOT replaced:
+  - AUC 0.702 is below 0.75</code></pre></figure>
+  <p>The job stops with an error code, so a scheduler can tell that it failed. MLflow keeps a note of the run, but gives it no version number. And <code>data\models\ksi_model.joblib</code> wasn't touched. To check, compare <code>trained_at</code> in <code>ksi_model.json</code> and <code>last_attempt.json</code>. Now put the pass mark back to 0.65.</p>
+
+  <div class="quiz" data-quiz="lesson-9">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-9-1"><p class="qtext" id="q-lesson-9-1">Why do we write the pass mark before we train the model?</p><div class="qopts"><button type="button" class="qopt" data-ok>So nobody can lower it to fit a bad score</button><button type="button" class="qopt">The code won't run until a number is there</button><button type="button" class="qopt">It makes the model learn faster</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If you set the pass mark after you see the score, it isn't a pass mark. It's an excuse.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-9-2"><p class="qtext" id="q-lesson-9-2">The model passed. What could still be wrong with it?</p><div class="qopts"><button type="button" class="qopt">Nothing at all. A pass is a pass, and that's final</button><button type="button" class="qopt" data-ok>It could be bad for one group, or hide a leak</button><button type="button" class="qopt">It could be too accurate</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The gate is the least we ask for, not a promise. Lessons 4, 7 and 13 show what can still slip through.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-9-3"><p class="qtext" id="q-lesson-9-3">"Can we go back to last month's model?" What do you do?</p><div class="qopts"><button type="button" class="qopt">Train the old one again and hope that it comes out just the same</button><button type="button" class="qopt">Say it's gone for good</button><button type="button" class="qopt" data-ok>Move the <code>champion</code> label back to the old version</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The registry kept the old version and its scores. For the API, copy that version's files back too.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>MLflow is free and very common. The big clouds sell the same three ideas under other names, in SageMaker, Vertex AI, Azure ML and Databricks. At work you'll hear "champion and challenger". A new model, the challenger, must beat the champion on the same test before it gets the label.</p>
+  </aside>
+{% endraw %}

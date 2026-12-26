@@ -1,0 +1,199 @@
+---
+title: "Serve it as an API"
+description: >-
+  You'll put the model behind a small web API. Any program can send the facts about a driver and get back a risk.
+---
+{% raw %}
+<p class="hook">Any app, in any language, can now ask your model a question. Bad questions get turned away at the door.</p>
+  <p class="goal">You'll put the model behind a small web API. Any program can send the facts about a driver and get back a risk. If a question makes no sense, the API says no, politely, and explains why.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>A model in a file only helps people who can run Python next to that file. An <strong>API</strong> lets anything ask: a web page, a phone app, another team's program. Think of a restaurant. The <strong>menu</strong> says what you can order. That's the schema. The <strong>waiter</strong> takes your order, checks it and brings the food. That's FastAPI. The <strong>kitchen</strong> does the work. That's the model. A good waiter won't carry an order for "a pizza with -40 cheese" to the kitchen. They'll tell you at the table what's wrong with it.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 170" role="img" aria-label="A request with a driver's facts in JSON goes to FastAPI. Pydantic checks it; a bad request is refused with error 422 and a message. A good one goes to the model, which was loaded once at start-up, and a JSON answer with the risk comes back.">
+
+        <g data-say="Some app has a question. It sends the facts about a driver as JSON.">
+          <rect class="box soft" x="16" y="56" width="140" height="58" rx="8"></rect>
+          <text class="t b" x="86" y="80" text-anchor="middle">any app</text>
+          <text class="t s" x="86" y="98" text-anchor="middle">POST /predict, JSON</text>
+        </g>
+        <g data-say="FastAPI checks the order first. Is every fact there, and does it make sense?" data-chip="JSON">
+          <rect class="box hot" x="206" y="30" width="180" height="110" rx="10"></rect>
+          <text class="t b acc" x="220" y="52">FastAPI</text>
+          <line class="edge" x1="156" y1="85" x2="218" y2="77"></line>
+          <rect class="box" x="220" y="62" width="152" height="30" rx="6"></rect>
+          <text class="t" x="296" y="82" text-anchor="middle">check the order</text>
+        </g>
+        <g data-say="A speed zone called fast? The answer is 422 and a reason. The model never sees it." data-chip="no">
+          <path class="edge dash" d="M372,70 C450,30 540,30 598,44"></path>
+          <rect class="box warnbox" x="600" y="20" width="108" height="52" rx="8"></rect>
+          <text class="t b" x="654" y="42" text-anchor="middle">422</text>
+          <text class="t s" x="654" y="60" text-anchor="middle">"speed_zone…"</text>
+        </g>
+        <g data-say="A good order goes to the model, which is already in memory." data-chip="32 numbers">
+          <line class="edge" x1="372" y1="77" x2="434" y2="80"></line>
+          <rect class="box" x="436" y="56" width="130" height="58" rx="8"></rect>
+          <text class="t b" x="501" y="80" text-anchor="middle">model</text>
+          <text class="t s" x="501" y="98" text-anchor="middle">loaded once</text>
+        </g>
+        <g data-say="The model gives one number back." data-chip="0.68">
+          <line class="edge" x1="434" y1="96" x2="374" y2="115"></line>
+          <rect class="box" x="220" y="100" width="152" height="30" rx="6"></rect>
+          <text class="t" x="296" y="120" text-anchor="middle">shape the answer</text>
+        </g>
+        <g data-say="The app gets a clean answer." data-chip="200">
+          <line class="edge acc" x1="220" y1="115" x2="158" y2="100"></line>
+          <rect class="box soft" x="600" y="98" width="108" height="52" rx="8"></rect>
+          <text class="t b" x="654" y="120" text-anchor="middle">200</text>
+          <text class="t s" x="654" y="138" text-anchor="middle">ksi_risk: 0.68</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>The order is checked before the model sees anything. And the model is loaded once, when the server starts, not for each question.</figcaption>
+  </figure>
+
+  <h2 id="the-code">The code</h2>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\serve.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""A small web API: how likely is this driver to be killed or seriously injured?</span>
+<span class="ln"></span>
+<span class="ln">uvicorn ml.serve:app --reload          then open http://localhost:8000/docs</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import json</span>
+<span class="ln">from contextlib import asynccontextmanager</span>
+<span class="ln">from typing import Literal</span>
+<span class="ln"></span>
+<span class="ln">import joblib</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">from fastapi import FastAPI</span>
+<span class="ln">from pydantic import BaseModel, Field</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import FEATURES</span>
+<span class="ln">from ml.train import MODEL_DIR</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Ages "0-4" and "5-12" exist in the data as typing mistakes. The API refuses them.</span></span>
+<span class="ln">AgeGroup = Literal[</span>
+<span class="ln">    "13-15", "16-17", "18-21", "22-25", "26-29", "30-39",</span>
+<span class="ln">    "40-49", "50-59", "60-64", "65-69", "70+", "Unknown",</span>
+<span class="ln">]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class Driver(BaseModel):</span>
+<span class="ln">    """One driver in a two-car crash, described with facts known when the police report is written."""</span>
+<span class="ln"></span>
+<span class="ln">    weight_gap_kg: int = Field(ge=-2900, le=2900, description="other car's weight minus this car's")</span>
+<span class="ln">    tare_weight_kg: int = Field(ge=600, le=3500, description="this car's empty weight")</span>
+<span class="ln">    vehicle_age_years: int = Field(ge=0, le=99)</span>
+<span class="ln">    speed_zone: Literal["60 or less", "above 60", "unknown"]</span>
+<span class="ln">    seatbelt: Literal["worn", "not worn", "not known", "other"]</span>
+<span class="ln">    initial_impact: Literal["front", "rear", "left", "right", "other/unknown"]</span>
+<span class="ln">    driver_sex: Literal["female", "male", "unknown"]</span>
+<span class="ln">    driver_age_group: AgeGroup</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class Prediction(BaseModel):</span>
+<span class="ln">    ksi_risk: float</span>
+<span class="ln">    model_trained_at: str</span>
+<span class="ln">    data_snapshot: str</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def create_app(model_path=MODEL_DIR / "ksi_model.joblib"):</span>
+<span class="ln">    loaded = {}</span>
+<span class="ln"></span>
+<span class="ln">    @asynccontextmanager</span>
+<span class="ln">    async def lifespan(app):</span>
+<span class="ln">        loaded["model"] = joblib.load(model_path)<span class="c">  # once, when the server starts</span></span>
+<span class="ln">        loaded["card"] = json.loads(model_path.with_suffix(".json").read_text())</span>
+<span class="ln">        yield</span>
+<span class="ln"></span>
+<span class="ln">    app = FastAPI(title="Crash KSI risk", lifespan=lifespan)</span>
+<span class="ln"></span>
+<span class="ln">    @app.get("/health")</span>
+<span class="ln">    def health():</span>
+<span class="ln">        card = loaded["card"]</span>
+<span class="ln">        return {"status": "ok", "auc": card["auc"], "trained_at": card["trained_at"],</span>
+<span class="ln">                "snapshot": card["snapshot"]}</span>
+<span class="ln"></span>
+<span class="ln">    @app.post("/predict", response_model=Prediction)</span>
+<span class="ln">    def predict(driver: Driver):</span>
+<span class="ln">        row = pd.DataFrame([driver.model_dump()])[FEATURES]</span>
+<span class="ln">        risk = float(loaded["model"].predict_proba(row)[0, 1])</span>
+<span class="ln">        card = loaded["card"]</span>
+<span class="ln">        return Prediction(ksi_risk=round(risk, 4), model_trained_at=card["trained_at"],</span>
+<span class="ln">                          data_snapshot=card["snapshot"])</span>
+<span class="ln"></span>
+<span class="ln">    return app</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">app = create_app()</span></code></pre></figure>
+  <ul>
+    <li><strong><code>Literal[...]</code></strong> lists the only values you may send. It's the same list the model learned from, minus the two age groups from <a href="/learn/machine-learning/features-and-leakage/">lesson 4</a> that can't be real.</li>
+    <li><strong><code>Field(ge=..., le=...)</code></strong> sets the lowest and highest number. A car must be 600 to 3,500 kg, as in our study rules. So the gap can't be more than 2,900 kg either way.</li>
+    <li><strong><code>lifespan</code></strong> runs once, at the start. It loads the model and its card. If we loaded the model for each question, every answer would be slow.</li>
+    <li><strong><code>create_app</code></strong> builds the app from any model file. The server uses the real model. The tests in <a href="/learn/machine-learning/model-tests/">lesson 11</a> use a small fake one.</li>
+  </ul>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">uvicorn ml.serve:app --reload</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>INFO:     Will watch for changes in these directories: ['C:\\Users\\you\\projects\\vic-crash-pipeline']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [3219] using WatchFiles
+INFO:     Started server process [3221]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.</code></pre></figure>
+  <p><code>--reload</code> starts the server again each time you save a file, which is handy while you build. Now open <a href="http://localhost:8000/docs">http://localhost:8000/docs</a>. FastAPI made this page for you from the code. It shows every question you can ask and every value you can send. Open <strong>POST /predict</strong> and press <strong>Try it out</strong>. Paste this into the request body, then press <strong>Execute</strong>:</p>
+<figure class="code"><figcaption><span>JSON <span class="sep" aria-hidden="true"></span> request body</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">{"weight_gap_kg": 800, "tare_weight_kg": 1100, "vehicle_age_years": 12, "speed_zone": "above 60", "seatbelt": "worn", "initial_impact": "right", "driver_sex": "female", "driver_age_group": "70+"}</span></code></pre></figure>
+  <figure class="out"><figcaption>Response body</figcaption><pre><code>{"ksi_risk":0.6793,"model_trained_at":"2026-12-22T01:47:32+00:00","data_snapshot":"ckan_2026-12-14"}</code></pre></figure>
+  <p>It's the same 68% as in <a href="/learn/machine-learning/train-gate-track/">lesson 9</a>. The answer also says when the model was trained, and on which data. So anyone holding this answer can trace it back. Now try a driver aged 30 to 39 in the heavier car, on a 60 road, hit from the front:</p>
+<figure class="code"><figcaption><span>JSON <span class="sep" aria-hidden="true"></span> request body</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">{"weight_gap_kg": -800, "tare_weight_kg": 1900, "vehicle_age_years": 3, "speed_zone": "60 or less", "seatbelt": "worn", "initial_impact": "front", "driver_sex": "male", "driver_age_group": "30-39"}</span></code></pre></figure>
+  <figure class="out"><figcaption>Response body</figcaption><pre><code>{"ksi_risk":0.0448,"model_trained_at":"2026-12-22T01:47:32+00:00","data_snapshot":"ckan_2026-12-14"}</code></pre></figure>
+  <p>This driver's risk is only 4.5%. Now be naughty: send <code>"speed_zone": "fast"</code>, which isn't on the menu.</p>
+  <figure class="out bad"><figcaption>Response body (code 422)</figcaption><pre><code>{
+    "detail": [
+        {
+            "type": "literal_error",
+            "loc": [
+                "body",
+                "speed_zone"
+            ],
+            "msg": "Input should be '60 or less', 'above 60' or 'unknown'",
+            "input": "fast",
+            "ctx": {
+                "expected": "'60 or less', 'above 60' or 'unknown'"
+            }
+        }
+    ]
+}</code></pre></figure>
+  <p>It said no before the model saw anything. And it told you which field is wrong and what it accepts. Here's the same call from PowerShell:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">$driver = '{"weight_gap_kg": 800, "tare_weight_kg": 1100, "vehicle_age_years": 12, "speed_zone": "above 60", "seatbelt": "worn", "initial_impact": "right", "driver_sex": "female", "driver_age_group": "70+"}'</span>
+<span class="ln">Invoke-RestMethod -Method Post -Uri http://localhost:8000/predict -ContentType "application/json" -Body $driver</span></code></pre></figure>
+  <p>PowerShell prints the three fields as a small table. To stop the server, press Ctrl+C in its window.</p>
+
+  <div class="widget" id="ap">
+    <h3>Ask the model yourself</h3>
+    <p class="wsub">This is the real model from lesson 9, running right here on the page. Change a fact and watch the risk move.</p>
+    <div class="pred">
+      <label>My car's weight in kg<input type="number" id="ap-t" min="600" max="3500" step="50" value="1100"></label>
+      <label>The other car's weight in kg<input type="number" id="ap-o" min="600" max="3500" step="50" value="1900"></label>
+      <label>My car's age in years<input type="number" id="ap-v" min="0" max="99" step="1" value="12"></label>
+      <label>Speed zone<select id="ap-speed_zone"><option>60 or less</option><option selected>above 60</option><option>unknown</option></select></label>
+      <label>Seatbelt<select id="ap-seatbelt"><option selected>worn</option><option>not worn</option><option>not known</option><option>other</option></select></label>
+      <label>Hit first on the<select id="ap-initial_impact"><option>front</option><option>rear</option><option>left</option><option selected>right</option><option>other/unknown</option></select></label>
+      <label>Driver's sex<select id="ap-driver_sex"><option selected>female</option><option>male</option><option>unknown</option></select></label>
+      <label>Driver's age group<select id="ap-driver_age_group"><option>13-15</option><option>16-17</option><option>18-21</option><option>22-25</option><option>26-29</option><option>30-39</option><option>40-49</option><option>50-59</option><option>60-64</option><option>65-69</option><option selected>70+</option><option>Unknown</option></select></label>
+    </div>
+    <p class="wbig" id="ap-p" aria-live="polite"></p>
+    <pre class="screen" id="ap-out"></pre>
+    <p class="wmsg" id="ap-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">This is a class exercise. It shows patterns in old police reports, not what will happen to you. Please don't use it to make a choice about a real person.</p>
+  <div class="quiz" data-quiz="lesson-10">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-10-1"><p class="qtext" id="q-lesson-10-1">Someone asks for a risk for a driver aged 0 to 4. Why not just let the model guess?</p><div class="qopts"><button type="button" class="qopt">The model would crash, because it has never met a number as small as 0</button><button type="button" class="qopt" data-ok>A sure-sounding answer to a silly question is worse than an error</button><button type="button" class="qopt">Children are always safe</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The API turns it away at the door. A loud "no" is easy to fix. A quiet wrong answer isn't.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-10-2"><p class="qtext" id="q-lesson-10-2">Why load the model once at the start, and not for each question?</p><div class="qopts"><button type="button" class="qopt" data-ok>Reading it from disk each time would make every answer slow</button><button type="button" class="qopt">The file can only be opened once, and then it locks itself for good</button><button type="button" class="qopt">FastAPI doesn't allow it</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It would still work, and that's the danger. You'd only notice when lots of people started using it.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-10-3"><p class="qtext" id="q-lesson-10-3">Why does each answer say when the model was trained?</p><div class="qopts"><button type="button" class="qopt">To show people how clever the model is, so they trust it</button><button type="button" class="qopt">The law says so in every country</button><button type="button" class="qopt" data-ok>So you can trace an answer back to its model and data</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>When someone asks, "Why did it say 68% in March?", you can find out.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>This is called "online" scoring: one question, one answer, in a blink. The other kind is "batch" scoring. It scores every record in one go, say once a night, and saves the results in a table. You'll do that in <a href="/learn/machine-learning/dagster/">lesson 12</a>. The next step at work is to pack the API in a Docker container. Then it runs the same way on a laptop and in the cloud.</p>
+  </aside>
+{% endraw %}

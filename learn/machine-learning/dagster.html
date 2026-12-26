@@ -1,0 +1,233 @@
+---
+title: "Put it on Dagster"
+description: >-
+  You'll add the model to the Dagster pipeline you already have. It becomes two new boxes after ml_driver_features.
+---
+{% raw %}
+<p class="hook">Your model joins the pipeline. And one red check can stop it cold.</p>
+  <p class="goal">You'll add the model to the Dagster pipeline you already have. It becomes two new boxes after <code>ml_driver_features</code>. The pass mark becomes a check that stops a bad model before it scores anyone. And the model gets a job of its own.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>To Dagster, a trained model is just one more <strong>asset</strong>: a thing made from other things. It's made from the features table. Then one more asset uses the model to score every driver. It saves the risks in the warehouse, where a dashboard or a person can use them. That's <strong>batch scoring</strong>, the other half of <a href="/learn/machine-learning/model-api/">lesson 10</a>'s one-at-a-time scoring.</p>
+  <p>The pass mark becomes an <strong>asset check</strong> on the model. We mark it <code>blocking</code>. So if the check fails, everything after it in that run stops. No model, no new scores.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 210" role="img" aria-label="The Dagster asset graph. The ingest group feeds the dbt models, which end in ml_driver_features. The new ml group holds ksi_model, with its blocking check passed_quality_gate, and driver_risk_scores after it. The everything job covers ingest and dbt every week; train_and_score covers the ml group.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <rect class="box soft" x="12" y="20" width="470" height="170" rx="12"></rect>
+        <rect class="box warnbox" x="500" y="20" width="208" height="170" rx="12"></rect>
+        <g data-say="Every Monday, the job called everything downloads the files.">
+          <text class="t s" x="24" y="40">job: everything (Mondays at 7 am)</text>
+          <rect class="box" x="28" y="80" width="110" height="50" rx="8"></rect>
+          <text class="t b" x="83" y="102" text-anchor="middle">csv_snapshot</text>
+          <text class="t s" x="83" y="119" text-anchor="middle">+ raw tables</text>
+        </g>
+        <g data-say="dbt builds its tables again." data-chip="CSV">
+          <line class="edge" x1="138" y1="105" x2="168" y2="105" marker-end="url(#tip)"></line>
+          <rect class="box" x="170" y="80" width="130" height="50" rx="8"></rect>
+          <text class="t b" x="235" y="102" text-anchor="middle">dbt models</text>
+          <text class="t s" x="235" y="119" text-anchor="middle">staging … marts</text>
+        </g>
+        <g data-say="That refreshes the features table your model learns from." data-chip="tables">
+          <line class="edge" x1="300" y1="105" x2="328" y2="105" marker-end="url(#tip)"></line>
+          <rect class="box hot" x="330" y="80" width="140" height="50" rx="8"></rect>
+          <text class="t b acc" x="400" y="102" text-anchor="middle">ml_driver_</text>
+          <text class="t b acc" x="400" y="119" text-anchor="middle">features</text>
+        </g>
+        <g data-say="When you ask for it, a second job trains the model." data-chip="features">
+          <line class="edge acc" x1="470" y1="100" x2="514" y2="84" marker-end="url(#tip)"></line>
+          <text class="t s" x="512" y="40">job: train_and_score (on demand)</text>
+          <rect class="box" x="516" y="56" width="176" height="50" rx="8"></rect>
+          <text class="t b" x="604" y="78" text-anchor="middle">ksi_model</text>
+          <text class="t s" x="604" y="95" text-anchor="middle">check: passed_quality_gate</text>
+        </g>
+        <g data-say="The orange dot is the gate. A worse model stops here.">
+          <line class="edge" x1="604" y1="106" x2="604" y2="126"></line>
+          <circle cx="604" cy="116" r="6" class="flag"></circle>
+        </g>
+        <g data-say="Only a model that passes gets to write new scores.">
+          <rect class="box" x="516" y="128" width="176" height="44" rx="8"></rect>
+          <text class="t b" x="604" y="155" text-anchor="middle">driver_risk_scores</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>The orange dot is the blocking check. If it fails, <code>driver_risk_scores</code> doesn't run, and the old scores stay where they are.</figcaption>
+  </figure>
+  <div class="widget" id="bk">
+    <h3>Flip the switch: blocking or not?</h3>
+    <p class="wsub">Give the model a good day or a bad day. Then see what a blocking check changes.</p>
+    <div class="controls"><span class="lbl">The new model</span><span class="seg" id="bk-m"><button type="button" aria-pressed="false" data-v="ok">passes</button><button type="button" aria-pressed="true" data-v="bad">fails</button></span></div>
+    <div class="controls"><span class="lbl">The check is</span><span class="seg" id="bk-b"><button type="button" aria-pressed="true" data-v="yes">blocking</button><button type="button" aria-pressed="false" data-v="no">not blocking</button></span></div>
+    <ol class="steps-list" id="bk-steps"></ol>
+    <p class="wmsg" id="bk-msg" aria-live="polite"></p>
+  </div>
+  <p>Why give the model its own job? New data changes the facts. A new model changes what we tell everyone. So many teams retrain only when a person decides to, after reading a report like the one in <a href="/learn/machine-learning/monitoring/">lesson 13</a>. Once you trust the pass mark, you can put it on a schedule with one line.</p>
+
+  <h2 id="the-code">The code</h2>
+  <p>Green lines are new since Data Engineering A–Z.</p>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> pipeline\defs.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln add">"""Lesson 12: the pipeline as Dagster assets, refreshed every week (and ML lesson 12: the model).</span>
+<span class="ln"></span>
+<span class="ln">dagster dev -m pipeline.defs        then open http://localhost:3000</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln add">import json</span>
+<span class="ln add"></span>
+<span class="ln">from dagster import (</span>
+<span class="ln">    AssetCheckResult,</span>
+<span class="ln add">    AssetCheckSpec,</span>
+<span class="ln">    AssetExecutionContext,</span>
+<span class="ln">    AssetKey,</span>
+<span class="ln">    AssetSelection,</span>
+<span class="ln">    AssetSpec,</span>
+<span class="ln">    Config,</span>
+<span class="ln">    Definitions,</span>
+<span class="ln">    MaterializeResult,</span>
+<span class="ln">    ScheduleDefinition,</span>
+<span class="ln">    asset,</span>
+<span class="ln">    asset_check,</span>
+<span class="ln">    define_asset_job,</span>
+<span class="ln">    multi_asset,</span>
+<span class="ln">)</span>
+<span class="ln">from dagster_dbt import DbtCliResource, DbtProject, dbt_assets</span>
+<span class="ln"></span>
+<span class="ln add">from ml import train as ml_train</span>
+<span class="ln">from pipeline import ingest, load, reconcile, settings</span>
+<span class="ln"></span>
+<span class="ln">dbt_project = DbtProject(project_dir=settings.DBT_DIR)</span>
+<span class="ln">dbt_project.prepare_if_dev()<span class="c">  # under `dagster dev`, runs `dbt parse` so the models are known</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class SnapshotConfig(Config):</span>
+<span class="ln">    folder: str = ""<span class="c">  # empty: download from the portal. Or a folder holding the 3 CSVs</span></span>
+<span class="ln">    name: str = ""<span class="c">  # the snapshot name when you give a folder, e.g. sample</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@asset(group_name="ingest", description="The three crash CSVs and their receipt (manifest.json).")</span>
+<span class="ln">def csv_snapshot(config: SnapshotConfig) -&gt; MaterializeResult:</span>
+<span class="ln">    if config.folder:</span>
+<span class="ln">        folder = ingest.from_folder(config.folder, config.name or "local")</span>
+<span class="ln">    else:</span>
+<span class="ln">        folder = ingest.from_portal()</span>
+<span class="ln">    return MaterializeResult(metadata={"snapshot": folder.name})</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># One step, three tables. Their names match the dbt source raw.accident etc.,</span></span>
+<span class="ln"><span class="c"># which is how Dagster joins this step to the dbt models in one graph.</span></span>
+<span class="ln">@multi_asset(</span>
+<span class="ln">    specs=[</span>
+<span class="ln">        AssetSpec(AssetKey(["raw", table]), deps=[csv_snapshot], group_name="ingest")</span>
+<span class="ln">        for table in settings.TABLES</span>
+<span class="ln">    ]</span>
+<span class="ln">)</span>
+<span class="ln">def raw_tables():</span>
+<span class="ln">    load.load()</span>
+<span class="ln">    for table in settings.TABLES:</span>
+<span class="ln">        yield MaterializeResult(asset_key=AssetKey(["raw", table]))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@dbt_assets(manifest=dbt_project.manifest_path)</span>
+<span class="ln">def dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):</span>
+<span class="ln">    yield from dbt.cli(["build"], context=context).stream()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">@asset_check(asset=AssetKey("rpt_metrics"), description="A pandas recount agrees with every dbt number.")</span>
+<span class="ln">def recount_agrees() -&gt; AssetCheckResult:</span>
+<span class="ln">    rows = reconcile.compare()</span>
+<span class="ln">    different = [metric for metric, sql_value, pandas_value in rows if sql_value != pandas_value]</span>
+<span class="ln">    return AssetCheckResult(</span>
+<span class="ln">        passed=not different,</span>
+<span class="ln">        metadata={"numbers compared": len(rows), "different": ", ".join(different) or "none"},</span>
+<span class="ln">    )</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln add"><span class="c"># ML lesson 12: the model as two more assets, after the dbt model they learn from.</span></span>
+<span class="ln add">@asset(</span>
+<span class="ln add">    group_name="ml",</span>
+<span class="ln add">    deps=[AssetKey("ml_driver_features")],</span>
+<span class="ln add">    check_specs=[AssetCheckSpec("passed_quality_gate", asset="ksi_model", blocking=True)],</span>
+<span class="ln add">    description="Trains the KSI model. It replaces the one in service only if it passes the gate.",</span>
+<span class="ln add">)</span>
+<span class="ln add">def ksi_model() -&gt; MaterializeResult:</span>
+<span class="ln add">    card = ml_train.train()</span>
+<span class="ln add">    return MaterializeResult(</span>
+<span class="ln add">        metadata={key: card[key] for key in ("snapshot", "auc", "mean_predicted", "actual_rate")},</span>
+<span class="ln add">        check_results=[</span>
+<span class="ln add">            AssetCheckResult(</span>
+<span class="ln add">                check_name="passed_quality_gate",</span>
+<span class="ln add">                passed=card["passed_gate"],</span>
+<span class="ln add">                metadata={"problems": "; ".join(card["problems"]) or "none"},</span>
+<span class="ln add">            )</span>
+<span class="ln add">        ],</span>
+<span class="ln add">    )</span>
+<span class="ln add"></span>
+<span class="ln add"></span>
+<span class="ln add">@asset(group_name="ml", deps=[ksi_model], description="Every driver's predicted risk, back in the warehouse.")</span>
+<span class="ln add">def driver_risk_scores() -&gt; MaterializeResult:</span>
+<span class="ln add">    import duckdb</span>
+<span class="ln add">    import joblib</span>
+<span class="ln add"></span>
+<span class="ln add">    from ml.data import FEATURES</span>
+<span class="ln add"></span>
+<span class="ln add">    model = joblib.load(ml_train.MODEL_DIR / "ksi_model.joblib")</span>
+<span class="ln add">    card = json.loads((ml_train.MODEL_DIR / "ksi_model.json").read_text())</span>
+<span class="ln add">    with duckdb.connect(str(settings.WAREHOUSE)) as con:</span>
+<span class="ln add">        drivers = con.sql("select * from ml_driver_features").df()</span>
+<span class="ln add">        scores = drivers[["driver_key"]].assign(</span>
+<span class="ln add">            ksi_risk=model.predict_proba(drivers[FEATURES])[:, 1],</span>
+<span class="ln add">            model_trained_at=card["trained_at"],</span>
+<span class="ln add">        )</span>
+<span class="ln add">        con.execute("create or replace table driver_risk_scores as select * from scores")</span>
+<span class="ln add">    return MaterializeResult(metadata={"rows": len(scores)})</span>
+<span class="ln add"></span>
+<span class="ln add"></span>
+<span class="ln add"><span class="c"># The data pipeline runs every week. The model has its own job, run when you choose.</span></span>
+<span class="ln add">everything = define_asset_job("everything", selection=AssetSelection.all() - AssetSelection.groups("ml"))</span>
+<span class="ln add">train_and_score = define_asset_job("train_and_score", selection=AssetSelection.groups("ml"))</span>
+<span class="ln"></span>
+<span class="ln">weekly = ScheduleDefinition(</span>
+<span class="ln">    job=everything,</span>
+<span class="ln">    cron_schedule="0 7 * * 1",<span class="c">  # 7 am every Monday</span></span>
+<span class="ln">    execution_timezone="Australia/Melbourne",</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">defs = Definitions(</span>
+<span class="ln add">    assets=[csv_snapshot, raw_tables, dbt_models, ksi_model, driver_risk_scores],</span>
+<span class="ln">    asset_checks=[recount_agrees],</span>
+<span class="ln add">    jobs=[everything, train_and_score],</span>
+<span class="ln">    schedules=[weekly],</span>
+<span class="ln">    resources={"dbt": DbtCliResource(project_dir=dbt_project)},</span>
+<span class="ln">)</span></code></pre></figure>
+  <ul>
+    <li><code>deps=[AssetKey("ml_driver_features")]</code> tells the model where it belongs. Dagster names each dbt table after its dbt file, so we use the same name here.</li>
+    <li><code>check_specs</code> says "there will be a check". <code>check_results</code> gives its result, in the same step. It comes from the card that <code>train()</code> hands back, so nothing has to be worked out twice.</li>
+    <li><code>AssetSelection.all() - AssetSelection.groups("ml")</code> keeps the weekly job just as it was. Without that minus sign, the next weekly run would train a new model too.</li>
+    <li>In <code>driver_risk_scores</code>, the SQL reads from <code>scores</code>. That's a pandas table in Python, not in the database! DuckDB can find it by its name. So saving the results takes one line.</li>
+  </ul>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">dagster dev -m pipeline.defs</span></code></pre></figure>
+  <p>Open <a href="http://localhost:3000">http://localhost:3000</a>. The graph now has an <strong>ml</strong> group after <code>ml_driver_features</code>. Under <strong>Jobs</strong>, open <code>train_and_score</code> and press <strong>Materialize all</strong>. When it's done, the check on <code>ksi_model</code> shows as passed. You can see the AUC and the data it used there too. You can also run it without the web page:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">dagster job execute -m pipeline.defs -j train_and_score</span></code></pre></figure>
+<figure class="out"><figcaption>You should see (the key lines, shortened)</figcaption><pre><code>... ksi_model - ASSET_CHECK_EVALUATION - Asset check 'passed_quality_gate' on 'ksi_model' passed.
+... ksi_model - STEP_SUCCESS - Finished execution of step "ksi_model" in 5.34s.
+... driver_risk_scores - STEP_SUCCESS - Finished execution of step "driver_risk_scores" in 468ms.
+... RUN_SUCCESS - Finished execution of run for "train_and_score".</code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select count(*) as drivers, round(avg(ksi_risk), 3) as average_risk from driver_risk_scores'))"</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>┌─────────┬──────────────┐
+│ drivers │ average_risk │
+│  int64  │    double    │
+├─────────┼──────────────┤
+│  128218 │        0.136 │
+└─────────┴──────────────┘</code></pre></figure>
+  <p>All 128,218 drivers now have a risk score in the warehouse, with a stamp that says which model made it. The run also trained and saved a new model version in MLflow. It's version 2 if you trained once in <a href="/learn/machine-learning/train-gate-track/">lesson 9</a>. That's because Dagster called the same <code>train()</code>.</p>
+
+  <div class="quiz" data-quiz="lesson-12">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-12-1"><p class="qtext" id="q-lesson-12-1">What does "blocking" add to a check?</p><div class="qopts"><button type="button" class="qopt">It makes the check run before all the others</button><button type="button" class="qopt" data-ok>If it fails, everything after it stops</button><button type="button" class="qopt">It hides the result</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A normal check only tells you that something is wrong. A blocking check makes sure nothing gets built on top of it.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-12-2"><p class="qtext" id="q-lesson-12-2">The API can score one driver. Why score all 128,218 at once too?</p><div class="qopts"><button type="button" class="qopt" data-ok>Lots of people want the whole list, like for a dashboard</button><button type="button" class="qopt">The API can only be used once</button><button type="button" class="qopt">It makes the model better at guessing each time you run it</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>One batch is much cheaper than 128,218 calls. And the scores sit right next to the rest of the data.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-12-3"><p class="qtext" id="q-lesson-12-3">Someone renames the dbt table, but not in the ML code. What's the scary part?</p><div class="qopts"><button type="button" class="qopt">A loud error stops everything, and nobody can work until it's fixed</button><button type="button" class="qopt">The computer slows down</button><button type="button" class="qopt" data-ok>No error at all. The model keeps learning from an old table</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The old table is still there, so nothing breaks. Search the whole repo when you rename something.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Other teams do this with Airflow, Prefect or a cloud ML service. The steps are the same: make the facts, train with a pass mark, score everyone. Some retrain on a schedule. Others wait until a report says it's time. When it all runs by itself, people call it "continuous training". You now have every piece of it in one repo.</p>
+  </aside>
+{% endraw %}

@@ -1,0 +1,153 @@
+---
+title: "Open the box"
+description: >-
+  People will ask you three things about any model. What does it look at? How does each fact change the answer? Does it work equally well for everyone?
+---
+{% raw %}
+<p class="hook">Drivers with "seatbelt: not known" got hurt less often than drivers who wore one. So should you unbuckle?</p>
+  <p class="goal">People will ask you three things about any model. What does it look at? How does each fact change the answer? Does it work equally well for everyone? In this lesson you'll answer all three. Then you'll meet a column where the pattern is real, but the obvious reason is wrong.</p>
+
+  <h2 id="which-facts-matter-shuffle-one-and-see">Which facts matter? Shuffle one and see</h2>
+  <p>Take the test drivers and shuffle one column, like speed zone. Now each driver has someone else's speed zone. The rest stays true. If the model gets much worse, it was leaning on that column. If nothing changes, it wasn't. Do this for each column and you have a ranking. It's called <strong>permutation importance</strong>, and it works for any kind of model.</p>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">How much the test AUC drops when one column is shuffled</p><div class="chart-scroll"><svg class="bc" viewBox="0 0 720 256" role="img" aria-label="How much the test AUC drops when one column is shuffled"><text class="lab" x="160" y="23" text-anchor="end">speed_zone</text><path class="bar" d="M170,12 H626.0 A4,4 0 0 1 630.0,16 V22 A4,4 0 0 1 626.0,26 H170 Z"><title>speed_zone: 0.051</title></path><text class="val" x="638.0" y="23">0.051</text><text class="lab" x="160" y="53" text-anchor="end">driver_age_group</text><path class="bar" d="M170,42 H567.1 A4,4 0 0 1 571.1,46 V52 A4,4 0 0 1 567.1,56 H170 Z"><title>driver_age_group: 0.044</title></path><text class="val" x="579.1" y="53">0.044</text><text class="lab" x="160" y="83" text-anchor="end">weight_gap_kg</text><path class="bar" d="M170,72 H546.3 A4,4 0 0 1 550.3,76 V82 A4,4 0 0 1 546.3,86 H170 Z"><title>weight_gap_kg: 0.042</title></path><text class="val" x="558.3" y="83">0.042</text><text class="lab" x="160" y="113" text-anchor="end">initial_impact</text><path class="bar" d="M170,102 H317.2 A4,4 0 0 1 321.2,106 V112 A4,4 0 0 1 317.2,116 H170 Z"><title>initial_impact: 0.017</title></path><text class="val" x="329.2" y="113">0.017</text><text class="lab" x="160" y="143" text-anchor="end">driver_sex</text><path class="bar" d="M170,132 H277.4 A4,4 0 0 1 281.4,136 V142 A4,4 0 0 1 277.4,146 H170 Z"><title>driver_sex: 0.012</title></path><text class="val" x="289.4" y="143">0.012</text><text class="lab" x="160" y="173" text-anchor="end">seatbelt</text><path class="bar" d="M170,162 H238.4 A4,4 0 0 1 242.4,166 V172 A4,4 0 0 1 238.4,176 H170 Z"><title>seatbelt: 0.008</title></path><text class="val" x="250.4" y="173">0.008</text><text class="lab" x="160" y="203" text-anchor="end">vehicle_age_years</text><path class="bar" d="M170,192 H176.0 A4,4 0 0 1 180.0,196 V202 A4,4 0 0 1 176.0,206 H170 Z"><title>vehicle_age_years: 0.001</title></path><text class="val" x="188.0" y="203">0.001</text><text class="lab" x="160" y="233" text-anchor="end">tare_weight_kg</text><text class="val" x="178.0" y="233">0.000</text></svg></div></div><figcaption>Speed zone, age group and weight gap do most of the work. The car's own weight adds nothing once the model knows the gap.</figcaption></figure>
+  <p>Speed zone, age group and weight gap do most of the work. Now look at the bottom: the car's own weight scores zero. Weight still matters in a crash, of course. But once the model knows the <em>gap</em>, your own weight tells it nothing new.</p>
+
+  <h2 id="how-does-one-fact-move-the-answer">How does one fact move the answer?</h2>
+  <p>Let's play "what if". What if every test driver had a weight gap of −1,500 kg? Work out the average risk. Now try −1,400, and keep going up to +1,500. The rest stays as it was. So the curve shows what the weight gap does, all by itself. This is called <strong>partial dependence</strong>.</p>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">Average predicted risk if every driver had this weight gap</p><div class="chart-scroll"><svg id="c-pd" class="lc" viewBox="0 0 720 300" role="img" aria-label="Average predicted risk if every driver had this weight gap"><line class="grid" x1="64" x2="570" y1="258.0" y2="258.0"/><text class="axis" x="56" y="262.0" text-anchor="end">0%</text><line class="grid" x1="64" x2="570" y1="183.0" y2="183.0"/><text class="axis" x="56" y="187.0" text-anchor="end">10%</text><line class="grid" x1="64" x2="570" y1="108.0" y2="108.0"/><text class="axis" x="56" y="112.0" text-anchor="end">20%</text><line class="grid" x1="64" x2="570" y1="33.0" y2="33.0"/><text class="axis" x="56" y="37.0" text-anchor="end">30%</text><text class="axis" x="64.0" y="278" text-anchor="middle">-1,500</text><text class="axis" x="148.3" y="278" text-anchor="middle">-1,000</text><text class="axis" x="232.7" y="278" text-anchor="middle">-500</text><text class="axis" x="317.0" y="278" text-anchor="middle">0</text><text class="axis" x="401.3" y="278" text-anchor="middle">+500</text><text class="axis" x="485.7" y="278" text-anchor="middle">+1,000</text><text class="axis" x="570.0" y="278" text-anchor="middle">+1,500</text><text class="axis ttl" x="64" y="296">weight gap in kg (other car minus mine)</text><path class="s s1" d="M64.0,221.3 L80.9,218.8 L97.7,216.0 L114.6,213.2 L131.5,210.1 L148.3,206.8 L165.2,203.3 L182.1,199.6 L198.9,195.7 L215.8,191.6 L232.7,187.2 L249.5,182.6 L266.4,177.8 L283.3,172.6 L300.1,167.2 L317.0,161.5 L333.9,155.6 L350.7,149.2 L367.6,142.7 L384.5,135.8 L401.3,128.7 L418.2,121.2 L435.1,113.4 L451.9,105.2 L468.8,96.8 L485.7,88.0 L502.5,79.0 L519.4,69.7 L536.3,60.0 L553.1,50.0 L570.0,39.8"/><circle class="hit" cx="64.0" cy="221.3" r="6"><title>predicted risk, -1,500: 5%</title></circle><circle class="hit" cx="80.9" cy="218.8" r="6"><title>predicted risk, -1,400: 5%</title></circle><circle class="hit" cx="97.7" cy="216.0" r="6"><title>predicted risk, -1,300: 6%</title></circle><circle class="hit" cx="114.6" cy="213.2" r="6"><title>predicted risk, -1,200: 6%</title></circle><circle class="hit" cx="131.5" cy="210.1" r="6"><title>predicted risk, -1,100: 6%</title></circle><circle class="hit" cx="148.3" cy="206.8" r="6"><title>predicted risk, -1,000: 7%</title></circle><circle class="hit" cx="165.2" cy="203.3" r="6"><title>predicted risk, -900: 7%</title></circle><circle class="hit" cx="182.1" cy="199.6" r="6"><title>predicted risk, -800: 8%</title></circle><circle class="hit" cx="198.9" cy="195.7" r="6"><title>predicted risk, -700: 8%</title></circle><circle class="hit" cx="215.8" cy="191.6" r="6"><title>predicted risk, -600: 9%</title></circle><circle class="hit" cx="232.7" cy="187.2" r="6"><title>predicted risk, -500: 9%</title></circle><circle class="hit" cx="249.5" cy="182.6" r="6"><title>predicted risk, -400: 10%</title></circle><circle class="hit" cx="266.4" cy="177.8" r="6"><title>predicted risk, -300: 11%</title></circle><circle class="hit" cx="283.3" cy="172.6" r="6"><title>predicted risk, -200: 11%</title></circle><circle class="hit" cx="300.1" cy="167.2" r="6"><title>predicted risk, -100: 12%</title></circle><circle class="hit" cx="317.0" cy="161.5" r="6"><title>predicted risk, 0: 13%</title></circle><circle class="hit" cx="333.9" cy="155.6" r="6"><title>predicted risk, 100: 14%</title></circle><circle class="hit" cx="350.7" cy="149.2" r="6"><title>predicted risk, 200: 14%</title></circle><circle class="hit" cx="367.6" cy="142.7" r="6"><title>predicted risk, 300: 15%</title></circle><circle class="hit" cx="384.5" cy="135.8" r="6"><title>predicted risk, 400: 16%</title></circle><circle class="hit" cx="401.3" cy="128.7" r="6"><title>predicted risk, +500: 17%</title></circle><circle class="hit" cx="418.2" cy="121.2" r="6"><title>predicted risk, 600: 18%</title></circle><circle class="hit" cx="435.1" cy="113.4" r="6"><title>predicted risk, 700: 19%</title></circle><circle class="hit" cx="451.9" cy="105.2" r="6"><title>predicted risk, 800: 20%</title></circle><circle class="hit" cx="468.8" cy="96.8" r="6"><title>predicted risk, 900: 21%</title></circle><circle class="hit" cx="485.7" cy="88.0" r="6"><title>predicted risk, +1,000: 23%</title></circle><circle class="hit" cx="502.5" cy="79.0" r="6"><title>predicted risk, 1,100: 24%</title></circle><circle class="hit" cx="519.4" cy="69.7" r="6"><title>predicted risk, 1,200: 25%</title></circle><circle class="hit" cx="536.3" cy="60.0" r="6"><title>predicted risk, 1,300: 26%</title></circle><circle class="hit" cx="553.1" cy="50.0" r="6"><title>predicted risk, 1,400: 28%</title></circle><circle class="hit" cx="570.0" cy="39.8" r="6"><title>predicted risk, +1,500: 29%</title></circle><text class="dl s1" x="580.0" y="43.8">predicted risk</text></svg></div></div><figcaption>This comes from the trained model and the 2023 to 2025 drivers. If the other car is 1,500 kg lighter, the average risk is 4.9%. If it's 1,500 kg heavier, it's 29.1%.</figcaption></figure>
+  <div class="widget" id="pd">
+    <h3>Move the weight gap, keep the rest the same</h3>
+    <div class="controls"><label class="lbl" for="pd-r">The other car is heavier than mine by</label><input type="range" id="pd-r" min="-1500" max="1500" step="100" value="0"><b id="pd-v">0 kg</b></div>
+    <p class="calc-out" id="pd-out" aria-live="polite">13%</p>
+    <p class="wmsg" id="pd-msg"></p>
+  </div>
+  <p class="widget-cap">This is the curve from above, as a slider. It shows the average risk for the 30,902 test drivers if every one of them had this weight gap. Below zero means my car was the heavier one.</p>
+  <div class="widget" id="sh">
+    <h3>Shuffle one column and see what the model loses</h3>
+    <div class="controls" id="sh-btns"></div>
+    <div id="sh-bars"></div>
+    <p class="wmsg" id="sh-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">These drops come from this lesson's script. The model starts from a test AUC of 0.702.</p>
+  <p>That's our big question, answered by the model. Take the same drivers on the same roads. In a much heavier car, their risk is about 5%. In a much lighter car, it's about 29%.</p>
+
+  <h2 id="a-pattern-is-not-a-cause-the-seatbelt-column">A pattern is not a cause: the seatbelt column</h2>
+  <figure class="out"><figcaption>Part of the output (the whole script comes below)</figcaption><pre><code>seatbelt     drivers   actual KSI   model's average risk
+not known     10,002         8.3%             9.6%
+not worn         365        21.1%            26.0%
+other            557         9.5%            12.8%
+worn          19,978        12.2%            15.3%</code></pre></figure>
+  <p>Look at the drivers whose belt was "not known". They have the <em>lowest</em> KSI rate, even lower than drivers who wore one. Does not knowing keep you safe? Of course not. The likely reason is paperwork. When everyone walks away, nobody writes down the seatbelt. When someone is badly hurt, people check. So "not known" partly means "it was probably a small crash". The pattern is real, and it helps the model guess. But as advice, it's silly.</p>
+  <p>Here's the rule. A model learns what <em>goes with</em> the result in the records. That includes how the records were made. It can't learn what <em>causes</em> the result, unless the data was collected to show that, as in a medical trial. So never turn a model's pattern into "do this" without that kind of proof.</p>
+
+  <h2 id="does-it-work-for-everyone">Does it work for everyone?</h2>
+  <p>One AUC for 30,902 drivers can hide a lot. For some groups, the model may be much worse, or always too high. So score each group by itself:</p>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l7_explain.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 7: open the box. Which features matter, in which direction, and for whom does it work?</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l7_explain</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">from sklearn.inspection import permutation_importance</span>
+<span class="ln">from sklearn.metrics import roc_auc_score</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import FEATURES, TARGET, load_features, time_split</span>
+<span class="ln">from ml.models import logistic</span>
+<span class="ln"></span>
+<span class="ln">df = load_features()</span>
+<span class="ln">train, test = time_split(df)</span>
+<span class="ln">model = logistic(C=0.1).fit(train[FEATURES], train[TARGET])<span class="c">  # lesson 6's choice</span></span>
+<span class="ln">test = test.assign(risk=model.predict_proba(test[FEATURES])[:, 1])</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 1. Permutation importance: shuffle one column and see how much the test AUC drops.</span></span>
+<span class="ln">result = permutation_importance(</span>
+<span class="ln">    model, test[FEATURES], test[TARGET], scoring="roc_auc", n_repeats=5, random_state=0</span>
+<span class="ln">)</span>
+<span class="ln">print("feature              AUC lost when shuffled")</span>
+<span class="ln">for i in result.importances_mean.argsort()[::-1]:</span>
+<span class="ln">    print(f"{FEATURES[i]:20s} {result.importances_mean[i]:.4f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 2. Partial dependence: give EVERY test driver the same weight gap, then average the risk.</span></span>
+<span class="ln">print("\nweight gap (kg)   average predicted risk")</span>
+<span class="ln">for gap in (-1000, -500, 0, 500, 1000):</span>
+<span class="ln">    risk = model.predict_proba(test[FEATURES].assign(weight_gap_kg=gap))[:, 1]</span>
+<span class="ln">    print(f"{gap:15,} {risk.mean():16.1%}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 3. Prediction is not causation: look at the seatbelt column.</span></span>
+<span class="ln">print("\nseatbelt     drivers   actual KSI   model's average risk")</span>
+<span class="ln">for value, g in test.groupby("seatbelt"):</span>
+<span class="ln">    print(f"{value:10s} {len(g):9,} {g[TARGET].mean():12.1%} {g.risk.mean():16.1%}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 4. Does it work equally well for everyone? Check each group separately.</span></span>
+<span class="ln">AGE_BANDS = {</span>
+<span class="ln">    "13-15": "under 26", "16-17": "under 26", "18-21": "under 26", "22-25": "under 26",</span>
+<span class="ln">    "26-29": "26 to 59", "30-39": "26 to 59", "40-49": "26 to 59", "50-59": "26 to 59",</span>
+<span class="ln">    "60-64": "60 to 69", "65-69": "60 to 69", "70+": "70 and over",</span>
+<span class="ln">}</span>
+<span class="ln">test["age_band"] = test.driver_age_group.map(AGE_BANDS).fillna("unknown")</span>
+<span class="ln">print("\ngroup                     drivers    AUC   actual   predicted")</span>
+<span class="ln">for column in ("driver_sex", "age_band", "speed_zone"):</span>
+<span class="ln">    for value, g in test.groupby(column):</span>
+<span class="ln">        if len(g) &lt; 1000:</span>
+<span class="ln">            print(f"{column + ' = ' + value:24s} {len(g):8,}   (too few to judge)")</span>
+<span class="ln">            continue</span>
+<span class="ln">        auc = roc_auc_score(g[TARGET], g.risk)</span>
+<span class="ln">        print(f"{column + ' = ' + value:24s} {len(g):8,} {auc:6.3f} {g[TARGET].mean():8.1%} {g.risk.mean():11.1%}")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l7_explain</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>feature              AUC lost when shuffled
+speed_zone           0.0508
+driver_age_group     0.0443
+weight_gap_kg        0.0420
+initial_impact       0.0167
+driver_sex           0.0123
+seatbelt             0.0080
+vehicle_age_years    0.0011
+tare_weight_kg       -0.0000
+
+weight gap (kg)   average predicted risk
+         -1,000             6.8%
+           -500             9.4%
+              0            12.9%
+            500            17.2%
+          1,000            22.7%
+
+seatbelt     drivers   actual KSI   model's average risk
+not known     10,002         8.3%             9.6%
+not worn         365        21.1%            26.0%
+other            557         9.5%            12.8%
+worn          19,978        12.2%            15.3%
+
+group                     drivers    AUC   actual   predicted
+driver_sex = female        13,954  0.673    13.3%       16.4%
+driver_sex = male          16,495  0.707     9.2%       11.4%
+driver_sex = unknown          453   (too few to judge)
+age_band = 26 to 59        18,963  0.675    10.1%       12.1%
+age_band = 60 to 69         2,723  0.680    15.6%       17.5%
+age_band = 70 and over      2,438  0.673    23.9%       28.7%
+age_band = under 26         6,290  0.650     7.5%       11.0%
+age_band = unknown            488   (too few to judge)
+speed_zone = 60 or less    17,114  0.682     9.2%       11.3%
+speed_zone = above 60      11,328  0.668    15.2%       18.7%
+speed_zone = unknown        2,460  0.660     3.5%        5.2%</code></pre></figure>
+  <ul>
+    <li><strong>It ranks some groups better than others.</strong> It scores 0.707 for men and 0.673 for women. Drivers under 26 are the weakest group, with 0.650.</li>
+    <li><strong>It guesses too high for every group</strong>, some more than others. For drivers under 26 it says 11.0%, but only 7.5% were KSI. That's half as much again. Why is it too high everywhere? That's what <a href="/learn/machine-learning/monitoring/">lesson 13</a> is about.</li>
+    <li>For groups under 1,000 drivers, we show the count but no score. With only 450 drivers and a dozen KSI cases, the score jumps around by luck.</li>
+  </ul>
+  <aside class="note careful">
+    <p class="note-label">Should the model use a driver's sex at all?</p>
+    <p>It depends on what the model is <em>for</em>. In road safety research, it's a fair fact to use. Leaving it out could hide a real difference in who gets hurt. But if the model makes choices about real people, using it can be unfair, or even against the law. The model can't settle this. People have to, and they need the table above to do it well. Write down what you decide.</p>
+  </aside>
+  <p>There's a name for writing these things down: a <strong>model card</strong>. It's one page. It says what the model is for, and what it's not for. It lists the data it learned from, its scores for each group, and its weak spots. In <a href="/learn/machine-learning/train-gate-track/">lesson 9</a>, the training job saves a small one for you.</p>
+
+  <div class="quiz" data-quiz="lesson-7">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-7-1"><p class="qtext" id="q-lesson-7-1">You shuffle the car's own weight and nothing changes. Does weight not matter in a crash?</p><div class="qopts"><button type="button" class="qopt" data-ok>It matters, but the model already gets it from the weight gap</button><button type="button" class="qopt">Right. In a real crash, how much a car weighs means nothing at all</button><button type="button" class="qopt">The shuffle didn't work</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>This test tells you what a column adds on top of the others. Once the model knows the gap, your own weight adds nothing new.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-7-2"><p class="qtext" id="q-lesson-7-2">Your boss reads the seatbelt table and says, "Not known is the safest!" What do you say?</p><div class="qopts"><button type="button" class="qopt">"Let's print the posters"</button><button type="button" class="qopt" data-ok>"That comes from how reports are filled in"</button><button type="button" class="qopt">"The table must be wrong, so let's delete it"</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>When a crash is small, nobody writes down the belt. The pattern is real, but it's terrible advice.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-7-3"><p class="qtext" id="q-lesson-7-3">Why look at the AUC <em>and</em> at guess against truth for each group?</p><div class="qopts"><button type="button" class="qopt">One is for men and one is for women</button><button type="button" class="qopt">Two numbers always look better than one when you write a report</button><button type="button" class="qopt" data-ok>One checks the order, the other checks the size of the numbers</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A model can rank a group well and still guess too high for all of them. You need both to see it.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Banks, insurers and health services often have to explain a single decision. For that, teams use tools such as SHAP. It splits one guess into the part that each fact played. Before a launch, they check each group. And many now write a model card. You've just done the heart of all three by hand.</p>
+  </aside>
+{% endraw %}

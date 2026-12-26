@@ -1,0 +1,263 @@
+---
+title: "Build the table your model learns from"
+description: >-
+  One new table in your pipeline, called ml_driver_features, with one row per driver. It's the only table the ML code ever reads. Data engineering stops at its door.
+---
+{% raw %}
+  <p class="hook">A model is only as good as the table it learns from. So let's build a great one.</p>
+  <p class="goal"><strong>Goal:</strong> one new table in your pipeline, called <code>ml_driver_features</code>, with one row per driver. It's the only table the ML code ever reads. Data engineering stops at its door. Machine learning starts there.</p>
+
+  <h2 id="0-1-add-the-ml-tools">0.1 Add the ML tools</h2>
+  <p>You already have the data tools from Data Engineering A–Z. Now add seven more at the bottom of <code>requirements.txt</code>. The green lines are new.</p>
+  <figure class="code"><figcaption><span>Text <span class="sep" aria-hidden="true"></span> requirements.txt</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># The exact versions this guide was tested with (December 2026).</span></span>
+<span class="ln">requests==2.34.2</span>
+<span class="ln">duckdb==2.0.1</span>
+<span class="ln">pandas==3.1.2</span>
+<span class="ln">numpy==2.5.5</span>
+<span class="ln">dbt-core==1.12.8</span>
+<span class="ln">dbt-duckdb==1.11.1</span>
+<span class="ln">pytest==9.2.0</span>
+<span class="ln">dagster==1.13.32</span>
+<span class="ln">dagster-webserver==1.13.32</span>
+<span class="ln">dagster-dbt==0.29.32</span>
+<span class="ln"><span class="c"># Lesson 15 (optional): Azure</span></span>
+<span class="ln">azure-identity==1.27.1</span>
+<span class="ln">azure-storage-blob==12.31.1</span>
+<span class="ln add"></span>
+<span class="ln add"><span class="c"># The machine learning course</span></span>
+<span class="ln add">scikit-learn==1.9.1</span>
+<span class="ln add">matplotlib==3.11.2</span>
+<span class="ln add">mlflow==3.18.0</span>
+<span class="ln add">fastapi==0.165.2</span>
+<span class="ln add">starlette==1.10.0</span>
+<span class="ln add">uvicorn==0.55.0</span>
+<span class="ln add">httpx2==2.17.1</span></code></pre></figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>New tool</th><th>What it does</th><th>Lessons</th></tr></thead>
+      <tbody>
+        <tr><td><code>scikit-learn</code></td><td>The toolbox most people use: models, scores and data prep</td><td>2 to 13</td></tr>
+        <tr><td><code>matplotlib</code></td><td>Draws charts and saves them as pictures</td><td>1, 3</td></tr>
+        <tr><td><code>mlflow</code></td><td>A lab notebook that writes down every training run</td><td>9</td></tr>
+        <tr><td><code>fastapi</code>, <code>starlette</code>, <code>uvicorn</code></td><td>Turn the model into a small web service</td><td>10</td></tr>
+        <tr><td><code>httpx2</code></td><td>Lets the tests call that service without a real server</td><td>11</td></tr>
+      </tbody>
+    </table>
+  </div>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">.\.venv\Scripts\Activate.ps1</span>
+<span class="ln">pip install -r requirements.txt</span>
+<span class="ln">pip check</span></code></pre></figure>
+  <p><code>pip check</code> should say <code>No broken requirements found.</code> If it does, all your tools can live together.</p>
+  <aside class="note work">
+    <p class="note-label">Why do we fix every version number?</p>
+    <p>A saved model is like a frozen meal: it needs the same oven to come out right. Open it with another version of scikit-learn and it may refuse to load. Worse, it may load and act in a new way without telling you. With fixed versions, a model you train today still works in six months. Teams that skip this step find out the hard way.</p>
+  </aside>
+
+  <h2 id="0-2-five-facts-you-already-have">0.2 Five facts you already have</h2>
+  <p>The model needs a few facts from the police report. Your pipeline already carries these five columns, thanks to Data Engineering A–Z. You don't need to change anything. Just meet them:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Column</th><th>File</th><th>What it says</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPEED_ZONE</code></td><td>accident</td><td>The speed limit at the spot, like <code>060</code>. The codes <code>777</code>, <code>888</code> and <code>999</code> mean "not known".</td></tr>
+        <tr><td><code>INITIAL_IMPACT</code></td><td>vehicle</td><td>Where the car was hit first. <code>F</code> is the front, <code>R</code> is the rear, and <code>1</code> to <code>8</code> are the corners and sides.</td></tr>
+        <tr><td><code>SEX</code></td><td>person</td><td><code>M</code>, <code>F</code>, or <code>U</code> for not known</td></tr>
+        <tr><td><code>AGE_GROUP</code></td><td>person</td><td>A band such as <code>30-39</code> or <code>70+</code>, never the exact age</td></tr>
+        <tr><td><code>HELMET_BELT_WORN</code></td><td>person</td><td><code>1</code> worn, <code>2</code> not worn, <code>9</code> not known</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>So far your tables keep the raw codes, like <code>060</code>, <code>F</code> and <code>9</code>. Turning a code into a word is a choice someone has to make. We make all those choices in one place: the next table.</p>
+
+  <h2 id="0-3-the-features-table">0.3 The features table</h2>
+  <p>This table is where the two jobs meet. It has one row per driver. Each row holds only the facts the model may use, with codes turned into words. It also holds the answer the model learns from, called <code>is_ksi</code>.</p>
+  <p>In machine learning, the facts are called <strong>features</strong>. The answer is called the <strong>label</strong>.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 210" role="img" aria-label="A timeline of one crash: the police report is written first, with speed zone, weights, impact, age, sex and seatbelt. Injury outcomes and crash severity are only known later. Features must come from the first part; the label comes from the second.">
+
+        <g data-say="The crash happens. Time runs to the right.">
+          <line class="edge" x1="30" y1="110" x2="690" y2="110"></line>
+          <polygon points="690,104 702,110 690,116" class="acc-fill"></polygon>
+          <circle cx="60" cy="110" r="7" class="flag"></circle>
+          <text class="t b" x="60" y="92" text-anchor="middle">Crash</text>
+          <text class="t s" x="380" y="125" text-anchor="middle">time →</text>
+        </g>
+        <g data-say="The police write their report. All of this is known now, so the model may use it.">
+          <line class="edge acc" x1="200" y1="110" x2="200" y2="130"></line>
+          <rect class="box hot" x="110" y="130" width="250" height="66" rx="8"></rect>
+          <text class="t b acc" x="124" y="152">Police report written</text>
+          <text class="t s" x="124" y="170">speed zone, both weights, car age, impact,</text>
+          <text class="t s" x="124" y="186">age group, sex, seatbelt  →  FEATURES</text>
+        </g>
+        <g data-say="The hospital reports back later. That is the answer, so it can never be a feature.">
+          <line class="edge dash" x1="537" y1="84" x2="537" y2="110"></line>
+          <rect class="box warnbox" x="372" y="18" width="330" height="66" rx="8"></rect>
+          <text class="t b" x="386" y="40">Later: hospital and follow-up</text>
+          <text class="t s" x="386" y="56">killed? seriously injured?  →  the LABEL</text>
+          <text class="t s" x="386" y="72">crash severity, other driver's injuries: never features</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>One rule covers every column: a feature must be known when the report is written. The label is only known later. <a href="/learn/machine-learning/features-and-leakage/">Lesson 4</a> breaks this rule on purpose, so you'll spot it when someone else does.</figcaption>
+  </figure>
+  <div class="widget" id="ft">
+    <h3>Would the police know this yet?</h3>
+    <p class="wsub">Ten facts, one rule. If it's known when the report is written, the model may use it. Sort them all.</p>
+    <p class="tree-q" id="ft-q" aria-live="polite"></p>
+    <div class="controls"><button class="btn" type="button" id="ft-y">Yes, the model may use it</button><button class="btn" type="button" id="ft-n">No, it's only known later</button></div>
+    <p class="wmsg" id="ft-msg" aria-live="polite"></p>
+    <div class="readout"><span>sorted <b id="ft-c">0</b> of 10</span><span>right first time <b id="ft-s">0</b></span></div>
+  </div>
+  <figure class="code"><figcaption><span>SQL <span class="sep" aria-hidden="true"></span> dbt_project\models\marts\ml_driver_features.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- ML course, step 0.3: one row per driver in the model sample, with the features a</span></span>
+<span class="ln"><span class="c">-- model may use and the label it learns (is_ksi).</span></span>
+<span class="ln"><span class="c">--</span></span>
+<span class="ln"><span class="c">-- Rule for every column here: it must be known when the police report is</span></span>
+<span class="ln"><span class="c">-- written, before anyone knows how badly people were hurt. is_fatal breaks</span></span>
+<span class="ln"><span class="c">-- that rule on purpose: it is kept only for the leakage lab.</span></span>
+<span class="ln">with pairs as (</span>
+<span class="ln">    select * from {{ ref('fct_driver_pairs') }}</span>
+<span class="ln">    where in_model_sample</span>
+<span class="ln">),</span>
+<span class="ln"></span>
+<span class="ln">drivers as (</span>
+<span class="ln">    select accident_no, vehicle_id, sex_code, age_group, seatbelt_code</span>
+<span class="ln">    from {{ ref('stg_persons') }}</span>
+<span class="ln">    where road_user_type = 'Drivers'</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">select</span>
+<span class="ln">    p.accident_no || '-' || p.vehicle_id as driver_key,</span>
+<span class="ln">    p.accident_no,</span>
+<span class="ln">    p.vehicle_id,</span>
+<span class="ln">    p.crash_year,</span>
+<span class="ln">    p.tare_weight_kg,</span>
+<span class="ln">    p.partner_tare_weight_kg,</span>
+<span class="ln"><span class="c">    -- Positive: the other car is heavier than mine.</span></span>
+<span class="ln">    p.partner_tare_weight_kg - p.tare_weight_kg as weight_gap_kg,</span>
+<span class="ln">    p.weight_role,</span>
+<span class="ln">    p.vehicle_age_years,</span>
+<span class="ln">    coalesce(d.age_group, 'Unknown') as driver_age_group,</span>
+<span class="ln">    case d.sex_code when 'M' then 'male' when 'F' then 'female' else 'unknown' end as driver_sex,</span>
+<span class="ln"><span class="c">    -- HELMET_BELT_WORN: 1 worn, 2 not worn, 9 not known; anything else is "other".</span></span>
+<span class="ln">    case d.seatbelt_code</span>
+<span class="ln">        when '1' then 'worn'</span>
+<span class="ln">        when '2' then 'not worn'</span>
+<span class="ln">        when '9' then 'not known'</span>
+<span class="ln">        else 'other'</span>
+<span class="ln">    end as seatbelt,</span>
+<span class="ln"><span class="c">    -- INITIAL_IMPACT: where this car was hit first. Drivers sit on the right in Australia.</span></span>
+<span class="ln">    case</span>
+<span class="ln">        when v.impact_code in ('F', '1', '5') then 'front'</span>
+<span class="ln">        when v.impact_code in ('R', '4', '8') then 'rear'</span>
+<span class="ln">        when v.impact_code in ('2', '3') then 'right'</span>
+<span class="ln">        when v.impact_code in ('6', '7') then 'left'</span>
+<span class="ln">        else 'other/unknown'</span>
+<span class="ln">    end as initial_impact,</span>
+<span class="ln"><span class="c">    -- 777, 888 and 999 mean "not known": test them first, or they would count as fast roads.</span></span>
+<span class="ln">    case</span>
+<span class="ln">        when a.speed_zone_code in ('777', '888', '999') then 'unknown'</span>
+<span class="ln">        when {{ to_int('a.speed_zone_code') }} is null then 'unknown'</span>
+<span class="ln">        when {{ to_int('a.speed_zone_code') }} &lt;= 60 then '60 or less'</span>
+<span class="ln">        else 'above 60'</span>
+<span class="ln">    end as speed_zone,</span>
+<span class="ln">    cast(p.is_ksi as integer) as is_ksi,</span>
+<span class="ln">    cast(p.is_fatal as integer) as is_fatal,</span>
+<span class="ln">    p.snapshot</span>
+<span class="ln">from pairs as p</span>
+<span class="ln">inner join drivers as d</span>
+<span class="ln">    on d.accident_no = p.accident_no</span>
+<span class="ln">    and d.vehicle_id = p.vehicle_id</span>
+<span class="ln">inner join {{ ref('stg_vehicles') }} as v</span>
+<span class="ln">    on v.accident_no = p.accident_no</span>
+<span class="ln">    and v.vehicle_id = p.vehicle_id</span>
+<span class="ln">inner join {{ ref('stg_accidents') }} as a</span>
+<span class="ln">    on a.accident_no = p.accident_no</span></code></pre></figure>
+  <p>A few lines are worth a second look:</p>
+  <ul>
+    <li><strong><code>weight_gap_kg</code></strong> is the other car's weight minus yours. Above zero means you were in the lighter car. It turns the big question into one number.</li>
+    <li><strong>The order of the speed checks matters.</strong> <code>999</code> is bigger than 60. So if you asked "is it above 60?" first, every unknown zone would look like a fast road. No error message will ever tell you about a bug like that.</li>
+    <li><strong><code>is_fatal</code></strong> is a trap. We keep it only for the cheating lab in lesson 4.</li>
+    <li>The joins shouldn't lose a driver or count one twice. The <code>unique</code> test on <code>driver_key</code> catches doubles. The count in step 0.4 catches losses: there must be exactly two drivers per crash.</li>
+  </ul>
+  <p>Now the tests. The key must be unique. There can be no blanks where the model can't cope with them. And only the words the model expects may show up.</p>
+  <figure class="code"><figcaption><span>YAML <span class="sep" aria-hidden="true"></span> dbt_project\models\marts\_ml_driver_features.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">version: 2</span>
+<span class="ln"></span>
+<span class="ln">models:</span>
+<span class="ln">  - name: ml_driver_features</span>
+<span class="ln">    description: &gt;</span>
+<span class="ln">      One row per driver in the model sample: model features and the label is_ksi.</span>
+<span class="ln">      Everything except is_ksi and is_fatal is known when the police report is written.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: driver_key</span>
+<span class="ln">        data_tests: [unique, not_null]</span>
+<span class="ln">      - name: weight_gap_kg</span>
+<span class="ln">        data_tests: [not_null]</span>
+<span class="ln">      - name: vehicle_age_years</span>
+<span class="ln">        data_tests: [not_null]</span>
+<span class="ln">      - name: is_ksi</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - not_null</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: [0, 1]</span>
+<span class="ln">                quote: false</span>
+<span class="ln">      - name: speed_zone</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: ["60 or less", "above 60", "unknown"]</span>
+<span class="ln">      - name: seatbelt</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: ["worn", "not worn", "not known", "other"]</span>
+<span class="ln">      - name: initial_impact</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: ["front", "rear", "right", "left", "other/unknown"]</span>
+<span class="ln">      - name: driver_sex</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: ["male", "female", "unknown"]</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.run --folder sample_data --name sample</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see (shortened)</figcaption><pre><code>01:43:57  Done. PASS=38 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=38
+...
+metric                            dbt (SQL)       pandas
+crashes_all                               7            7
+...
+crashes_model_sample                      2            2
+...
+driver_rows_in_model                      4            4
+...
+All 11 numbers agree.
+...
+Pipeline finished: every step passed.</code></pre></figure>
+  <p>dbt used to end with <code>PASS=27</code>. Now it says <code>PASS=38</code>: that's the new table plus its 10 tests. Of the 7 sample crashes, two pass every rule. So <code>ml_driver_features</code> has 4 rows, one for each driver.</p>
+
+  <h2 id="0-4-the-real-data">0.4 The real data</h2>
+  <p>Now do the same with the real files. If there's a newer release, the pipeline downloads it. If not, it sees that you already have the latest one and moves on.</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.run</span>
+<span class="ln">python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb').sql('select count(*) as drivers, round(avg(is_ksi), 3) as ksi_rate, min(crash_year) as first_year, max(crash_year) as last_year from ml_driver_features'))"</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see (December 2026 release)</figcaption><pre><code>┌─────────┬──────────┬────────────┬───────────┐
+│ drivers │ ksi_rate │ first_year │ last_year │
+│  int64  │  double  │   int32    │   int32   │
+├─────────┼──────────┼────────────┼───────────┤
+│  128218 │     0.13 │       2012 │      2026 │
+└─────────┴──────────┴────────────┴───────────┘</code></pre></figure>
+  <p>There are 128,218 drivers. That's twice the 64,109 crashes that passed every rule, just as it should be. About 13% of them were killed or seriously injured. The crashes run from 2012 to 2026, but 2026 is still being filled in. That will matter in <a href="/learn/machine-learning/scoring-a-model/">lesson 3</a>.</p>
+  <aside class="note plain">
+    <p class="note-label">Will my numbers match?</p>
+    <p>The numbers in this course come from the December 2026 release. If a newer one is out, yours will move a little. That's normal. We trained the same model on the November release too, and every lesson ended the same way.</p>
+  </aside>
+
+  <div class="quiz" data-quiz="step-0">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-step-0-1"><p class="qtext" id="q-step-0-1">Why does the ML code read one dbt table, and not the raw CSV files?</p><div class="qopts"><button type="button" class="qopt" data-ok>So all the rules live in one tested place</button><button type="button" class="qopt">CSV files are too old to use</button><button type="button" class="qopt">Python can't open a CSV file</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If the ML code cleaned the data again, there would be two versions of the truth. Sooner or later, they'd disagree.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-step-0-2"><p class="qtext" id="q-step-0-2">A friend wants to add "number of people taken to hospital" as a fact. What do you say?</p><div class="qopts"><button type="button" class="qopt">"Great idea, that will help a lot!"</button><button type="button" class="qopt" data-ok>"No, you only know that after the crash"</button><button type="button" class="qopt">"Yes, but only for heavy cars"</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A model trained with it would look brilliant. But on a new report that number doesn't exist yet, so it would be useless.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-step-0-3"><p class="qtext" id="q-step-0-3">Why check the codes <code>777</code>, <code>888</code> and <code>999</code> first?</p><div class="qopts"><button type="button" class="qopt">They're the most common speeds</button><button type="button" class="qopt">SQL reads big numbers first</button><button type="button" class="qopt" data-ok>They mean "not known", but they're also bigger than 60</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Check them last, and every unknown road turns into a fast road. No error would ever tell you.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

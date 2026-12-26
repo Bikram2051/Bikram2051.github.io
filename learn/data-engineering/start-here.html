@@ -1,0 +1,117 @@
+---
+title: "Start here: Data Engineering"
+heading: Start here
+description: >-
+  You'll build one project, vic-crash-pipeline, and keep it on GitHub. By the last lesson it answers a real question from real government data.
+---
+{% raw %}
+  <p class="goal">You'll build one project, <code>vic-crash-pipeline</code>, and keep it on GitHub. By the last lesson it answers a real question from real government data. It checks its own answers in three ways. And it runs every Monday without you.</p>
+
+  <h2 id="the-question-the-pipeline-answers">The question the pipeline answers</h2>
+  <p>When two cars crash in Victoria, does the driver of the <em>lighter</em> car get hurt more often? Victoria's transport department shares every injury crash that police have reported since 2012. It comes as three files: one row per crash, one row per vehicle and one row per person. Nobody has joined the files for you. Nobody has checked them, or picked out the fair matches. That's the job of a data engineer, and it's what you'll build.</p>
+  
+
+  <div class="widget" id="gw">
+    <h3>Take a guess before you look</h3>
+    <p class="wsub">Think of 100 drivers who were in the lighter car, and 100 who were in the heavier one. How many in each group were killed or badly hurt?</p>
+    <div class="controls"><label class="lbl" for="gw-l">In the lighter car</label><input type="range" id="gw-l" min="0" max="50" value="25"><b id="gw-lv">25</b></div>
+    <div class="controls"><label class="lbl" for="gw-h">In the heavier car</label><input type="range" id="gw-h" min="0" max="50" value="25"><b id="gw-hv">25</b></div>
+    <div class="controls"><button class="btn" type="button" id="gw-go">Check my guess</button></div>
+    <div id="gw-bars"></div>
+    <p class="wmsg" id="gw-msg" aria-live="polite"></p>
+  </div>
+  <details class="reveal" id="gw-ans">
+    <summary>Show me the real answer</summary>
+    <p>You'll reach this answer in <a href="/learn/data-engineering/dbt-marts-and-metrics/">lesson 9</a>. It comes straight from the real December 2026 release. Of 63,672 drivers in the lighter car, <strong>16.6%</strong> were killed or badly hurt. Of 63,672 drivers in the heavier car, it was <strong>9.4%</strong>. But the numbers aren't the best part. The best part is all the things you must get right before anyone should believe them.</p>
+  </details>
+  <h2 id="what-does-a-data-engineer-do">What does a data engineer do?</h2>
+  <p>Data is almost never ready to use. It sits in other people's systems, in odd shapes, with gaps and mistakes. And it changes every month. A data engineer builds the pipes that bring it in, clean it, check it and pass it on. Then the people who use it can trust it. A good pipeline is boring in the best way. It does the same careful steps every time. It tells you when something is wrong. And anyone can run it again and get the same answer.</p>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 900 190" role="img" aria-label="The pipeline you will build: extract from the portal, load into DuckDB, transform with dbt, check with tests and a recount, deliver tables and files, automate with Dagster and GitHub Actions, copy to Azure and rerun on Databricks.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <g data-say="It starts at a government website, with three files about road crashes.">
+          <rect class="box soft" x="10" y="60" width="110" height="64" rx="10"/>
+          <text class="t b" x="65" y="86" text-anchor="middle">Data portal</text>
+          <text class="t s" x="65" y="104" text-anchor="middle">3 CSV files</text>
+        </g>
+        <g data-say="Extract downloads the files and writes a receipt, so you can prove what you got." data-chip="CSV">
+          <path class="edge" d="M120 92 H156" marker-end="url(#tip)"/>
+          <rect class="box" x="160" y="60" width="120" height="64" rx="10"/>
+          <text class="t b" x="220" y="86" text-anchor="middle">Extract</text>
+          <text class="t s" x="220" y="104" text-anchor="middle">download + receipt</text>
+        </g>
+        <g data-say="Load puts every row into a small warehouse on your laptop. Nothing is changed yet." data-chip="rows">
+          <path class="edge" d="M280 92 H316" marker-end="url(#tip)"/>
+          <rect class="box" x="320" y="60" width="120" height="64" rx="10"/>
+          <text class="t b" x="380" y="86" text-anchor="middle">Load</text>
+          <text class="t s" x="380" y="104" text-anchor="middle">DuckDB, as text</text>
+        </g>
+        <g data-say="Transform cleans the rows with SQL and turns them into tables people can use." data-chip="tables">
+          <path class="edge" d="M440 92 H476" marker-end="url(#tip)"/>
+          <rect class="box" x="480" y="60" width="120" height="64" rx="10"/>
+          <text class="t b" x="540" y="86" text-anchor="middle">Transform</text>
+          <text class="t s" x="540" y="104" text-anchor="middle">dbt SQL models</text>
+        </g>
+        <g data-say="Check counts everything a second way. If the two counts differ, the run stops." data-chip="numbers">
+          <path class="edge" d="M600 92 H636" marker-end="url(#tip)"/>
+          <rect class="box hot" x="640" y="60" width="120" height="64" rx="10"/>
+          <text class="t b acc" x="700" y="86" text-anchor="middle">Check</text>
+          <text class="t s" x="700" y="104" text-anchor="middle">tests + recount</text>
+        </g>
+        <g data-say="Only checked numbers are delivered." data-chip="checked">
+          <path class="edge" d="M760 92 H796" marker-end="url(#tip)"/>
+          <rect class="box" x="800" y="60" width="90" height="64" rx="10"/>
+          <text class="t b" x="845" y="86" text-anchor="middle">Deliver</text>
+          <text class="t s" x="845" y="104" text-anchor="middle">Parquet, card</text>
+        </g>
+        <g data-say="Then you hand the whole row to a robot. It runs every Monday without you.">
+          <path class="edge dash" d="M160 24 H890"/>
+          <text class="t s" x="525" y="16" text-anchor="middle">run by one command, Dagster every Monday, and GitHub Actions on every push (lessons 11 to 14)</text>
+        </g>
+        <g data-say="Last, the same pipeline runs again in the cloud.">
+          <path class="edge dash" d="M220 160 H890"/>
+          <text class="t s" x="555" y="180" text-anchor="middle">a copy in an Azure data lake (lessons 15 and 16), and the same logic on Spark in Databricks (lesson 17)</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>One pipeline, built in the order a real team would build it. Every box is a few small files that you type yourself. <a href="/learn/data-engineering/ai-ready-data/">Lesson 18</a> makes the final files ready for AI tools. Part 10 swaps each box for the other tools that job ads name.</figcaption>
+  </figure>
+
+  <h2 id="what-it-costs">What it costs</h2>
+  <div class="costs">
+    <div><b>$0</b>Lessons <a href="/learn/data-engineering/set-up-your-computer/">1</a> to <a href="/learn/data-engineering/weekly-refresh/">14</a>. It all runs on your laptop and on GitHub's free plan.</div>
+    <div><b>under 1 cent</b>Lessons <a href="/learn/data-engineering/azure-data-lake/">15</a> and <a href="/learn/data-engineering/azure-sign-in-without-a-password/">16</a> on Azure, if you use a student credit or pay as you go. Just delete things when the lesson says so.</div>
+    <div><b>$0</b><a href="/learn/data-engineering/spark-and-databricks/">Lesson 17</a> on Databricks Free Edition. No card, no cloud bill.</div>
+    <div><b>$0</b>Lesson 18, and every example in Part 10 that you can run. It's all on your laptop.</div>
+    <div><b>about 45 hours</b>at a steady pace. Most lessons take 1 to 2 hours.</div>
+  </div>
+
+  <h2 id="how-every-lesson-works">How every lesson works</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Part of the lesson</th><th>What it's for</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Goal</strong></td><td>One line: what you'll have at the end that you don't have now.</td></tr>
+        <tr><td><span class="pill pass">In plain English</span></td><td>The idea in everyday words, often with a short story.</td></tr>
+        <tr><td><strong>Build it</strong></td><td>The file to type, shown in full. Every line you need is in the lesson. There's a Copy button, but typing it yourself is how it sticks.</td></tr>
+        <tr><td><strong>Run it</strong></td><td>The command, then the real output it printed when this guide was tested. Your times will differ. So will some counts, once a newer release comes out.</td></tr>
+        <tr><td><span class="pill">At work</span></td><td>How a real data team uses the idea, and what they may ask in a job interview.</td></tr>
+        <tr><td><strong>Quick quiz</strong></td><td>A few questions with instant answers. If you miss one, you can try again.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="three-rules-for-the-whole-course">Three rules for the whole course</h2>
+  <ol>
+    <li><strong>Commit after every lesson.</strong> <a href="/learn/data-engineering/git-and-github/">Lesson 2</a> shows you how. Your GitHub history becomes proof of your work, step by step.</li>
+    <li><strong>When something breaks, read the last line first.</strong> Errors look scary, but the last line often says just what went wrong. The <a href="/learn/data-engineering/fixes/">When things go wrong</a> section lists every error we hit while testing this guide.</li>
+    <li><strong>Never put a password or key in a file.</strong> Lesson 16 shows how real teams avoid it.</li>
+  </ol>
+
+  <div class="note careful">
+    <p class="note-label">Starting again?</p>
+    <p>Do you already have a GitHub repo called <code>vic-crash-pipeline</code>? Lesson 2 shows how to delete it, so you can start clean with the same name. Nothing in this course needs the old one.</p>
+  </div>
+{% endraw %}

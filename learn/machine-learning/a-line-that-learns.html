@@ -1,0 +1,149 @@
+---
+title: "A line that learns"
+description: >-
+  You'll write the learning loop that sits inside all machine learning. It's about 15 lines of numpy.
+---
+{% raw %}
+<p class="hook">How does a machine learn anything? Watch it happen in 15 lines.</p>
+  <p class="goal">You'll write the learning loop that sits inside all machine learning. It's about 15 lines of numpy. Then you'll watch it find the best straight line through real data. No library does the learning for you here.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>A model is a formula with dials you can turn. The simplest model is a straight line:</p>
+  <p style="text-align:center"><code>risk = w × weight gap + b</code></p>
+  <p><code>w</code> is the slope. It says how much the risk goes up for each extra 100 kg in the other car. <code>b</code> is where the line starts. "Learning" means turning those two dials until the line sits as close to the data as it can.</p>
+  <p>How do you turn the dials without trying every setting? Picture yourself on a foggy hill. You want to get to the bottom, but you can't see it. You can feel which way the ground slopes under your feet. So you take a small step down, feel again, and step again. That's <strong>gradient descent</strong>. The height of the hill is the <strong>loss</strong>: one number that says how wrong the line is. The slope under your feet is the <strong>gradient</strong>. The size of your step is the <strong>learning rate</strong>.</p>
+
+  <h2 id="try-it-before-you-code-it">Try it before you code it</h2>
+  <p>Every dot below is real. We put drivers in groups by weight gap, 250 kg at a time. Each dot shows how many in that group were killed or badly hurt. The line starts flat at zero, because it knows nothing yet. Press the buttons and watch it learn.</p>
+  <div class="widget" id="gd">
+    <h3>Gradient descent on 12 real bands of drivers</h3>
+    <svg class="wsvg" id="gd-svg" viewBox="0 0 660 300" role="img" aria-label="Scatter of KSI rate against weight gap for 12 bands, with a fitted line that moves as gradient descent runs."></svg>
+    <div class="controls">
+      <button class="btn" type="button" data-steps="1">1 step</button>
+      <button class="btn" type="button" data-steps="10">10 steps</button>
+      <button class="btn" type="button" data-steps="100">100 steps</button>
+      <button class="btn ghost" type="button" id="gd-reset">Start again</button>
+      <span class="lbl">Step size</span>
+      <span class="seg" id="gd-lr"><button type="button" aria-pressed="false" data-lr="0.001">0.001</button><button type="button" aria-pressed="false" data-lr="0.005">0.005</button><button type="button" aria-pressed="true" data-lr="0.01">0.01</button><button type="button" aria-pressed="false" data-lr="0.014">0.014</button></span>
+    </div>
+    <div class="readout" aria-live="polite"><span>steps <b id="gd-n">0</b></span><span>w <b id="gd-w">0.000</b></span><span>b <b id="gd-b">0.00</b></span><span>loss <b id="gd-loss">0</b></span></div>
+  </div>
+  <p class="widget-cap">Try a step size of 0.001. It gets there, but slowly. Now try 0.014. Each step jumps too far past the bottom, and the line flies off the chart. Too small wastes time. Too big never arrives. (This toy shows the loss after each step. The script below prints it just before, so its numbers are one step behind.)</p>
+
+  <h2 id="the-code">The code</h2>
+  <p>Make the <code>ml</code> folder. Put an empty file called <code>__init__.py</code> in it. That file tells Python, "you can import code from this folder".</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">New-Item -ItemType Directory ml</span>
+<span class="ln">New-Item ml\__init__.py</span></code></pre></figure>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l1_line.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 1: find the best straight line by gradient descent, from scratch.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l1_line</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln">import matplotlib</span>
+<span class="ln"></span>
+<span class="ln">matplotlib.use("Agg")<span class="c">  # draw to a file, never open a window</span></span>
+<span class="ln">import matplotlib.pyplot as plt</span>
+<span class="ln">import numpy as np</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 1. The data: the KSI rate for drivers in each 250 kg band of weight gap</span></span>
+<span class="ln"><span class="c">#    (how much heavier the other car is). One point per band.</span></span>
+<span class="ln">with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">    bands = con.sql("""</span>
+<span class="ln">        select floor(weight_gap_kg / 250) * 250 + 125 as gap_kg,</span>
+<span class="ln">               100 * avg(is_ksi) as ksi_pct,</span>
+<span class="ln">               count(*) as drivers</span>
+<span class="ln">        from ml_driver_features</span>
+<span class="ln">        where weight_gap_kg &gt;= -1500 and weight_gap_kg &lt; 1500</span>
+<span class="ln">        group by 1</span>
+<span class="ln">        order by 1</span>
+<span class="ln">    """).df()</span>
+<span class="ln">print(bands.to_string(index=False))</span>
+<span class="ln"></span>
+<span class="ln">x = bands["gap_kg"].to_numpy() / 100<span class="c">  # hundreds of kg: keeps the numbers small</span></span>
+<span class="ln">y = bands["ksi_pct"].to_numpy()     <span class="c">  # percent of drivers killed or seriously injured</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 2. The model: a straight line, y = w * x + b. It starts knowing nothing.</span></span>
+<span class="ln">w, b = 0.0, 0.0</span>
+<span class="ln">learning_rate = 0.01</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 3. Learning: measure the error, nudge w and b downhill, repeat.</span></span>
+<span class="ln">for step in range(1, 2001):</span>
+<span class="ln">    error = (w * x + b) - y             <span class="c">  # how far each prediction is off</span></span>
+<span class="ln">    loss = np.mean(error ** 2)          <span class="c">  # mean squared error: one number to shrink</span></span>
+<span class="ln">    grad_w = 2 * np.mean(error * x)     <span class="c">  # which way is downhill for w ...</span></span>
+<span class="ln">    grad_b = 2 * np.mean(error)         <span class="c">  # ... and for b</span></span>
+<span class="ln">    w -= learning_rate * grad_w         <span class="c">  # take a small step downhill</span></span>
+<span class="ln">    b -= learning_rate * grad_b</span>
+<span class="ln">    if step in (1, 10, 100, 500, 1000, 2000):</span>
+<span class="ln">        print(f"step {step:5d}: w = {w:6.3f}  b = {b:6.3f}  loss = {loss:8.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 4. Check against numpy's exact answer for the same problem.</span></span>
+<span class="ln">w_exact, b_exact = np.polyfit(x, y, 1)</span>
+<span class="ln">print(f"\ngradient descent: KSI% = {w:.3f} x gap(100 kg) + {b:.2f}")</span>
+<span class="ln">print(f"numpy polyfit:    KSI% = {w_exact:.3f} x gap(100 kg) + {b_exact:.2f}")</span>
+<span class="ln">print(f"In words: each extra 100 kg in the OTHER car adds about {w:.2f} points of KSI risk.")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 5. Picture it.</span></span>
+<span class="ln">out = settings.ROOT / "ml" / "figures"</span>
+<span class="ln">out.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">plt.scatter(x * 100, y, label="drivers in each 250 kg band")</span>
+<span class="ln">plt.plot(x * 100, w * x + b, color="tab:orange", label="the line it learned")</span>
+<span class="ln">plt.xlabel("weight gap: other car minus mine (kg)")</span>
+<span class="ln">plt.ylabel("killed or seriously injured (%)")</span>
+<span class="ln">plt.legend()</span>
+<span class="ln">plt.savefig(out / "l1_line.png", dpi=120, bbox_inches="tight")</span>
+<span class="ln">print(f"saved {out / 'l1_line.png'}")</span></code></pre></figure>
+  <p>Read the loop in step 3 slowly, line by line. It's all of machine learning in a few lines. Guess. See how wrong you are. Find which way is downhill. Take a step. The rest of this course is the same loop with more dials.</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l1_line</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code> gap_kg   ksi_pct  drivers
+-1375.0  3.918228      587
+-1125.0  5.705059     1858
+ -875.0  6.203780     4868
+ -625.0  7.813971    10622
+ -375.0  9.263683    19258
+ -125.0 11.300623    26149
+  125.0 13.596293    26544
+  375.0 16.533361    19379
+  625.0 19.450083    10838
+  875.0 20.982414     4947
+ 1125.0 24.868835     1906
+ 1375.0 24.874791      599
+step     1: w =  1.227  b =  0.274  loss =  239.580
+step    10: w =  0.823  b =  2.508  loss =  131.786
+step   100: w =  0.823  b = 11.891  loss =    4.582
+step   500: w =  0.823  b = 13.709  loss =    1.140
+step  1000: w =  0.823  b = 13.709  loss =    1.140
+step  2000: w =  0.823  b = 13.709  loss =    1.140
+
+gradient descent: KSI% = 0.823 x gap(100 kg) + 13.71
+numpy polyfit:    KSI% = 0.823 x gap(100 kg) + 13.71
+In words: each extra 100 kg in the OTHER car adds about 0.82 points of KSI risk.
+saved C:\Users\you\projects\vic-crash-pipeline\ml\figures\l1_line.png</code></pre></figure>
+  <p>At step 1 the loss is about 240. The flat line is wrong by about 15 points on average. By step 100 the loss is about 4.6. By step 500 it's 1.140, and there it stays. That's the bottom of the hill. Now numpy works out the perfect answer with a formula (<code>polyfit</code>), and it gets the same two numbers! Open <code>ml\figures\l1_line.png</code> to see the line through the dots.</p>
+  <p>So <strong>each extra 100 kg in the other car adds about 0.82 points of risk</strong>. Say your car is 1,000 kg lighter than the one that hit you. Your risk is about 8 points higher than if the two cars weighed the same.</p>
+  <aside class="note plain">
+    <p class="note-label">Why divide by 100?</p>
+    <p>Weight gaps can be in the thousands. Square them and the numbers get huge. The very first step would throw the line off the chart. So we count the gap in hundreds of kilograms, and every step stays gentle. Real projects do this too. It's called <strong>scaling</strong>, and in <a href="/learn/machine-learning/features-and-leakage/">lesson 4</a> a library does it for you.</p>
+  </aside>
+
+  <h2 id="break-it-on-purpose">Break it on purpose</h2>
+  <p>Change <code>learning_rate = 0.01</code> to <code>0.02</code> and run again.</p>
+  <figure class="out bad"><figcaption>You should see</figcaption><pre><code>step     1: w =  2.453  b =  0.548  loss =  239.580
+step    10: w = -758.515  b =  4.595  loss = 10963369.947</code></pre></figure>
+  <p>Each step jumps further than the last. By step 100, <code>w</code> is a 30-digit number. By step 1,000 the loss is <code>inf</code>, and numpy warns that a number got too big to hold. But nothing crashed, and that's the danger. A model that has gone wild can still print numbers. Put it back to 0.01.</p>
+
+  <div class="quiz" data-quiz="lesson-1">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-1-1"><p class="qtext" id="q-lesson-1-1">What does the learning loop do, again and again?</p><div class="qopts"><button type="button" class="qopt" data-ok>Guess, see how wrong it is, and nudge the dials</button><button type="button" class="qopt">Try every number there is until one of them fits</button><button type="button" class="qopt">Ask a person for the right answer</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It guesses with the dials it has, measures the loss, finds which way is downhill, and takes a small step.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-1-2"><p class="qtext" id="q-lesson-1-2">The loss stops at 1.140. Why doesn't it reach zero?</p><div class="qopts"><button type="button" class="qopt">The loop ran out of time before it was done</button><button type="button" class="qopt" data-ok>The dots aren't on a perfectly straight line</button><button type="button" class="qopt">Zero isn't a real number</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Even the best straight line misses each dot by a little. 1.140 is as close as a straight line can get.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-1-3"><p class="qtext" id="q-lesson-1-3">You make the steps bigger, and the loss jumps up to a huge number. What went wrong?</p><div class="qopts"><button type="button" class="qopt">The data is broken</button><button type="button" class="qopt">The model has too few dials for this many drivers</button><button type="button" class="qopt" data-ok>Each step jumps past the bottom of the hill</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Make the learning rate smaller. Tiny steps are slow, but steps that are too big never arrive.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Every neural network learns with this same loop, even the ones behind chatbots. They just have billions of dials, not two. And they use smarter steps: a tool called Adam changes the step size for each dial as it goes. So when someone says a model is "training", this loop is what's running.</p>
+  </aside>
+{% endraw %}

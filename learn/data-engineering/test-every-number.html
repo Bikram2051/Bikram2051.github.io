@@ -1,0 +1,410 @@
+---
+title: "Check every number twice"
+description: >-
+  Three ways to catch a wrong number. First, you work out the answers by hand for seven made-up crashes. Next, you count the real data again with a different tool.
+---
+{% raw %}
+<p class="hook">Every test is green. Ten of the eleven numbers are wrong. How can that be?</p>
+  <p class="goal"><strong>Goal:</strong> three ways to catch a wrong number. First, you work out the answers by hand for seven made-up crashes. Next, you count the real data again with a different tool. Last, you write quick tests for the Python code.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>The dbt tests from lessons <a href="/learn/data-engineering/dbt-clean-the-raw-tables/">7</a> to <a href="/learn/data-engineering/dbt-marts-and-metrics/">9</a> check the <em>shape</em> of a table. Are there doubles? Are there blanks where there shouldn't be? But they can't tell you that a count is <em>wrong</em>. A table can look perfect and still be nonsense. To know a number is right, you need something to compare it with. It could be an answer you worked out by hand. Or it could be the same question, answered in a second, very different way. Shop owners do this too. They add up the till from top to bottom, then again from bottom to top.</p>
+  </div>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 880 200" role="img" aria-label="Four layers of checks: dbt tests check shape; the practice crashes check answers on seven made-up crashes; the pandas recount checks every real release; pytest checks the Python building blocks.">
+
+        <g data-say="dbt tests ask if the tables have the right shape. They run on every build.">
+          <rect class="box" x="10" y="20" width="200" height="150" rx="10"/>
+          <text class="t b" x="110" y="48" text-anchor="middle">dbt tests</text>
+          <text class="t s" x="110" y="72" text-anchor="middle">no doubles, no blanks,</text>
+          <text class="t s" x="110" y="90" text-anchor="middle">tables that match up</text>
+          <text class="t acc b" x="110" y="128" text-anchor="middle">Is the shape right?</text>
+          <text class="t s" x="110" y="150" text-anchor="middle">every build</text>
+        </g>
+        <g data-say="Practice crashes ask if the rules are right. You know the answers, because you worked them out by hand.">
+          <rect class="box" x="230" y="20" width="200" height="150" rx="10"/>
+          <text class="t b" x="330" y="48" text-anchor="middle">Practice crashes</text>
+          <text class="t s" x="330" y="72" text-anchor="middle">7 made-up crashes,</text>
+          <text class="t s" x="330" y="90" text-anchor="middle">answers worked out by hand</text>
+          <text class="t acc b" x="330" y="128" text-anchor="middle">Is the logic right?</text>
+          <text class="t s" x="330" y="150" text-anchor="middle">every push (lesson 13)</text>
+        </g>
+        <g data-say="The recount asks if this release is right. It does the sums again with a different tool.">
+          <rect class="box hot" x="450" y="20" width="200" height="150" rx="10"/>
+          <text class="t b" x="550" y="48" text-anchor="middle">The recount</text>
+          <text class="t s" x="550" y="72" text-anchor="middle">the same 11 numbers,</text>
+          <text class="t s" x="550" y="90" text-anchor="middle">counted again in pandas</text>
+          <text class="t acc b" x="550" y="128" text-anchor="middle">Is this release right?</text>
+          <text class="t s" x="550" y="150" text-anchor="middle">every real run</text>
+        </g>
+        <g data-say="pytest asks if the small Python parts can survive odd inputs.">
+          <rect class="box" x="670" y="20" width="200" height="150" rx="10"/>
+          <text class="t b" x="770" y="48" text-anchor="middle">pytest</text>
+          <text class="t s" x="770" y="72" text-anchor="middle">small functions, odd inputs:</text>
+          <text class="t s" x="770" y="90" text-anchor="middle">line breaks, blanks, "n/a"</text>
+          <text class="t acc b" x="770" y="128" text-anchor="middle">Are the parts right?</text>
+          <text class="t s" x="770" y="150" text-anchor="middle">every push</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Each layer catches mistakes that the others miss. <a href="/learn/data-engineering/spark-and-databricks/">Lesson 17</a> adds a fifth layer: the same rules again, in Spark.</figcaption>
+  </figure>
+
+  <h2 id="1-seven-practice-crashes-with-answers-by-hand">1. Seven practice crashes, with answers by hand</h2>
+  <p>Here are the three files in <code>sample_data</code>. Each crash is made to fail at a different step. So if any rule is wrong, a count will be wrong too:</p>
+  <figure class="code"><figcaption><span>sample_data/accident.csv</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">ACCIDENT_NO,ACCIDENT_DATE,SPEED_ZONE</span>
+<span class="ln">T20200000001,2020-03-01,060</span>
+<span class="ln">T20200000002,2020-03-02,050</span>
+<span class="ln">T20200000003,2020-03-03,080</span>
+<span class="ln">T20200000004,2020-03-04,060</span>
+<span class="ln">T20200000005,2020-03-05,100</span>
+<span class="ln">T20200000006,2020-03-06,100</span>
+<span class="ln">T20200000007,2020-03-07,777</span></code></pre></figure>
+  <figure class="code"><figcaption><span>sample_data/vehicle.csv</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">ACCIDENT_NO,VEHICLE_ID,VEHICLE_TYPE_DESC,TARE_WEIGHT,VEHICLE_YEAR_MANUF,INITIAL_IMPACT</span>
+<span class="ln">T20200000001,A,Car,1400,2010,F</span>
+<span class="ln">T20200000002,A,Car,1400,2010,F</span>
+<span class="ln">T20200000002,B,Motor Cycle,200,2015,F</span>
+<span class="ln">T20200000003,A,Car,1400,2010,F</span>
+<span class="ln">T20200000003,B,Car,,2012,R</span>
+<span class="ln">T20200000004,A,Car,1400,2010,R</span>
+<span class="ln">T20200000004,B,Car,1300,2011,F</span>
+<span class="ln">T20200000005,A,Car,1400,2010,F</span>
+<span class="ln">T20200000005,B,Utility,2100,1900,F</span>
+<span class="ln">T20200000006,A,Car,1100,2015,2</span>
+<span class="ln">T20200000006,B,Station Wagon,1900,2008,F</span>
+<span class="ln">T20200000007,A,Taxi,1500,2018,R</span>
+<span class="ln">T20200000007,B,Car,1500,2019,F</span></code></pre></figure>
+  <figure class="code"><figcaption><span>sample_data/person.csv</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">ACCIDENT_NO,PERSON_ID,VEHICLE_ID,ROAD_USER_TYPE_DESC,INJ_LEVEL,SEX,AGE_GROUP,HELMET_BELT_WORN</span>
+<span class="ln">T20200000001,A,A,Drivers,4,M,30-39,1</span>
+<span class="ln">T20200000002,A,A,Drivers,4,F,22-25,1</span>
+<span class="ln">T20200000002,B,B,Motorcyclists,2,M,26-29,8</span>
+<span class="ln">T20200000003,A,A,Drivers,3,M,40-49,1</span>
+<span class="ln">T20200000003,B,B,Drivers,4,F,50-59,9</span>
+<span class="ln">T20200000004,A,A,Drivers,4,M,18-21,1</span>
+<span class="ln">T20200000005,A,A,Drivers,4,M,30-39,1</span>
+<span class="ln">T20200000005,B,B,Drivers,2,F,70+,1</span>
+<span class="ln">T20200000005,C,B,Passengers,3,M,70+,1</span>
+<span class="ln">T20200000006,A,A,Drivers,1,F,70+,2</span>
+<span class="ln">T20200000006,B,B,Drivers,4,M,26-29,1</span>
+<span class="ln">T20200000007,A,A,Drivers,3,M,60-64,9</span>
+<span class="ln">T20200000007,B,B,Drivers,4,F,30-39,1</span>
+<span class="ln">T20200000007,C,,Pedestrians,2,F,13-15,</span></code></pre></figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Crash</th><th>What's special about it</th><th>Should stop at</th></tr></thead>
+      <tbody>
+        <tr><td><code>…0001</code></td><td>it has only one vehicle</td><td>step 1</td></tr>
+        <tr><td><code>…0002</code></td><td>a car and a motorcycle</td><td>step 2</td></tr>
+        <tr><td><code>…0003</code></td><td>car B has a <strong>blank</strong> weight: the NULL trap</td><td>step 3</td></tr>
+        <tr><td><code>…0004</code></td><td>two cars, but no driver on file for car B</td><td>step 4</td></tr>
+        <tr><td><code>…0005</code></td><td>the ute's year is 1900, which can't be right, and its driver is badly hurt</td><td>step 5 (still a driver pair)</td></tr>
+        <tr><td><code>…0006</code></td><td>passes every rule, and driver A is killed (injury level 1)</td><td>passes all</td></tr>
+        <tr><td><code>…0007</code></td><td>passes every rule, with a person on foot and speed zone 777 (not known)</td><td>passes all</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Let's work it out by hand. There are 7 crashes. 6 have two vehicles, and 5 have two passenger vehicles. 4 have good weights, 3 have one driver each, and 2 have usable years. Crashes 5, 6 and 7 give us 6 driver rows, and 4 of those are in the model sample. Two drivers are KSI: the ute driver in crash 5 and driver A in crash 6. One of them was killed. One car's age is missing, because of the year 1900 in crash 5. These answers go in a <strong>seed</strong>, a small CSV that dbt loads as a table. Call it <code>dbt_project/seeds/expected_counts.csv</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/seeds/expected_counts.csv</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">snapshot,metric,expected</span>
+<span class="ln">sample,crashes_all,7</span>
+<span class="ln">sample,crashes_two_vehicles,6</span>
+<span class="ln">sample,crashes_both_passenger,5</span>
+<span class="ln">sample,crashes_both_tare_plausible,4</span>
+<span class="ln">sample,crashes_one_driver_each,3</span>
+<span class="ln">sample,crashes_model_sample,2</span>
+<span class="ln">sample,driver_rows,6</span>
+<span class="ln">sample,driver_rows_in_model,4</span>
+<span class="ln">sample,drivers_ksi,2</span>
+<span class="ln">sample,drivers_killed,1</span>
+<span class="ln">sample,vehicle_age_missing,1</span></code></pre></figure>
+  <p>You can write your own dbt test too. It's a SQL file in <code>tests/</code> that looks for wrong rows. If it finds none, it passes. dbt calls this a <strong>singular test</strong>. Make two of them, <code>dbt_project/tests/assert_metrics_match_expected.sql</code> and <code>dbt_project/tests/assert_two_drivers_per_crash.sql</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/tests/assert_metrics_match_expected.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- Tell Dagster which table this test checks (it reads three, so it can't guess).</span></span>
+<span class="ln">{{ config(meta={"dagster": {"ref": {"name": "rpt_metrics"}}}) }}</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">-- The hand-checked answers. Returns one row for every headline number that</span></span>
+<span class="ln"><span class="c">-- differs from the figure worked out by hand for the snapshot that is loaded.</span></span>
+<span class="ln"><span class="c">-- No rows = pass. Only the 7 sample crashes have hand-checked figures: a monthly</span></span>
+<span class="ln"><span class="c">-- release has none, compares nothing, and passes. Lesson 10's pandas recount</span></span>
+<span class="ln"><span class="c">-- (pipeline/reconcile.py) is what checks a real release.</span></span>
+<span class="ln">select</span>
+<span class="ln">    e.metric,</span>
+<span class="ln">    e.expected,</span>
+<span class="ln">    m.value as actual</span>
+<span class="ln">from {{ ref('expected_counts') }} as e</span>
+<span class="ln">left join {{ ref('rpt_metrics') }} as m</span>
+<span class="ln">    on m.snapshot = e.snapshot</span>
+<span class="ln">    and m.metric = e.metric</span>
+<span class="ln">where e.snapshot = (select max(snapshot) from {{ ref('stg_accidents') }})</span>
+<span class="ln">    and (m.value is null or m.value &lt;&gt; e.expected)</span></code></pre></figure>
+  <figure class="code"><figcaption><span>dbt_project/tests/assert_two_drivers_per_crash.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- Every crash in the pairs table has exactly two driver rows.</span></span>
+<span class="ln">select accident_no, count(*) as drivers</span>
+<span class="ln">from {{ ref('fct_driver_pairs') }}</span>
+<span class="ln">group by accident_no</span>
+<span class="ln">having count(*) &lt;&gt; 2</span></code></pre></figure>
+  <p>The <code>config(meta=...)</code> line only helps Dagster in <a href="/learn/data-engineering/dagster/">lesson 12</a>. dbt skips it.</p>
+
+  <h2 id="2-count-it-all-again-another-way">2. Count it all again, another way</h2>
+  <p>The seven practice crashes prove that the rules work. But the real file has 203,100 crashes, with odd cases that nobody thought of. So we count the eleven numbers a second time. We go back to the raw tables, and we use <strong>pandas</strong>, Python's table tool, not SQL. Then we compare. If both ways agree on 203,100 crashes, there are two choices. Either both are right, or both made the very same mistake in two different languages. That's very unlikely! Make a file called <code>pipeline/reconcile.py</code>:</p>
+  <figure class="code"><figcaption><span>pipeline/reconcile.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 10: count everything again, a second way, in pandas, and compare with dbt.</span>
+<span class="ln"></span>
+<span class="ln">python -m pipeline.reconcile</span>
+<span class="ln"></span>
+<span class="ln">dbt computes the headline numbers in SQL. This file computes the same numbers from the</span>
+<span class="ln">same raw tables with pandas, a different tool, written separately. If two independent</span>
+<span class="ln">recipes give the same dish, both are very probably right. If they disagree, one has a bug.</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">PASSENGER_TYPES = ["Car", "Station Wagon", "Utility", "Panel Van", "Taxi"]</span>
+<span class="ln">TARE_MIN_KG, TARE_MAX_KG = 600, 3500</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def clean(text):</span>
+<span class="ln">    """Trim spaces; a blank becomes missing. The same rule as dbt's clean() macro."""</span>
+<span class="ln">    text = text.str.strip()</span>
+<span class="ln">    return text.mask(text == "")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def to_int(text):</span>
+<span class="ln">    """Text to a whole number: "1450.7" -&gt; 1450, "n/a" -&gt; missing. Like dbt's to_int()."""</span>
+<span class="ln">    number = np.trunc(pd.to_numeric(clean(text), errors="coerce"))</span>
+<span class="ln"><span class="c">    # DuckDB's integer holds -2,147,483,648 to 2,147,483,647: anything else is missing there too</span></span>
+<span class="ln">    number = number.where(np.isfinite(number) &amp; (number.abs() &lt;= 2_147_483_647))</span>
+<span class="ln">    return number.astype("Int64")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def raw(con, sql):</span>
+<span class="ln">    return con.sql(sql).df()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def vehicle_checks(accidents, vehicles, persons):</span>
+<span class="ln">    """One row per vehicle, with each vehicle rule answered True or False."""</span>
+<span class="ln">    drivers = (</span>
+<span class="ln">        persons[persons.road_user_type == "Drivers"]</span>
+<span class="ln">        .groupby(["accident_no", "vehicle_id"])<span class="c">  # groupby leaves out blank keys, as SQL would</span></span>
+<span class="ln">        .size()</span>
+<span class="ln">        .rename("drivers")</span>
+<span class="ln">        .reset_index()</span>
+<span class="ln">    )</span>
+<span class="ln"><span class="c">    # pandas matches a blank key with another blank key; SQL never does. So drop blanks first.</span></span>
+<span class="ln">    v = vehicles.dropna(subset=["accident_no"]).merge(</span>
+<span class="ln">        accidents.dropna(subset=["accident_no"])[["accident_no", "accident_year"]], on="accident_no"</span>
+<span class="ln">    )</span>
+<span class="ln">    v = v.merge(drivers, on=["accident_no", "vehicle_id"], how="left")</span>
+<span class="ln">    v["drivers"] = v.drivers.fillna(0).astype(int)</span>
+<span class="ln">    v["is_passenger"] = v.vehicle_type.isin(PASSENGER_TYPES)</span>
+<span class="ln">    v["is_tare_ok"] = v.tare_weight_kg.between(TARE_MIN_KG, TARE_MAX_KG).fillna(False).astype(bool)</span>
+<span class="ln">    later = (v.year_made &gt; v.accident_year).fillna(False).astype(bool)</span>
+<span class="ln">    v["year_check"] = np.select(</span>
+<span class="ln">        [v.year_made_text.isna(), v.year_made.isna(), v.year_made.isin([0, 1900]).fillna(False), later],</span>
+<span class="ln">        ["blank", "not a number", "placeholder", "later than crash"],</span>
+<span class="ln">        default="ok",</span>
+<span class="ln">    )</span>
+<span class="ln">    return v</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def independent_metrics(con):</span>
+<span class="ln">    accidents = raw(con, "select ACCIDENT_NO, ACCIDENT_DATE from raw.accident")</span>
+<span class="ln">    accidents = pd.DataFrame({</span>
+<span class="ln">        "accident_no": clean(accidents.ACCIDENT_NO),</span>
+<span class="ln">        "accident_year": to_int(accidents.ACCIDENT_DATE.str.strip().str[:4]),</span>
+<span class="ln">    })</span>
+<span class="ln">    vehicles = raw(con, "select ACCIDENT_NO, VEHICLE_ID, VEHICLE_TYPE_DESC, TARE_WEIGHT, VEHICLE_YEAR_MANUF from raw.vehicle")</span>
+<span class="ln">    vehicles = pd.DataFrame({</span>
+<span class="ln">        "accident_no": clean(vehicles.ACCIDENT_NO),</span>
+<span class="ln">        "vehicle_id": clean(vehicles.VEHICLE_ID),</span>
+<span class="ln">        "vehicle_type": clean(vehicles.VEHICLE_TYPE_DESC),</span>
+<span class="ln">        "tare_weight_kg": to_int(vehicles.TARE_WEIGHT),</span>
+<span class="ln">        "year_made_text": clean(vehicles.VEHICLE_YEAR_MANUF),</span>
+<span class="ln">        "year_made": to_int(vehicles.VEHICLE_YEAR_MANUF),</span>
+<span class="ln">    })</span>
+<span class="ln">    persons = raw(con, "select ACCIDENT_NO, VEHICLE_ID, ROAD_USER_TYPE_DESC, INJ_LEVEL from raw.person")</span>
+<span class="ln">    persons = pd.DataFrame({</span>
+<span class="ln">        "accident_no": clean(persons.ACCIDENT_NO),</span>
+<span class="ln">        "vehicle_id": clean(persons.VEHICLE_ID),</span>
+<span class="ln">        "road_user_type": clean(persons.ROAD_USER_TYPE_DESC),</span>
+<span class="ln">        "injury_level": clean(persons.INJ_LEVEL),</span>
+<span class="ln">    })</span>
+<span class="ln"></span>
+<span class="ln">    v = vehicle_checks(accidents, vehicles, persons)</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">    # One row per crash: does it pass each step? A crash passes a step only if it passed the ones before.</span></span>
+<span class="ln">    v["one_driver"] = v.drivers == 1</span>
+<span class="ln">    v["year_ok"] = v.year_check == "ok"</span>
+<span class="ln">    per_crash = v.groupby("accident_no").agg(</span>
+<span class="ln">        vehicles=("vehicle_id", "size"),</span>
+<span class="ln">        all_passenger=("is_passenger", "all"),</span>
+<span class="ln">        all_tare_ok=("is_tare_ok", "all"),</span>
+<span class="ln">        all_one_driver=("one_driver", "all"),</span>
+<span class="ln">        all_years_ok=("year_ok", "all"),</span>
+<span class="ln">    )</span>
+<span class="ln">    crashes = accidents[["accident_no"]].merge(</span>
+<span class="ln">        per_crash, left_on="accident_no", right_index=True, how="left"</span>
+<span class="ln">    )</span>
+<span class="ln">    step1 = (crashes.vehicles == 2).fillna(False).astype(bool)</span>
+<span class="ln">    step2 = step1 &amp; crashes.all_passenger.fillna(False).astype(bool)</span>
+<span class="ln">    step3 = step2 &amp; crashes.all_tare_ok.fillna(False).astype(bool)</span>
+<span class="ln">    step4 = step3 &amp; crashes.all_one_driver.fillna(False).astype(bool)</span>
+<span class="ln">    step5 = step4 &amp; crashes.all_years_ok.fillna(False).astype(bool)</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">    # The driver pairs: every vehicle of a crash that passed step 4, with its driver.</span></span>
+<span class="ln">    kept = crashes.loc[step4, ["accident_no"]].assign(in_model_sample=step5[step4].values)</span>
+<span class="ln">    drivers = persons[persons.road_user_type == "Drivers"].dropna(subset=["accident_no", "vehicle_id"])<span class="c">  # same rule</span></span>
+<span class="ln">    pairs = (</span>
+<span class="ln">        v.merge(kept, on="accident_no")</span>
+<span class="ln">        .merge(drivers[["accident_no", "vehicle_id", "injury_level"]], on=["accident_no", "vehicle_id"])</span>
+<span class="ln">    )</span>
+<span class="ln">    pairs["vehicle_age_years"] = (pairs.accident_year - pairs.year_made).where(pairs.year_check == "ok")</span>
+<span class="ln">    is_ksi = pairs.injury_level.isin(["1", "2"])</span>
+<span class="ln"></span>
+<span class="ln">    return {</span>
+<span class="ln">        "crashes_all": len(crashes),</span>
+<span class="ln">        "crashes_two_vehicles": int(step1.sum()),</span>
+<span class="ln">        "crashes_both_passenger": int(step2.sum()),</span>
+<span class="ln">        "crashes_both_tare_plausible": int(step3.sum()),</span>
+<span class="ln">        "crashes_one_driver_each": int(step4.sum()),</span>
+<span class="ln">        "crashes_model_sample": int(step5.sum()),</span>
+<span class="ln">        "driver_rows": len(pairs),</span>
+<span class="ln">        "driver_rows_in_model": int(pairs.in_model_sample.sum()),</span>
+<span class="ln">        "drivers_ksi": int(is_ksi.sum()),</span>
+<span class="ln">        "drivers_killed": int((pairs.injury_level == "1").sum()),</span>
+<span class="ln">        "vehicle_age_missing": int(pairs.vehicle_age_years.isna().sum()),</span>
+<span class="ln">    }</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def compare():</span>
+<span class="ln">    """Both sets of numbers, side by side: a list of (metric, dbt, pandas)."""</span>
+<span class="ln">    with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">        ours = independent_metrics(con)</span>
+<span class="ln">        theirs = dict(con.sql("select metric, value from rpt_metrics").fetchall())</span>
+<span class="ln">    return [(metric, theirs.get(metric), value) for metric, value in ours.items()]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def main():</span>
+<span class="ln">    rows = compare()</span>
+<span class="ln">    print(f"{'metric':30s} {'dbt (SQL)':&gt;12s} {'pandas':&gt;12s}")</span>
+<span class="ln">    for metric, sql_value, pandas_value in rows:</span>
+<span class="ln">        flag = "" if sql_value == pandas_value else "   &lt;-- DIFFERENT"</span>
+<span class="ln">        print(f"{metric:30s} {sql_value or 0:12,} {pandas_value:12,}{flag}")</span>
+<span class="ln">    different = [row for row in rows if row[1] != row[2]]</span>
+<span class="ln">    if different:</span>
+<span class="ln">        print(f"\n{len(different)} of {len(rows)} numbers differ. Find the bug before anyone uses them.")</span>
+<span class="ln">        sys.exit(1)</span>
+<span class="ln">    print(f"\nAll {len(rows)} numbers agree.")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    main()</span></code></pre></figure>
+  <p>Two lines in there fix real bugs that we hit while making this course. Now each one has a comment and a test. In pandas, a blank is a "missing value" (<code>pd.NA</code>). In SQL, it's NULL. You'd think they act the same, but they don't. When pandas joins two tables, it will match one blank crash number with another blank one. SQL never does that. When you make two tools agree, you learn how both of them really work.</p>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> from the repo's top folder</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.reconcile</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output on the December 2026 release: about 3 seconds</figcaption><pre><code>metric                            dbt (SQL)       pandas
+crashes_all                         203,100      203,100
+crashes_two_vehicles                115,016      115,016
+crashes_both_passenger               71,950       71,950
+crashes_both_tare_plausible          69,291       69,291
+crashes_one_driver_each              65,286       65,286
+crashes_model_sample                 64,109       64,109
+driver_rows                         130,572      130,572
+driver_rows_in_model                128,218      128,218
+drivers_ksi                          17,041       17,041
+drivers_killed                          366          366
+vehicle_age_missing                   1,207        1,207
+
+All 11 numbers agree.</code></pre></figure>
+
+  <h2 id="3-break-it-on-purpose-part-two">3. Break it on purpose, part two</h2>
+  <p>In <a href="/learn/data-engineering/dbt-rules-and-nulls/">lesson 8</a>, a dbt test caught the missing <code>coalesce</code>. This bug is nastier. In <code>int_vehicle_checks.sql</code>, change <code>left join drivers</code> to <code>inner join drivers</code>. It looks harmless. Run <code>dbt build</code>, and <strong>all 27 steps pass</strong>. Every table still has the right shape. Now run the recount:</p>
+  <figure class="out bad"><figcaption>Real output with the join changed</figcaption><pre><code>metric                            dbt (SQL)       pandas
+crashes_all                         203,100      203,100
+crashes_two_vehicles                 80,006      115,016   &lt;-- DIFFERENT
+crashes_both_passenger               70,044       71,950   &lt;-- DIFFERENT
+crashes_both_tare_plausible          67,654       69,291   &lt;-- DIFFERENT
+crashes_one_driver_each              67,654       65,286   &lt;-- DIFFERENT
+crashes_model_sample                 66,445       64,109   &lt;-- DIFFERENT
+driver_rows                         135,308      130,572   &lt;-- DIFFERENT
+driver_rows_in_model                132,890      128,218   &lt;-- DIFFERENT
+drivers_ksi                          17,562       17,041   &lt;-- DIFFERENT
+drivers_killed                          373          366   &lt;-- DIFFERENT
+vehicle_age_missing                   1,239        1,207   &lt;-- DIFFERENT
+
+10 of 11 numbers differ. Find the bug before anyone uses them.</code></pre></figure>
+  <p>What happened? The inner join throws away every vehicle with no driver, such as a parked car. So a crash with two vehicles can now look like it had one. And a crash with three can look like it had two! See step 4? It <em>went up</em>, from 65,286 to 67,654. A bug that makes a number bigger, but still believable, is just the kind that ends up in a report. The recount caught it. The practice crashes catch it too: there, <code>assert_metrics_match_expected</code> fails with 3 wrong numbers. Now change it back to <code>left join</code>.</p>
+
+  <h2 id="4-pytest-small-tests-for-small-bits-of-code">4. pytest: small tests for small bits of code</h2>
+  <p><strong>pytest</strong> looks for files and functions whose names start with <code>test_</code>, and it runs them all. Each test has an <code>assert</code> line that says what must be true. pytest tells you which ones weren't. In the top folder of your repo, make a <code>tests</code> folder with these two files:</p>
+  <figure class="code"><figcaption><span>tests/test_ingest.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 10: small, fast tests for the download code."""</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import ingest</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_count_rows_counts_records_not_lines(tmp_path):</span>
+<span class="ln">    f = tmp_path / "vehicle.csv"</span>
+<span class="ln"><span class="c">    # One vehicle whose model name contains a line break inside quotes.</span></span>
+<span class="ln">    f.write_text('ACCIDENT_NO,VEHICLE_MODEL\nT1,"TWO\nLINES"\n', encoding="utf-8")</span>
+<span class="ln">    assert ingest.count_rows(f) == 1</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_fingerprint_changes_when_one_character_changes(tmp_path):</span>
+<span class="ln">    a, b = tmp_path / "a.csv", tmp_path / "b.csv"</span>
+<span class="ln">    a.write_text("ACCIDENT_NO\nT1\n")</span>
+<span class="ln">    b.write_text("ACCIDENT_NO\nT2\n")</span>
+<span class="ln">    assert ingest.fingerprint(a) != ingest.fingerprint(b)</span></code></pre></figure>
+  <figure class="code"><figcaption><span>tests/test_reconcile.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 10: tests for the building blocks of the pandas recount."""</span>
+<span class="ln"></span>
+<span class="ln">import pandas as pd</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import reconcile</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_to_int_follows_the_same_rule_as_dbt():</span>
+<span class="ln">    text = pd.Series(["1450", " 1450", "1450.7", "n/a", "", None])</span>
+<span class="ln">    assert reconcile.to_int(text).tolist() == [1450, 1450, 1450, pd.NA, pd.NA, pd.NA]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_blank_crash_numbers_never_match():</span>
+<span class="ln">    """pandas matches a blank key with another blank key; SQL never does. The recount must not."""</span>
+<span class="ln">    accidents = pd.DataFrame({"accident_no": [None], "accident_year": pd.array([2020], dtype="Int64")})</span>
+<span class="ln">    vehicles = pd.DataFrame({</span>
+<span class="ln">        "accident_no": [None], "vehicle_id": ["A"], "vehicle_type": ["Car"],</span>
+<span class="ln">        "tare_weight_kg": pd.array([1500], dtype="Int64"),</span>
+<span class="ln">        "year_made_text": ["2015"], "year_made": pd.array([2015], dtype="Int64"),</span>
+<span class="ln">    })</span>
+<span class="ln">    persons = pd.DataFrame({</span>
+<span class="ln">        "accident_no": [None], "vehicle_id": ["A"], "road_user_type": ["Drivers"], "injury_level": ["3"],</span>
+<span class="ln">    })</span>
+<span class="ln">    checks = reconcile.vehicle_checks(accidents, vehicles, persons)</span>
+<span class="ln">    assert checks.empty<span class="c">  # a vehicle with no crash number belongs to no crash</span></span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pytest -q</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output</figcaption><pre><code>....                                                                     [100%]
+4 passed in 0.33s</code></pre></figure>
+  <p><code>tmp_path</code> is a new, empty folder that pytest makes for each test. So a test never touches your real data. Each dot is a test that passed. Here's a good habit: after you write a test, break the code it protects, and check that the test fails. A test that can't fail protects nothing. (Our first test for blank numbers couldn't fail, because <code>groupby</code> in pandas already drops blanks. So we wrote it again to test the join.)</p>
+
+  <div class="widget" id="bg">
+    <h3>Which guard catches the bug?</h3>
+    <p class="wsub">You've met four guards. Pick a bug, then guess who stops it first.</p>
+    <div class="controls"><span class="seg wrap" id="bg-b"><button type="button" aria-pressed="true" data-b="0">Someone takes out coalesce</button><button type="button" aria-pressed="false" data-b="1">A left join turns into an inner join, on the real data</button><button type="button" aria-pressed="false" data-b="2">The same join bug, on the practice crashes</button><button type="button" aria-pressed="false" data-b="3">The row counter counts lines, not rows</button></span></div>
+    <p class="tree-q">Who catches it?</p>
+    <div class="controls" id="bg-g"><button class="btn ghost" type="button" data-g="dbt">dbt's shape tests</button><button class="btn ghost" type="button" data-g="gold">The practice crashes</button><button class="btn ghost" type="button" data-g="recount">The pandas recount</button><button class="btn ghost" type="button" data-g="pytest">pytest</button></div>
+    <p class="wmsg" id="bg-msg" aria-live="polite"></p>
+  </div>
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Teams call this <strong>data quality</strong>, and some buy whole products for it. The ideas inside are the ones you just built. You test the shape. You keep a small set of data where you know the answers, often called a <em>golden dataset</em>. And you check your totals against a second source, which is called <strong>reconciliation</strong>. Banks do that every day. "How do you know your numbers are right?" is a question that sets people apart in an interview. Now you have an answer in three parts.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-10">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-10-1"><p class="qtext" id="q-lesson-10-1">All 27 dbt steps are green. Are your numbers right?</p><div class="qopts"><button type="button" class="qopt">Yes. Green means that every number has been checked and is right</button><button type="button" class="qopt" data-ok>Maybe not. Green only means the tables have the right shape</button><button type="button" class="qopt">No, 27 is an unlucky number</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The join bug passed all 27 steps, and 10 of 11 numbers were wrong. You need something to compare with.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-10-2"><p class="qtext" id="q-lesson-10-2">Why did we write the second count in pandas and not copy the SQL?</p><div class="qopts"><button type="button" class="qopt" data-ok>A copy would make the same mistake again</button><button type="button" class="qopt">pandas is always more correct than SQL is</button><button type="button" class="qopt">SQL can't count to 203,100</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Two different ways of doing it must both get every rule right. If they agree, that means something.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-10-3"><p class="qtext" id="q-lesson-10-3">You've just written a new test and it's green. What should you do next?</p><div class="qopts"><button type="button" class="qopt">Delete it, because it passed</button><button type="button" class="qopt">Nothing. A green test means that the code is safe from now on</button><button type="button" class="qopt" data-ok>Break the code on purpose and check that the test goes red</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A test that can't fail protects nothing. We caught one of our own tests this way.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

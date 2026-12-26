@@ -1,0 +1,285 @@
+---
+title: "Other ways to bring data in, and the plumbing"
+description: >-
+  You'll know when a company should buy its downloads and not write them. You'll see what changes when data never stops coming.
+---
+{% raw %}
+<p class="hook">Should you write the download code yourself, or pay someone who already has? Here's how to choose.</p>
+  <p class="goal"><strong>Goal:</strong> you'll know when a company should buy its downloads and not write them. You'll see what changes when data never stops coming. And you'll pack your pipeline in a box with Docker, and write your cloud down as a file with Terraform.</p>
+
+  <div class="tech">
+    <h2 id="fivetran-sketch">Fivetran <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> A paid service with hundreds of ready-made <strong>connectors</strong>. You pick where the data is, like Salesforce or a company database. You pick a warehouse to send it to. Fivetran then copies it on a schedule. If the source adds a column, it copes. It can also read a database's own diary of changes, so it copies only what's new. That's called <strong>CDC</strong>, change data capture. You set it up on a website, with no code. You pay by <strong>monthly active rows</strong>, which means the rows that changed. Since June 2026, it's one company with dbt Labs.</p>
+    <p><strong>With our pipeline.</strong> Fivetran would take the place of lessons <a href="/learn/data-engineering/download-the-data/">4</a> and <a href="/learn/data-engineering/load-a-warehouse/">5</a>, and load straight into a cloud warehouse. But our source is an odd one: three CSV files on a government site. Fivetran reads files from cloud storage, so you'd still have to put them there first. Or you'd write your own connector in Python, and that would look a lot like <code>ingest.py</code>.</p>
+    <div class="fit"><div><b>Choose it when</b>you have many common sources, and an engineer's time costs more than the bill.</div><div><b>Skip it when</b>you have a few simple sources, like ours. 150 lines of Python with receipts beat a monthly bill.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="airbyte-sketch">Airbyte <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> The free, open answer to Fivetran. It has hundreds of connectors. You can run it yourself, or pay for Airbyte Cloud. A builder tool turns a web API into a connector with very little code. And PyAirbyte lets you run connectors inside a Python script.</p>
+    <p><strong>With our pipeline.</strong> Airbyte can read a CSV from a web address. So three connections, one for each file, could do the download in lesson 4. But you'd lose the receipt. Airbyte checks that the copy worked. It doesn't check that the file has the rows and the fingerprint you expected. You'd have to add that yourself.</p>
+    <div class="fit"><div><b>Choose it when</b>you want connectors but don't want to pay for each row, and someone can run it.</div><div><b>Skip it when</b>nobody has time to look after one more server.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="apache-kafka-sketch">Apache Kafka <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> Think of a diary that many programs share, where nobody can tear out a page. Each line in it is an <strong>event</strong>, something that just happened. <strong>Producers</strong> write events to a <strong>topic</strong>. A topic is split into <strong>partitions</strong>, so many computers can share the work. <strong>Consumers</strong> read at their own speed, and a bookmark called the <strong>offset</strong> remembers their place. Kafka keeps events for days or longer. So a new program can go back and read the old ones. Since version 4.0 (2025), Kafka no longer needs a helper called ZooKeeper, so it's easier to run.</p>
+    <p><strong>With our pipeline.</strong> Our source puts out a new file every few weeks. Nobody needs a crash count within seconds, so a weekly <strong>batch</strong> is right for us. But imagine the police sent each crash the moment it was written down. Then our download step would become a consumer. A tool like Spark Structured Streaming or Flink would keep the counts up to date. And dbt would run on small bits of new data. The sending side takes only a few lines:</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> a producer for one crash event at a time (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">import json</span>
+<span class="ln">from confluent_kafka import Producer</span>
+<span class="ln"></span>
+<span class="ln">producer = Producer({"bootstrap.servers": "localhost:9092"})</span>
+<span class="ln">for crash in new_crashes:                    <span class="c">  # each crash as a dictionary of columns</span></span>
+<span class="ln">    producer.produce("crashes", key=crash["ACCIDENT_NO"], value=json.dumps(crash))</span>
+<span class="ln">producer.flush()                             <span class="c">  # wait until Kafka has stored them all</span></span></code></pre></figure>
+    <p>The key matters. Events with the same key always go to the same partition. So everything about one crash stays in the right order.</p>
+    <div class="fit"><div><b>Choose it when</b>events never stop and someone must act within seconds or minutes. Think of payments, fraud or sensors.</div><div><b>Skip it when</b>your data comes as a file now and then. Streaming needs systems that never sleep, and it brings new problems, like events that arrive late.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="azure-event-hubs-sketch">Azure Event Hubs <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> Azure's service for taking in streams of events. It has the same ideas as Kafka, such as partitions and consumer groups. From the Standard plan up, it even speaks Kafka's language. So the producer above works if you change its address to <code>NAMESPACE.servicebus.windows.net:9093</code> and its sign-in settings. A feature called <strong>Capture</strong> saves every event to your data lake as files. And you can sign in with no password, as in <a href="/learn/data-engineering/azure-sign-in-without-a-password/">lesson 16</a>.</p>
+    <p><strong>With our pipeline.</strong> Here's a neat way to do it. Send the events to Event Hubs. Capture saves them in <a href="/learn/data-engineering/azure-data-lake/">lesson 15</a>'s lake every few minutes. Then the pipeline you already built reads those files. You get live data coming in, and you don't have to write it all again.</p>
+    <div class="fit"><div><b>Choose it when</b>you want what Kafka does, on Azure, and don't want to run it yourself.</div><div><b>Skip it when</b>the company already runs Kafka, or pays for Confluent Cloud.</div></div>
+  </div>
+
+  <div class="tech">
+    <h2 id="git-in-this-course">Git <span class="pill ours">In this course</span></h2>
+    <p><strong>What it is.</strong> Each commit is a picture of your whole project, with its own ID. A branch is just a label that sits on one commit and moves as you add more. A pull request is GitHub's page for checking a branch before you merge it. Everything in this pipeline lives in Git: the Python, the SQL, the tests, the robots, the notebook, the Dockerfile and even the cloud setup.</p>
+    <p><strong>What teams add.</strong> They keep branches short and merge into <code>main</code> often. Someone else must read each change. A <code>CODEOWNERS</code> file says who checks which folder. And <strong>pre-commit hooks</strong> tidy your code before each commit. Two common tools are ruff for Python and SQLFluff for SQL.</p>
+  </div>
+
+  <div class="tech">
+    <h2 id="docker-tested-here">Docker <span class="pill pass">Tested here</span></h2>
+    <p><strong>What it is.</strong> Your <code>requirements.txt</code> fixes the Python packages. But it doesn't fix Python itself, or the system it runs on. Docker does. An <strong>image</strong> is a frozen box with it all inside: a small Linux system, Python, your packages and your code. A <strong>container</strong> is that box, up and running. The <strong>Dockerfile</strong> is the recipe. Docker builds it in <strong>layers</strong>, and it uses a layer again if nothing in it changed. A <strong>registry</strong> is a shop for images, where other computers can pick them up. Docker Hub is one.</p>
+    <p><strong>With our pipeline.</strong> Two files in the repo's top folder:</p>
+    <figure class="code"><figcaption><span>Dockerfile</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"># The whole pipeline in a box: the same Python, packages and code on any computer.</span>
+<span class="ln">FROM python:3.13-slim</span>
+<span class="ln"></span>
+<span class="ln">WORKDIR /app</span>
+<span class="ln"></span>
+<span class="ln"># Packages first. Docker reuses this layer until requirements.txt changes,</span>
+<span class="ln"># so rebuilding after a code change takes seconds, not minutes.</span>
+<span class="ln">COPY requirements.txt .</span>
+<span class="ln">RUN pip install --no-cache-dir -r requirements.txt</span>
+<span class="ln"></span>
+<span class="ln"># Then the code. data/ and .venv/ stay out: see .dockerignore.</span>
+<span class="ln">COPY . .</span>
+<span class="ln"></span>
+<span class="ln"># What `docker run` does unless you say otherwise: the latest release, start to finish.</span>
+<span class="ln">CMD ["python", "-m", "pipeline.run"]</span></code></pre></figure>
+    <figure class="code"><figcaption><span>.dockerignore</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"># Never copied into the image: rebuilt, private or too big</span>
+<span class="ln">data/</span>
+<span class="ln">.venv*/</span>
+<span class="ln">.git/</span>
+<span class="ln">.dagster_home/</span>
+<span class="ln">dbt_project/target/</span>
+<span class="ln">dbt_project/logs/</span>
+<span class="ln">__pycache__/</span>
+<span class="ln">.pytest_cache/</span>
+<span class="ln">infra/.terraform/</span>
+<span class="ln">other_stacks/sqlmesh/.cache/</span></code></pre></figure>
+    <p>On Windows, install Docker Desktop (<code>winget install --id Docker.DockerDesktop -e</code>) and start it once. It runs Linux boxes with the help of WSL 2. Then, in the repo folder:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">docker build -t vic-crash-pipeline .</span>
+<span class="ln">docker run --rm vic-crash-pipeline python -m pipeline.run --folder sample_data --name sample</span>
+<span class="ln">docker run --rm -v "${PWD}\data:/app/data" vic-crash-pipeline</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output of the sample run, the end</figcaption><pre><code>[14:32:40] export
+  3 tables written to /app/data/exports/sample
+[14:32:40] export: done in 0.0 s
+
+[14:32:40] AI-ready outputs
+  fct_driver_pairs.parquet: 6 rows
+  rpt_selection_flow.parquet: 6 rows
+  rpt_metrics.parquet: 11 rows
+  dataset_card.json and DATASET_CARD.md: 3 tables, 18 columns documented
+[14:32:40] AI-ready outputs: done in 0.1 s
+
+Pipeline finished: every step passed.</code></pre></figure>
+    <figure class="out"><figcaption>Real output of the full run, with your data folder lent to the container, the end</figcaption><pre><code>All 11 numbers agree.
+[14:32:56] reconcile: done in 2.5 s
+
+[14:32:56] export
+  3 tables written to /app/data/exports/ckan_2026-12-14
+[14:32:56] export: done in 0.1 s
+
+[14:32:56] AI-ready outputs
+  fct_driver_pairs.parquet: 130,572 rows
+  rpt_selection_flow.parquet: 6 rows
+  rpt_metrics.parquet: 11 rows
+  dataset_card.json and DATASET_CARD.md: 3 tables, 18 columns documented
+[14:32:59] AI-ready outputs: done in 2.8 s
+
+Pipeline finished: every step passed.</code></pre></figure>
+    <p><code>-v</code> lends your <code>data</code> folder to the container. So it can use the files you already have, and its results stay on your disk. Without <code>-v</code>, it all disappears when the box closes, because of <code>--rm</code>. Did you spot the clock? A container uses UTC unless you tell it something else.</p>
+    <div class="note">
+      <p class="note-label">How we tested this</p>
+      <p>We built the image and ran it twice on Linux: on the 7 practice crashes, then on the full December 2026 release. All 11 numbers agreed. Our test computer needed one extra line in the Dockerfile to get past its network, but yours won't. Docker Desktop is free if you use it at home or to learn. Bigger companies pay for it.</p>
+    </div>
+    <p>The same box now runs anywhere that runs containers. That could be a GitHub robot, a timer on Azure, or Kubernetes. And that's why job ads ask for Docker. It's how a pipeline leaves your laptop without changing.</p>
+  </div>
+
+  <div class="tech">
+    <h2 id="ci-cd-github-actions-and-azure-devops-in-this-course-sketch">CI/CD: GitHub Actions and Azure DevOps <span class="pill ours">In this course</span> <span class="pill">Sketch</span></h2>
+    <p><strong>What it is.</strong> All these tools have the same parts. A <strong>trigger</strong> starts the job: a push, a pull request or a timer. The job runs on a fresh computer. GitHub calls it a <strong>runner</strong>, and Azure DevOps calls it an <strong>agent</strong>. <strong>Jobs</strong> are made of <strong>steps</strong>. Secrets stay out of the code. And there's a way into the cloud with no password, as in lesson 16. <strong>CI</strong> checks every change. <strong>CD</strong> sends out what passed. For a pipeline, CD can be as simple as yours: merge into <code>main</code>, and the next run uses it.</p>
+    <p><strong>With our pipeline.</strong> Here's the robot from <a href="/learn/data-engineering/github-actions/">lesson 13</a>, written for Azure DevOps. You'll see it a lot in government and in companies that use Microsoft tools:</p>
+<figure class="code"><figcaption><span>YAML <span class="sep" aria-hidden="true"></span> azure-pipelines.yml, lesson 13 the Azure DevOps way (sketch, not run)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">trigger:</span>
+<span class="ln">  branches:</span>
+<span class="ln">    include: [main]</span>
+<span class="ln"></span>
+<span class="ln">pool:</span>
+<span class="ln">  vmImage: ubuntu-latest</span>
+<span class="ln"></span>
+<span class="ln">steps:</span>
+<span class="ln">  - task: UsePythonVersion@0</span>
+<span class="ln">    inputs:</span>
+<span class="ln">      versionSpec: "3.13"</span>
+<span class="ln">  - script: pip install -r requirements.txt</span>
+<span class="ln">    displayName: Install</span>
+<span class="ln">  - script: python -m pipeline.run --folder sample_data --name sample</span>
+<span class="ln">    displayName: Run the pipeline on the 7 sample crashes</span>
+<span class="ln">  - script: python -m pytest -q</span>
+<span class="ln">    displayName: Python tests</span></code></pre></figure>
+    <p>Line by line, it's the same job. <code>on</code> is now <code>trigger</code>. <code>runs-on</code> is now <code>pool</code>. <code>uses</code> is now <code>task</code>, and <code>run</code> is now <code>script</code>. To make it check pull requests, add it as a <strong>build validation</strong> rule. That's the cousin of the ruleset in lesson 13.</p>
+  </div>
+
+  <div class="tech">
+    <h2 id="terraform-checked-here-not-applied">Terraform <span class="pill pass">Checked here, not applied</span></h2>
+    <p><strong>What it is.</strong> In lesson 15 you typed <code>az</code> commands. With Terraform, you write down what you want in a file, and it works out what to make, change or delete. <strong>Providers</strong> talk to each cloud, and ours is <code>azurerm</code>. <strong>Resources</strong> are the things you want. <strong>Variables</strong> go in, and <strong>outputs</strong> come out. The <strong>state</strong> file remembers what Terraform made. So <code>plan</code> can show you what will change, <code>apply</code> does it, and <code>destroy</code> takes it all away. Azure has its own tool for this, called Bicep. OpenTofu is a free and open copy of Terraform, run by the Linux Foundation.</p>
+    <p><strong>With our pipeline.</strong> This one file does lessons 15 and 16. It makes the resource group, the lake and its two folders. It gives you your data role. It makes the robot's identity and puts it on the guest list. At the end, it prints the three values that GitHub needs.</p>
+    <figure class="code"><figcaption><span>infra/main.tf</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"># Lessons 15 and 16 as code: the same Azure resources, created by `terraform apply`</span>
+<span class="ln"># and removed by `terraform destroy`, instead of typed az commands.</span>
+<span class="ln"></span>
+<span class="ln">terraform {</span>
+<span class="ln">  required_providers {</span>
+<span class="ln">    azurerm = {</span>
+<span class="ln">      source  = "hashicorp/azurerm"</span>
+<span class="ln">      version = "~&gt; 4.0"</span>
+<span class="ln">    }</span>
+<span class="ln">  }</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">provider "azurerm" {</span>
+<span class="ln">  features {}</span>
+<span class="ln">  subscription_id = var.subscription_id</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">variable "subscription_id" {</span>
+<span class="ln">  description = "Your Azure for Students subscription ID (az account show --query id -o tsv)."</span>
+<span class="ln">  type        = string</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">variable "location" {</span>
+<span class="ln">  description = "A region your subscription allows (lesson 15, step 3)."</span>
+<span class="ln">  type        = string</span>
+<span class="ln">  default     = "newzealandnorth"</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">variable "storage_account_name" {</span>
+<span class="ln">  description = "Globally unique, 3 to 24 lowercase letters and digits."</span>
+<span class="ln">  type        = string</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">variable "github_subject" {</span>
+<span class="ln">  description = "The repo:... line the weekly workflow prints (lesson 16, step 2)."</span>
+<span class="ln">  type        = string</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">data "azurerm_client_config" "me" {}</span>
+<span class="ln"></span>
+<span class="ln">resource "azurerm_resource_group" "crash" {</span>
+<span class="ln">  name     = "rg-crash-pipeline"</span>
+<span class="ln">  location = var.location</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">resource "azurerm_storage_account" "lake" {</span>
+<span class="ln">  name                            = var.storage_account_name</span>
+<span class="ln">  resource_group_name             = azurerm_resource_group.crash.name</span>
+<span class="ln">  location                        = azurerm_resource_group.crash.location</span>
+<span class="ln">  account_tier                    = "Standard"</span>
+<span class="ln">  account_replication_type        = "LRS"</span>
+<span class="ln">  account_kind                    = "StorageV2"</span>
+<span class="ln">  is_hns_enabled                  = true # a data lake, with real folders</span>
+<span class="ln">  min_tls_version                 = "TLS1_2"</span>
+<span class="ln">  allow_nested_items_to_be_public = false</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">resource "azurerm_storage_container" "folders" {</span>
+<span class="ln">  for_each              = toset(["raw", "exports"])</span>
+<span class="ln">  name                  = each.key</span>
+<span class="ln">  storage_account_id    = azurerm_storage_account.lake.id</span>
+<span class="ln">  container_access_type = "private"</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"># You, signed in with az login: read and write files in this lake only</span>
+<span class="ln">resource "azurerm_role_assignment" "me" {</span>
+<span class="ln">  scope                = azurerm_storage_account.lake.id</span>
+<span class="ln">  role_definition_name = "Storage Blob Data Contributor"</span>
+<span class="ln">  principal_id         = data.azurerm_client_config.me.object_id</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"># The weekly GitHub workflow's identity, with no password</span>
+<span class="ln">resource "azurerm_user_assigned_identity" "github" {</span>
+<span class="ln">  name                = "id-crash-github"</span>
+<span class="ln">  resource_group_name = azurerm_resource_group.crash.name</span>
+<span class="ln">  location            = azurerm_resource_group.crash.location</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">resource "azurerm_federated_identity_credential" "github_main" {</span>
+<span class="ln">  name                = "github-main"</span>
+<span class="ln">  resource_group_name = azurerm_resource_group.crash.name</span>
+<span class="ln">  parent_id           = azurerm_user_assigned_identity.github.id</span>
+<span class="ln">  issuer              = "https://token.actions.githubusercontent.com"</span>
+<span class="ln">  subject             = var.github_subject</span>
+<span class="ln">  audience            = ["api://AzureADTokenExchange"]</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">resource "azurerm_role_assignment" "github" {</span>
+<span class="ln">  scope                = azurerm_storage_account.lake.id</span>
+<span class="ln">  role_definition_name = "Storage Blob Data Contributor"</span>
+<span class="ln">  principal_id         = azurerm_user_assigned_identity.github.principal_id</span>
+<span class="ln">  principal_type       = "ServicePrincipal"</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"># The three values GitHub needs (lesson 16, step 4)</span>
+<span class="ln">output "AZURE_CLIENT_ID" { value = azurerm_user_assigned_identity.github.client_id }</span>
+<span class="ln">output "AZURE_TENANT_ID" { value = data.azurerm_client_config.me.tenant_id }</span>
+<span class="ln">output "CRASH_STORAGE_ACCOUNT" { value = azurerm_storage_account.lake.name }</span></code></pre></figure>
+    <p>Put your own values in <code>infra/terraform.tfvars</code>. Your <code>.gitignore</code> keeps that file out of Git:</p>
+<figure class="code"><figcaption><span>HCL <span class="sep" aria-hidden="true"></span> infra/terraform.tfvars</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">subscription_id      = "your subscription ID: az account show --query id -o tsv"</span>
+<span class="ln">storage_account_name = "stcrashyourname"</span>
+<span class="ln">github_subject       = "the repo:... line your weekly workflow printed (lesson 16)"</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">winget install --id Hashicorp.Terraform -e</span>
+<span class="ln">cd infra</span>
+<span class="ln">terraform init</span>
+<span class="ln">terraform plan</span>
+<span class="ln">terraform apply</span>
+<span class="ln">terraform output</span>
+<span class="ln">terraform destroy</span></code></pre></figure>
+    <figure class="out"><figcaption>Real output of the checks that need no Azure account</figcaption><pre><code>Terraform v1.17.3
+
+$ terraform -chdir=infra fmt -check
+(no output: every file is already formatted)
+
+$ terraform -chdir=infra init
+Initializing the backend...
+Initializing provider plugins...
+- Reusing version 4.81.0 of hashicorp/azurerm from the dependency lock file
+Terraform has been successfully initialized!
+
+$ terraform -chdir=infra validate
+Success! The configuration is valid.</code></pre></figure>
+    <p><code>plan</code> lists each thing it would make, with a <code>+</code> next to it, and changes nothing. <code>apply</code> shows the same list, then waits for you to type <code>yes</code>. <code>destroy</code> is the clean-up from lesson 15 in one command. Did you already make these things with <code>az</code>? Terraform doesn't know about them. Delete that resource group first, or bring each thing in with <code>terraform import</code>. The state file can hold secrets, so <code>*.tfstate</code> is in your <code>.gitignore</code>. Teams keep it in a storage account, so that everyone shares one copy.</p>
+    <div class="note">
+      <p class="note-label">How we tested this</p>
+      <p>We used Terraform 1.17.3 with version 4.81.0 of the Azure provider. <code>fmt</code>, <code>init</code> and <code>validate</code> all passed. We didn't run <code>plan</code> or <code>apply</code>, because they need your own Azure sign-in. But the file describes the same things that lesson 15 made and deleted for real.</p>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz="stacks-3">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-stacks-3-1"><p class="qtext" id="q-stacks-3-1">Your manager says, "Let's use Fivetran for this pipeline." What's a good answer?</p><div class="qopts"><button type="button" class="qopt">"Never, it's a bad tool"</button><button type="button" class="qopt" data-ok>"We have three files and one site. Our 150 lines are free and check more"</button><button type="button" class="qopt">"Yes. A paid tool is always safer than code that we wrote ourselves"</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Fivetran is worth it when you have lots of common sources. Then looking after your own code costs more than the bill.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-stacks-3-2"><p class="qtext" id="q-stacks-3-2">What does a Docker image fix that <code>requirements.txt</code> doesn't?</p><div class="qopts"><button type="button" class="qopt" data-ok>Python itself and the system under it</button><button type="button" class="qopt">Bugs in your code that you haven't found yet</button><button type="button" class="qopt">The price of the cloud</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The list only names packages. The image holds it all, so it acts the same on every computer.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-stacks-3-3"><p class="qtext" id="q-stacks-3-3">Why run <code>terraform plan</code> before <code>apply</code>, every time?</p><div class="qopts"><button type="button" class="qopt">It makes <code>apply</code> faster</button><button type="button" class="qopt">Azure charges you extra money if you leave it out</button><button type="button" class="qopt" data-ok>It shows what will be made, changed or deleted</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Read the plan like a warning label. It's how you catch a change that would delete your lake.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

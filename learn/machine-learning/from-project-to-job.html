@@ -1,0 +1,72 @@
+---
+title: "From project to job: Machine Learning"
+heading: From project to job
+description: >-
+  You've done the work. Now let people see it. You'll learn how to show an employer what you can do in five minutes. You'll find out what to learn next.
+---
+{% raw %}
+  <p class="goal">You've done the work. Now let people see it. You'll learn how to show an employer what you can do in five minutes. You'll find out what to learn next. And you'll get a short story ready for "tell me about a project".</p>
+
+  <h2 id="what-your-repo-now-proves">What your repo now proves</h2>
+  <p>Job ads for junior data engineers and junior ML engineers are more alike than you'd think. Both ask for Python and SQL first. Then they ask for pipelines, tests, and some proof that you can put work into use. Here's your proof, row by row:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>What ads ask for</th><th>Where your repo shows it</th></tr></thead>
+      <tbody>
+        <tr><td>Python and SQL</td><td>Every lesson, plus dbt tables with tests</td></tr>
+        <tr><td>Building and testing pipelines</td><td>Data Engineering A–Z: download with a receipt, load, clean with dbt, count it all twice</td></tr>
+        <tr><td>Orchestration</td><td>Dagster, a weekly schedule, and an ML job with a check that can stop it (L12)</td></tr>
+        <tr><td>ML basics and scikit-learn</td><td>A line, logistic regression, trees, boosting and a neural network. You built two of the loops by hand (L1 to L8)</td></tr>
+        <tr><td>Fair scoring</td><td>A split by time, practice exams, calibration, and a cheating lab (L3, L4, L6)</td></tr>
+        <tr><td>Using ML with care</td><td>What the model looks at, how it treats each group, and a model card (L7, L9)</td></tr>
+        <tr><td>Putting a model to work</td><td>A pass mark, MLflow, a FastAPI service and batch scores (L9, L10, L12)</td></tr>
+        <tr><td>Clean code</td><td>Shared files, fixed versions, and tests on every push (L11)</td></tr>
+        <tr><td>Watching it over time</td><td>A yearly report on drift, and a fix for what it found (L13)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="what-to-learn-next">What to learn next</h2>
+  <p>Employment Hero counts the skills in its own data engineer ads. Python is in 84% of them, and building pipelines is in 80%. You have both. The same ads name Databricks, Spark, Snowflake, dbt, Airflow and Microsoft Fabric. You met them all in Data Engineering A–Z. But most of those ads want five or more years of work. So search for "graduate", "junior" and "associate" too. Ads for ML engineers add a few more things. Learn them in this order:</p>
+  <div class="cards">
+    <div class="card"><h3>1. PyTorch</h3><ul><li>Write <a href="/learn/machine-learning/neural-network-by-hand/">lesson 8</a>'s network again in PyTorch.</li><li>Then try it on pictures or text. That's where neural networks shine.</li></ul></div>
+    <div class="card"><h3>2. Your API in a box</h3><ul><li>Put the API from <a href="/learn/data-engineering/test-every-number/">lesson 10</a> in a Docker container.</li><li>See how in section S3 of <a href="/learn/data-engineering/other-ingestion-tools/">Data Engineering A–Z</a>.</li></ul></div>
+    <div class="card"><h3>3. Your API on a cloud</h3><ul><li>Run that box on Azure, AWS or Google Cloud. Pick one and stick with it.</li><li>Set a spending alert before you start.</li></ul></div>
+    <div class="card"><h3>4. Language models</h3><ul><li>Learn how an app asks a large language model a question.</li><li>Then learn how to test the answers. You already know the idea from <a href="/learn/machine-learning/scoring-a-model/">lesson 3</a>.</li></ul></div>
+  </div>
+
+  <h2 id="make-one-choice-thats-yours">Make one choice that's yours</h2>
+  <p>Interviewers don't just ask "what did you build?". They ask "why did you do it that way?". So before you show this repo, change one thing yourself and be ready to say why. Add a fact that you think matters. Try another model, with a rule you wrote first. Build a dashboard on top of <code>driver_risk_scores</code>. Or put the training job on a schedule, with alerts. One choice of your own is worth more than one more lesson.</p>
+
+  <h2 id="a-readme-that-does-the-talking">A README that does the talking</h2>
+  <p>Most people read the README and nothing else. So show them the whole project on one screen:</p>
+<figure class="code"><figcaption><span>Markdown <span class="sep" aria-hidden="true"></span> README.md (outline)</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"># Victorian crash pipeline and KSI risk model</span>
+<span class="ln"></span>
+<span class="ln">One sentence: what it does, on what data, for what question.</span>
+<span class="ln"></span>
+<span class="ln">## Architecture</span>
+<span class="ln">Diagram: portal -&gt; ingest -&gt; DuckDB -&gt; dbt (tested) -&gt; features -&gt; train + gate -&gt; MLflow -&gt; API / batch scores, on Dagster.</span>
+<span class="ln"></span>
+<span class="ln">## Results</span>
+<span class="ln">- Test AUC 0.702 on 2023-2025 crashes the model never saw (time split).</span>
+<span class="ln">- Biggest drivers of risk: speed zone, driver age, weight gap.</span>
+<span class="ln">- Monitoring found outcome drift (13.5% predicted vs 11.0% actual); fixed by recalibration.</span>
+<span class="ln"></span>
+<span class="ln">## Run it</span>
+<span class="ln">The five commands from setup to a running API.</span>
+<span class="ln"></span>
+<span class="ln">## Decisions and limits</span>
+<span class="ln">Why logistic regression over boosting; prediction is not causation; what I would do next.</span>
+<span class="ln"></span>
+<span class="ln">## Data</span>
+<span class="ln">Source and licence (see the portal page), and the date of the snapshot used.</span></code></pre></figure>
+
+  <h2 id="the-60-second-story">The 60-second story</h2>
+  <aside class="note plain">
+    <p class="note-label">Tell me about a project you're proud of</p>
+    <p>"I built a full pipeline on Victoria's road crash data. It downloads each new release and keeps a receipt. It loads the files into DuckDB and cleans them with tested dbt models. Dagster runs it every week. Then I trained a model on top. From the police report, it guesses a driver's chance of being killed or badly hurt. I tested it on three years it had never seen, and it scored an AUC of 0.70. Boosting and a neural network didn't do better. So I kept the simple model, by a rule I wrote before I saw the scores. A model has to pass a test before it goes live, and then a web API serves it. The part I'm proudest of is the check-up. The facts looked steady, but fewer people were getting hurt. So the model was guessing 2.5 points too high. I found that by comparing its guesses with what really happened. Then I fixed it, and the ranking stayed the same."</p>
+  </aside>
+  <p>This story names the tools, a number, a hard choice, and a problem you found and fixed. Each line invites a question that you can answer, because you were there. The interview drill below helps you practise.</p>
+
+  <p><strong>Where the job-ad facts come from:</strong> <a href="https://employmenthero.com/career-advice/data-engineer/">Employment Hero's data engineer guide</a>, updated December 2026. For ML jobs: <a href="https://au.indeed.com/q-machine-learning-engineer-jobs.html">ML engineer ads on Indeed Australia</a>, checked on 22 December 2026.</p>
+{% endraw %}

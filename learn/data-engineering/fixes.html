@@ -1,0 +1,44 @@
+---
+title: "When things go wrong: Data Engineering"
+heading: When things go wrong
+description: >-
+  Every error we hit while testing the Data Engineering course, what it means and what to do.
+---
+{% raw %}
+  <p>Read the <strong>last line</strong> of the error first. Then find it here, or type a word from it in the box.</p>
+  <div class="finder"><label for="fx-q">Find an error</label><input type="search" id="fx-q" autocomplete="off"><span class="cnt" id="fx-n" aria-live="polite"></span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>You see</th><th>Why</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>python</code> opens the Microsoft Store</td><td>It's a fake python that comes with Windows</td><td>Turn off the two aliases (<a href="/learn/data-engineering/set-up-your-computer/">lesson 1</a>)</td></tr>
+        <tr><td><code>running scripts is disabled on this system</code></td><td>PowerShell blocks scripts to keep you safe</td><td><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></td></tr>
+        <tr><td><code>ModuleNotFoundError: No module named 'duckdb'</code></td><td>Your environment isn't switched on</td><td><code>.\.venv\Scripts\Activate.ps1</code> in the repo folder</td></tr>
+        <tr><td><code>No module named 'pipeline'</code></td><td>You're in the wrong folder, or you left out <code>-m</code></td><td>From the repo's top folder: <code>python -m pipeline.run</code></td></tr>
+        <tr><td><code>error: src refspec main does not match any</code></td><td>You pushed before your first commit</td><td><code>git add .</code> then <code>git commit -m "..."</code>, then push</td></tr>
+        <tr><td><code>! [rejected] ... (fetch first)</code></td><td>GitHub has commits that you don't have yet</td><td><code>git pull</code>, then push again</td></tr>
+        <tr><td><code>Could not find profile named 'crash_pipeline'</code></td><td>You ran dbt outside <code>dbt_project</code></td><td><code>cd dbt_project</code>, then run dbt</td></tr>
+        <tr><td><code>Could not set lock on file ... warehouse.duckdb</code></td><td>Something else has the database open, like Python or Dagster</td><td>Close it, or wait until it's done</td></tr>
+        <tr><td><code>does not parse with escape '"', trying the next rule</code></td><td>This isn't an error. It's the backslash rule at work (<a href="/learn/data-engineering/load-a-warehouse/">lesson 5</a>)</td><td>Nothing, if the row counts match</td></tr>
+        <tr><td><code>... loaded N rows, receipt says M</code></td><td>The file and the receipt don't agree</td><td>Delete that snapshot folder and download it again</td></tr>
+        <tr><td><code>FAIL ... assert_metrics_match_expected</code></td><td>A rule changed one of the answers for the practice crashes</td><td>See which number moved, then check your last change</td></tr>
+        <tr><td><code>N of 11 numbers differ</code></td><td>dbt and pandas don't agree on the real data</td><td>One of them has a real bug. Look at your last changes (<a href="/learn/data-engineering/test-every-number/">lesson 10</a>)</td></tr>
+        <tr><td>Dagster: <code>Address already in use</code></td><td>Something else is using port 3000</td><td><code>dagster dev -m pipeline.defs -p 3001</code></td></tr>
+        <tr><td>CI fails with <code>ModuleNotFoundError</code>, but your laptop is fine</td><td>A package isn't in <code>requirements.txt</code></td><td>Add it, with its exact version</td></tr>
+        <tr><td><code>(SubscriptionNotFound) Subscription ... was not found</code></td><td>Storage is still switched off on a new subscription</td><td><code>az provider register --namespace Microsoft.Storage --wait</code></td></tr>
+        <tr><td><code>RequestDisallowedByAzure</code></td><td>You can't use that region</td><td>Pick one from your own list (<a href="/learn/data-engineering/azure-data-lake/">lesson 15</a>, step 3)</td></tr>
+        <tr><td><code>AuthorizationPermissionMismatch</code></td><td>You have no data role yet, or it isn't ready</td><td>Give yourself Storage Blob Data Contributor, then wait 2 minutes</td></tr>
+        <tr><td><code>AADSTS700213</code></td><td>The name on the guest list doesn't match</td><td>Copy the exact <code>repo:</code> line that the workflow prints (<a href="/learn/data-engineering/azure-sign-in-without-a-password/">lesson 16</a>)</td></tr>
+        <tr><td>Databricks: <code>PATH_NOT_FOUND</code></td><td>The files aren't there, or <code>SNAPSHOT</code> doesn't match the folder</td><td>Check the folder name in Catalog › workspace › crash › files</td></tr>
+        <tr><td>Databricks: "not a member of any workspaces"</td><td>You signed in to your school or work account, not Free Edition</td><td>Sign up for Free Edition (<a href="/learn/data-engineering/spark-and-databricks/">lesson 17</a>)</td></tr>
+        <tr><td><code>Describe these columns in the dbt .yml files first: [...]</code></td><td>A column has no note</td><td>Add one in the model's <code>.yml</code> file (<a href="/learn/data-engineering/ai-ready-data/">lesson 18</a>)</td></tr>
+        <tr><td>VS Code: "The folder currently open doesn't have a git repository"</td><td>You opened a folder inside the repo</td><td><span class="ui">File › Open Folder</span>, then pick the repo's top folder</td></tr>
+        <tr><td>SQLMesh: <code>connection has an unfinished result from execute()</code></td><td>SQLMesh 0.237 with DuckDB 2.x</td><td>Give it its own environment with <code>duckdb==1.5.6</code> (S2)</td></tr>
+        <tr><td>SQLMesh: <code>Ambiguous reference to catalog or schema "sqlmesh"</code></td><td>The database file is called <code>sqlmesh.duckdb</code></td><td>Give it any other name (S2)</td></tr>
+        <tr><td>Airflow on Windows: <code>No module named 'pwd'</code></td><td>Airflow doesn't run on Windows</td><td>Use WSL 2, or Airflow's Docker Compose file (S2)</td></tr>
+        <tr><td>Docker: <code>error during connect</code> ... <code>cannot find the file specified</code></td><td>Docker Desktop isn't open</td><td>Start it and wait until it says "Engine running"</td></tr>
+        <tr><td>Terraform: <code>Please run 'az login' to setup account</code></td><td>You're not signed in to Azure</td><td><code>az login</code>, then <code>terraform plan</code> again</td></tr>
+      </tbody>
+    </table>
+  </div>
+{% endraw %}

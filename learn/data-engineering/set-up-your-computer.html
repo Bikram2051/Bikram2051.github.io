@@ -1,0 +1,91 @@
+---
+title: "Set up your computer"
+description: >-
+  A terminal where python, git and code all answer you, and one folder where your projects live.
+---
+{% raw %}
+<p class="hook">No mouse, no menus. Today you learn to talk to your computer, and it listens.</p>
+  <p class="goal"><strong>Goal:</strong> a terminal where <code>python</code>, <code>git</code> and <code>code</code> all answer you, and one folder where your projects live.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>A <strong>terminal</strong> is a window where you type orders instead of clicking. It looks old, but it's how data engineers work. You can save a typed command, repeat it, share it, or let a robot run it at 3 am. You can't do that with clicks. On Windows, the terminal speaks a language called <strong>PowerShell</strong>. When a dark box in this course says PowerShell, type what's in it and press <kbd>Enter</kbd>.</p>
+  </div>
+
+  <h2 id="1-open-a-terminal">1. Open a terminal</h2>
+  <p>Press the Windows key, type <span class="ui">Terminal</span> and open it. You'll see a line like <code>PS C:\Users\you&gt;</code>. That's the <strong>prompt</strong>. It tells you which folder you're in, then waits for you.</p>
+  <p class="mac"><b>Mac:</b> open <span class="ui">Terminal</span> from Applications › Utilities. Your prompt ends in <code>%</code>, not <code>&gt;</code>. When a command is different on a Mac, a note like this one tells you.</p>
+
+  <h2 id="2-install-three-tools-with-one-command-each">2. Install three tools with one command each</h2>
+  <p><strong>winget</strong> is the app installer built into Windows. It gets the official installer and runs it for you.</p>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> install Python, Git and VS Code</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">winget install --id Python.Python.3.13 -e</span>
+<span class="ln">winget install --id Git.Git -e</span>
+<span class="ln">winget install --id Microsoft.VisualStudioCode -e</span></code></pre></figure>
+  <p>Say yes to any prompts. Then <strong>close the terminal and open a new one</strong>, so it can see the new programs. Now check them:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python --version</span>
+<span class="ln">git --version</span>
+<span class="ln">code --version</span></code></pre></figure>
+<figure class="out"><figcaption>You should see three version numbers (yours may be newer)</figcaption><pre><code>Python 3.13.18
+git version 2.x.y.windows.1
+1.x.y
+...</code></pre></figure>
+  <p>Any Python 3.13 is fine. Git and VS Code change often, so any recent version works.</p>
+  <p class="mac"><b>Mac:</b> install <a href="https://brew.sh">Homebrew</a>. Then run <code>brew install python@3.13 git</code> and <code>brew install --cask visual-studio-code</code>. On a Mac, type <code>python3</code> where this guide says <code>python</code>. After <a href="/learn/data-engineering/python-project/">lesson 3</a> turns on your virtual environment, plain <code>python</code> works too.</p>
+
+  <div class="note careful">
+    <p class="note-label">If <code>python</code> opens the Microsoft Store</p>
+    <p>Windows comes with a fake <code>python</code> that opens the Store. Turn it off. Go to <span class="ui">Settings › Apps › Advanced app settings › App execution aliases</span>. Switch off both <span class="ui">python.exe</span> and <span class="ui">python3.exe</span>. Then open a new terminal.</p>
+  </div>
+
+  <h2 id="3-make-a-home-for-your-projects">3. Make a home for your projects</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">mkdir $HOME\projects</span>
+<span class="ln">cd $HOME\projects</span></code></pre></figure>
+  <p><code>$HOME</code> means your user folder, so this makes <code>C:\Users\you\projects</code>. From now on, every project in this course lives in there.</p>
+
+  <h2 id="the-ten-terminal-moves-youll-use-all-the-time">The ten terminal moves you'll use all the time</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>You want to</th><th>Type</th><th>Plain English</th></tr></thead>
+      <tbody>
+        <tr><td>See where you are</td><td><code>pwd</code></td><td>short for "print working directory"</td></tr>
+        <tr><td>See what's here</td><td><code>ls</code></td><td>lists files and folders</td></tr>
+        <tr><td>Go into a folder</td><td><code>cd pipeline</code></td><td>short for "change directory"</td></tr>
+        <tr><td>Go up one level</td><td><code>cd ..</code></td><td>two dots mean "the folder above"</td></tr>
+        <tr><td>Make a folder</td><td><code>mkdir tests</code></td><td>short for "make directory"</td></tr>
+        <tr><td>Show a file</td><td><code>cat README.md</code></td><td>prints it on screen</td></tr>
+        <tr><td>Open the folder in VS Code</td><td><code>code .</code></td><td>the dot means "this folder"</td></tr>
+        <tr><td>Run an old command again</td><td><kbd>↑</kbd></td><td>goes back through what you typed</td></tr>
+        <tr><td>Finish a long name for you</td><td><kbd>Tab</kbd></td><td>type <code>cd pro</code>, then Tab</td></tr>
+        <tr><td>Stop what's running</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>your brake pedal</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="widget" id="pt">
+    <h3>Practise in a pretend terminal</h3>
+    <p class="wsub">Nothing you type here can break your computer. Can you tick off all six jobs?</p>
+    <ol class="tasks" id="pt-tasks">
+      <li data-t="pwd">Ask where you are: <code>pwd</code></li>
+      <li data-t="ls">See what's here: <code>ls</code></li>
+      <li data-t="mkdir">Make a folder: <code>mkdir projects</code></li>
+      <li data-t="cd">Go into it: <code>cd projects</code></li>
+      <li data-t="up">Go back up: <code>cd ..</code></li>
+      <li data-t="err">Type a word that isn't a command, and see what happens</li>
+    </ol>
+    <pre class="screen" id="pt-out" aria-live="polite"></pre>
+    <form class="ptline" id="pt-form"><label for="pt-in" id="pt-prompt">PS C:\Users\you&gt;</label><input type="text" id="pt-in" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="btn" type="submit">Enter</button></form>
+    <p class="wmsg" id="pt-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Pipelines run on servers with no screen and no mouse. So every job in this course is a typed command, from adding packages to using the cloud. You can put typed commands in a file and let a machine run them. That's what automation means, and it starts here.</p>
+  </div>
+
+  <div class="quiz" data-quiz="lesson-1">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-1-1"><p class="qtext" id="q-lesson-1-1">You installed Python, but the open terminal says it can't find it. What's the quickest fix?</p><div class="qopts"><button type="button" class="qopt" data-ok>Close the terminal and open a new one</button><button type="button" class="qopt">Install Python a second time, to be safe</button><button type="button" class="qopt">Restart your internet router</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A terminal reads the list of places to look for programs only when it starts. That list is called the PATH. An old terminal doesn't know about new programs.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-1-2"><p class="qtext" id="q-lesson-1-2">A command has been running for ten minutes and you want it to stop. What do you press?</p><div class="qopts"><button type="button" class="qopt"><kbd>Esc</kbd>, then <kbd>Enter</kbd></button><button type="button" class="qopt" data-ok><kbd>Ctrl</kbd>+<kbd>C</kbd></button><button type="button" class="qopt">The power button</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden><kbd>Ctrl</kbd>+<kbd>C</kbd> is your brake pedal. It stops the program and gives you the prompt back.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-1-3"><p class="qtext" id="q-lesson-1-3">You typed <code>cd ..</code> and pressed Enter. Where are you now?</p><div class="qopts"><button type="button" class="qopt">In a new folder called ".."</button><button type="button" class="qopt">Back in your home folder, wherever you were</button><button type="button" class="qopt" data-ok>In the folder above the last one</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Two dots mean "the folder above". One dot means "this folder".</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

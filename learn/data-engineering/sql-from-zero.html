@@ -1,0 +1,243 @@
+---
+title: "SQL from zero"
+description: >-
+  You can ask the warehouse real questions in SQL and read the answers. You'll start by counting rows. You'll end by joining tables and using window functions.
+---
+{% raw %}
+<p class="hook">Which year had the most crashes? How big was the worst pile-up? You're about to find out, in a few words of SQL.</p>
+  <p class="goal"><strong>Goal:</strong> you can ask the warehouse real questions in SQL and read the answers. You'll start by counting rows. You'll end by joining tables and using window functions.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p><strong>SQL</strong> is the language for asking questions about tables. You don't say <em>how</em> to find the answer. You only say <em>what</em> you want, and the database works out the fastest way. It reads almost like English: "select these columns from this table where this is true". SQL comes up in nearly every data engineering interview. That's why this lesson is long, and that's on purpose.</p>
+  </div>
+
+  <h2 id="1-a-tiny-tool-for-asking-questions">1. A tiny tool for asking questions</h2>
+  <p>Make a file called <code>query.py</code> in the top folder of your repo:</p>
+  <figure class="code"><figcaption><span>query.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 6: ask the warehouse a question in SQL and see the answer as a table.</span>
+<span class="ln"></span>
+<span class="ln">python query.py "select count(*) from raw.accident"</span>
+<span class="ln">python query.py sql/scratch.sql</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import sys</span>
+<span class="ln">from pathlib import Path</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import settings</span>
+<span class="ln"></span>
+<span class="ln">question = " ".join(sys.argv[1:])</span>
+<span class="ln">if question.endswith(".sql"):</span>
+<span class="ln">    question = Path(question).read_text()</span>
+<span class="ln">if not question.strip():</span>
+<span class="ln">    sys.exit(__doc__)</span>
+<span class="ln"></span>
+<span class="ln">with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">    con.sql(question).show(max_rows=40, max_width=200)</span></code></pre></figure>
+  <p>It opens the warehouse <strong>read-only</strong>, so no question can change the data by accident. Then it prints the answer as a table. Put your question in double quotes. Any text inside it goes in single quotes, because that's what SQL expects.</p>
+
+  <h2 id="2-count-look-filter">2. Count, look, filter</h2>
+  <figure class="out"><figcaption>How many crashes?</figcaption><pre><code>$ python query.py "select count(*) as crashes from raw.accident"
+┌─────────┐
+│ crashes │
+│  int64  │
+├─────────┤
+│  203100 │
+└─────────┘</code></pre></figure>
+  <figure class="out"><figcaption>Look at a few rows: SELECT picks columns, LIMIT picks how many rows</figcaption><pre><code>$ python query.py "select ACCIDENT_NO, ACCIDENT_DATE, SPEED_ZONE, SEVERITY from raw.accident limit 5"
+┌──────────────┬───────────────┬────────────┬──────────┐
+│ ACCIDENT_NO  │ ACCIDENT_DATE │ SPEED_ZONE │ SEVERITY │
+│   varchar    │    varchar    │  varchar   │ varchar  │
+├──────────────┼───────────────┼────────────┼──────────┤
+│ T20190006128 │ 2019-03-20    │ 070        │ 3        │
+│ T20220002411 │ 2022-02-04    │ 100        │ 3        │
+│ T20140005250 │ 2014-03-13    │ 080        │ 3        │
+│ T20150017301 │ 2015-08-19    │ 050        │ 2        │
+│ T20160019731 │ 2016-08-23    │ 060        │ 2        │
+└──────────────┴───────────────┴────────────┴──────────┘</code></pre></figure>
+  <p>Every column says <code>varchar</code>. That's SQL's word for text, and it's how <a href="/learn/data-engineering/load-a-warehouse/">lesson 5</a> loaded them. See how speed zone <code>070</code> kept its first zero? <code>SEVERITY</code> is a code. 1 means someone died, 2 means a serious injury, and 3 means some other injury.</p>
+  <figure class="out"><figcaption>WHERE keeps only the rows where something is true</figcaption><pre><code>$ python query.py "select count(*) as fatal_crashes from raw.accident where SEVERITY = '1'"
+┌───────────────┐
+│ fatal_crashes │
+│     int64     │
+├───────────────┤
+│          3434 │
+└───────────────┘</code></pre></figure>
+  <figure class="out"><figcaption>ORDER BY sorts, DESC means biggest first</figcaption><pre><code>$ python query.py "select ACCIDENT_NO, ACCIDENT_DATE, ACCIDENT_TIME from raw.accident order by ACCIDENT_DATE desc, ACCIDENT_TIME desc limit 5"
+┌──────────────┬───────────────┬───────────────┐
+│ ACCIDENT_NO  │ ACCIDENT_DATE │ ACCIDENT_TIME │
+│   varchar    │    varchar    │    varchar    │
+├──────────────┼───────────────┼───────────────┤
+│ T20260011159 │ 2026-04-29    │ 09:43:00      │
+│ T20260011172 │ 2026-04-29    │ 09:25:00      │
+│ T20260011067 │ 2026-04-28    │ 12:26:00      │
+│ T20260011091 │ 2026-04-28    │ 08:45:00      │
+│ T20260010981 │ 2026-04-27    │ 13:30:00      │
+└──────────────┴───────────────┴───────────────┘</code></pre></figure>
+  <p>In the December 2026 release, the newest crash is from 29 April 2026. It takes months for a crash report to reach the file. So be careful with any number for "this year".</p>
+
+  <h2 id="3-group-and-count">3. Group and count</h2>
+  <figure class="out"><figcaption>GROUP BY: one row per year, with a count</figcaption><pre><code>$ python query.py "select substr(ACCIDENT_DATE, 1, 4) as year, count(*) as crashes from raw.accident group by year order by year"
+┌─────────┬─────────┐
+│  year   │ crashes │
+│ varchar │  int64  │
+├─────────┼─────────┤
+│ 2012    │   13912 │
+│ 2013    │   14023 │
+│ 2014    │   14503 │
+│ 2015    │   15684 │
+│ 2016    │   15779 │
+│ 2017    │   13351 │
+│ 2018    │   12765 │
+│ 2019    │   14399 │
+│ 2020    │   12170 │
+│ 2021    │   14013 │
+│ 2022    │   15043 │
+│ 2023    │   15567 │
+│ 2024    │   15395 │
+│ 2025    │   15793 │
+│ 2026    │     703 │
+└─────────┴─────────┘
+       15 rows</code></pre></figure>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">Crashes per year in the December 2026 release</p><div class="chart-scroll"><svg class="bc" viewBox="0 0 720 466" role="img" aria-label="Crashes per year in the December 2026 release"><text class="lab" x="160" y="23" text-anchor="end">2012</text><path class="bar" d="M170,12 H571.2 A4,4 0 0 1 575.2,16 V22 A4,4 0 0 1 571.2,26 H170 Z"><title>2012: 13,912</title></path><text class="val" x="583.2" y="23">13,912</text><text class="lab" x="160" y="53" text-anchor="end">2013</text><path class="bar" d="M170,42 H574.4 A4,4 0 0 1 578.4,46 V52 A4,4 0 0 1 574.4,56 H170 Z"><title>2013: 14,023</title></path><text class="val" x="586.4" y="53">14,023</text><text class="lab" x="160" y="83" text-anchor="end">2014</text><path class="bar" d="M170,72 H588.4 A4,4 0 0 1 592.4,76 V82 A4,4 0 0 1 588.4,86 H170 Z"><title>2014: 14,503</title></path><text class="val" x="600.4" y="83">14,503</text><text class="lab" x="160" y="113" text-anchor="end">2015</text><path class="bar" d="M170,102 H622.8 A4,4 0 0 1 626.8,106 V112 A4,4 0 0 1 622.8,116 H170 Z"><title>2015: 15,684</title></path><text class="val" x="634.8" y="113">15,684</text><text class="lab" x="160" y="143" text-anchor="end">2016</text><path class="bar" d="M170,132 H625.6 A4,4 0 0 1 629.6,136 V142 A4,4 0 0 1 625.6,146 H170 Z"><title>2016: 15,779</title></path><text class="val" x="637.6" y="143">15,779</text><text class="lab" x="160" y="173" text-anchor="end">2017</text><path class="bar" d="M170,162 H554.9 A4,4 0 0 1 558.9,166 V172 A4,4 0 0 1 554.9,176 H170 Z"><title>2017: 13,351</title></path><text class="val" x="566.9" y="173">13,351</text><text class="lab" x="160" y="203" text-anchor="end">2018</text><path class="bar" d="M170,192 H537.8 A4,4 0 0 1 541.8,196 V202 A4,4 0 0 1 537.8,206 H170 Z"><title>2018: 12,765</title></path><text class="val" x="549.8" y="203">12,765</text><text class="lab" x="160" y="233" text-anchor="end">2019</text><path class="bar" d="M170,222 H585.4 A4,4 0 0 1 589.4,226 V232 A4,4 0 0 1 585.4,236 H170 Z"><title>2019: 14,399</title></path><text class="val" x="597.4" y="233">14,399</text><text class="lab" x="160" y="263" text-anchor="end">2020</text><path class="bar" d="M170,252 H520.5 A4,4 0 0 1 524.5,256 V262 A4,4 0 0 1 520.5,266 H170 Z"><title>2020: 12,170</title></path><text class="val" x="532.5" y="263">12,170</text><text class="lab" x="160" y="293" text-anchor="end">2021</text><path class="bar" d="M170,282 H574.2 A4,4 0 0 1 578.2,286 V292 A4,4 0 0 1 574.2,296 H170 Z"><title>2021: 14,013</title></path><text class="val" x="586.2" y="293">14,013</text><text class="lab" x="160" y="323" text-anchor="end">2022</text><path class="bar" d="M170,312 H604.2 A4,4 0 0 1 608.2,316 V322 A4,4 0 0 1 604.2,326 H170 Z"><title>2022: 15,043</title></path><text class="val" x="616.2" y="323">15,043</text><text class="lab" x="160" y="353" text-anchor="end">2023</text><path class="bar" d="M170,342 H619.4 A4,4 0 0 1 623.4,346 V352 A4,4 0 0 1 619.4,356 H170 Z"><title>2023: 15,567</title></path><text class="val" x="631.4" y="353">15,567</text><text class="lab" x="160" y="383" text-anchor="end">2024</text><path class="bar" d="M170,372 H614.4 A4,4 0 0 1 618.4,376 V382 A4,4 0 0 1 614.4,386 H170 Z"><title>2024: 15,395</title></path><text class="val" x="626.4" y="383">15,395</text><text class="lab" x="160" y="413" text-anchor="end">2025</text><path class="bar" d="M170,402 H626.0 A4,4 0 0 1 630.0,406 V412 A4,4 0 0 1 626.0,416 H170 Z"><title>2025: 15,793</title></path><text class="val" x="638.0" y="413">15,793</text><text class="lab" x="160" y="443" text-anchor="end">2026 (to April)</text><path class="bar" d="M170,432 H186.5 A4,4 0 0 1 190.5,436 V442 A4,4 0 0 1 186.5,446 H170 Z"><title>2026 (to April): 703</title></path><text class="val" x="198.5" y="443">703</text></svg></div></div><figcaption>These are the real numbers from the query above. Every full year has 12,000 to 16,000 crashes. 2026 has only the first four months, and new crashes take a while to reach the file.</figcaption></figure>
+  <p><code>substr(ACCIDENT_DATE, 1, 4)</code> takes 4 letters, starting at letter 1. That gives the year. <code>GROUP BY year</code> puts rows with the same year in one bucket. <code>count(*)</code> counts what's in each bucket.</p>
+
+  <div class="widget" id="sb">
+    <h3>Build a question and see the real answer</h3>
+    <p class="wsub">Pick what to count by, and which crashes to keep. Watch how the SQL changes.</p>
+    <div class="controls"><span class="lbl">Count crashes by</span><span class="seg" id="sb-g"><button type="button" aria-pressed="true" data-v="year">year</button><button type="button" aria-pressed="false" data-v="severity">severity</button><button type="button" aria-pressed="false" data-v="speed">speed zone</button></span></div>
+    <div class="controls"><span class="lbl">Keep</span><span class="seg" id="sb-f"><button type="button" aria-pressed="true" data-v="all">all crashes</button><button type="button" aria-pressed="false" data-v="fatal">only fatal ones</button><button type="button" aria-pressed="false" data-v="y2025">only 2025</button></span></div>
+    <pre class="screen" id="sb-sql"></pre>
+    <div class="mini-wrap" id="sb-out"></div>
+    <p class="wmsg" id="sb-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">Every answer is real, from the December 2026 release. Copy the SQL into <code>query.py</code> and check it yourself.</p>
+  <h2 id="4-two-traps-that-catch-everyone">4. Two traps that catch everyone</h2>
+  <p><strong>Trap one: text is not a number.</strong> Which vehicle is heaviest?</p>
+  <figure class="out"><figcaption>max() of text versus max() of numbers</figcaption><pre><code>$ python query.py "select max(TARE_WEIGHT) as biggest_as_text, max(try_cast(TARE_WEIGHT as integer)) as biggest_as_number from raw.vehicle"
+┌─────────────────┬───────────────────┐
+│ biggest_as_text │ biggest_as_number │
+│     varchar     │       int32       │
+├─────────────────┼───────────────────┤
+│ 9995            │             96000 │
+└─────────────────┴───────────────────┘</code></pre></figure>
+  <p>As text, <code>'9995'</code> beats <code>'96000'</code>. That's because text is compared one letter at a time, like words in a dictionary. Both start with 9. Then 9 beats 6, and it's over. Use <code>try_cast(... as integer)</code> to get the real answer: 96,000 kg. That's a truck, or a typing mistake. <code>try_cast</code> means "turn this into a number if you can, and give NULL if you can't". So one bad value can't crash your query.</p>
+  <p><strong>Trap two: NULL means "we don't know", and it gets skipped without a word.</strong></p>
+  <figure class="out"><figcaption>count(*) counts rows, count(column) skips NULLs</figcaption><pre><code>$ python query.py "select count(*) as all_rows, count(TARE_WEIGHT) as not_null, count(nullif(trim(TARE_WEIGHT), '')) as not_blank from raw.vehicle"
+┌──────────┬──────────┬───────────┐
+│ all_rows │ not_null │ not_blank │
+│  int64   │  int64   │   int64   │
+├──────────┼──────────┼───────────┤
+│   370635 │   358278 │    358278 │
+└──────────┴──────────┴───────────┘</code></pre></figure>
+  <p>12,357 vehicles have no tare weight. <code>count(*)</code> counted them, but <code>count(TARE_WEIGHT)</code> didn't. Any average or total on that column skips them too, and it won't tell you. <a href="/learn/data-engineering/dbt-rules-and-nulls/">Lesson 8</a> is built around this trap.</p>
+
+  <h2 id="5-case-turn-codes-into-words">5. CASE: turn codes into words</h2>
+  <figure class="out"><figcaption>CASE works like if, then, else</figcaption><pre><code>$ python query.py "select SEVERITY, case SEVERITY when '1' then 'Fatal' when '2' then 'Serious injury' when '3' then 'Other injury' when '4' then 'No injury' end as meaning, count(*) as crashes from raw.accident group by all order by SEVERITY"
+┌──────────┬────────────────┬─────────┐
+│ SEVERITY │    meaning     │ crashes │
+│ varchar  │    varchar     │  int64  │
+├──────────┼────────────────┼─────────┤
+│ 1        │ Fatal          │    3434 │
+│ 2        │ Serious injury │   72786 │
+│ 3        │ Other injury   │  126876 │
+│ 4        │ No injury      │       4 │
+└──────────┴────────────────┴─────────┘</code></pre></figure>
+  <p>Only 4 crashes have severity 4, which means no injury. That makes sense, because this dataset is about crashes where someone got hurt. <code>GROUP BY ALL</code> is a DuckDB shortcut. It means "group by every column that isn't a count".</p>
+
+  <h2 id="6-join-put-two-tables-side-by-side">6. JOIN: put two tables side by side</h2>
+  <p>A crash is one row in <code>raw.accident</code>. But each of its vehicles is a row in <code>raw.vehicle</code>. They share a number, <code>ACCIDENT_NO</code>. A <strong>join</strong> uses that number to line them up. What about rows with no partner? The kind of join decides. Try it on a tiny example first:</p>
+
+  <div class="widget" id="jw">
+    <h3>Try it: inner join or left join?</h3>
+    <div class="controls">
+      <span class="lbl">Join</span>
+      <div class="seg" id="jw-kind" role="group" aria-label="Join type">
+        <button type="button" aria-pressed="true" data-kind="inner">inner join</button>
+        <button type="button" aria-pressed="false" data-kind="left">left join</button>
+      </div>
+      <span class="lbl">Count with</span>
+      <div class="seg" id="jw-count" role="group" aria-label="What to count">
+        <button type="button" aria-pressed="true" data-count="col">count(v.vehicle_id)</button>
+        <button type="button" aria-pressed="false" data-count="star">count(*)</button>
+      </div>
+    </div>
+    <div class="jw" id="jw-tables"></div>
+    <p class="widget-cap" id="jw-say"></p>
+  </div>
+
+  <p>Now try it on the real tables. Which crashes had the most vehicles?</p>
+  <figure class="out"><figcaption>LEFT JOIN, then group by crash</figcaption><pre><code>$ python query.py "select a.ACCIDENT_NO, a.ACCIDENT_DATE, count(v.VEHICLE_ID) as vehicles from raw.accident as a left join raw.vehicle as v on v.ACCIDENT_NO = a.ACCIDENT_NO group by a.ACCIDENT_NO, a.ACCIDENT_DATE order by vehicles desc limit 3"
+┌──────────────┬───────────────┬──────────┐
+│ ACCIDENT_NO  │ ACCIDENT_DATE │ vehicles │
+│   varchar    │    varchar    │  int64   │
+├──────────────┼───────────────┼──────────┤
+│ T20160000627 │ 2016-01-10    │       21 │
+│ T20120003766 │ 2012-02-16    │       16 │
+│ T20150006101 │ 2015-03-22    │       14 │
+└──────────────┴───────────────┴──────────┘</code></pre></figure>
+  <p>Wow: 21 vehicles in one pile-up, in January 2016. The <code>as a</code> and <code>as v</code> are nicknames. So <code>a.ACCIDENT_NO</code> means "the crash number from the accident table".</p>
+
+  <h2 id="7-ctes-and-having-one-step-at-a-time">7. CTEs and HAVING: one step at a time</h2>
+  <p>A <strong>CTE</strong> is a step with a name. You write it as <code>WITH name AS (...)</code>. It lets you build a big question from small ones, like showing your working in maths. <code>HAVING</code> throws out groups after you count them. <code>WHERE</code> throws out rows before you count.</p>
+  <figure class="out"><figcaption>How many vehicles do crashes have? (only sizes with 1,000+ crashes)</figcaption><pre><code>$ python query.py "with per_crash as (select a.ACCIDENT_NO, count(v.VEHICLE_ID) as vehicles from raw.accident as a left join raw.vehicle as v on v.ACCIDENT_NO = a.ACCIDENT_NO group by a.ACCIDENT_NO) select vehicles, count(*) as crashes from per_crash group by vehicles having count(*) &gt;= 1000 order by vehicles"
+┌──────────┬─────────┐
+│ vehicles │ crashes │
+│  int64   │  int64  │
+├──────────┼─────────┤
+│        1 │   65649 │
+│        2 │  115016 │
+│        3 │   16963 │
+│        4 │    4014 │
+│        5 │    1015 │
+└──────────┴─────────┘</code></pre></figure>
+  <p>So 115,016 crashes had exactly two vehicles. Remember that number! It's step 1 of the filter you'll build in lesson 8.</p>
+
+  <h2 id="8-window-functions-peek-at-the-rows-nearby">8. Window functions: peek at the rows nearby</h2>
+  <p>A <strong>window function</strong> does sums over a group of rows, but it keeps every row. You spot it by the words <code>OVER (...)</code>. Here it adds up the crashes, year by year:</p>
+  <figure class="out"><figcaption>sum(...) OVER (ORDER BY year): a running total</figcaption><pre><code>$ python query.py "select substr(ACCIDENT_DATE, 1, 4) as year, count(*) as crashes, sum(count(*)) over (order by year) as running_total from raw.accident group by year order by year limit 5"
+┌─────────┬─────────┬───────────────┐
+│  year   │ crashes │ running_total │
+│ varchar │  int64  │    int128     │
+├─────────┼─────────┼───────────────┤
+│ 2012    │   13912 │         13912 │
+│ 2013    │   14023 │         27935 │
+│ 2014    │   14503 │         42438 │
+│ 2015    │   15684 │         58122 │
+│ 2016    │   15779 │         73901 │
+└─────────┴─────────┴───────────────┘</code></pre></figure>
+  <p><a href="/learn/data-engineering/dbt-marts-and-metrics/">Lesson 9</a> uses one to give each driver the <em>other</em> car's weight. It also uses <code>lag()</code>, which reads the row above. Interviewers love to ask about window functions, so take your time here.</p>
+
+  <h2 id="9-the-order-sql-really-works-in">9. The order SQL really works in</h2>
+  <p>You write <code>SELECT</code> first, but the database does it nearly last. Once you know the real order, a lot of "why doesn't this work?" moments go away. For example, it's why you can't use a nickname from <code>SELECT</code> in <code>WHERE</code>.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th class="r">Runs</th><th>Clause</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="r">1</td><td><code>FROM</code> / <code>JOIN</code></td><td>gather the rows</td></tr>
+        <tr><td class="r">2</td><td><code>WHERE</code></td><td>throw away rows</td></tr>
+        <tr><td class="r">3</td><td><code>GROUP BY</code></td><td>put rows into buckets</td></tr>
+        <tr><td class="r">4</td><td><code>HAVING</code></td><td>throw away buckets</td></tr>
+        <tr><td class="r">5</td><td><code>SELECT</code></td><td>work out the columns, and the window functions too</td></tr>
+        <tr><td class="r">6</td><td><code>ORDER BY</code></td><td>sort</td></tr>
+        <tr><td class="r">7</td><td><code>LIMIT</code></td><td>keep the first few</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="10-practise-on-your-own">10. Practise on your own</h2>
+  <p>Try each one with <code>python query.py "..."</code> before you open the answer. For a longer question, save the SQL in a file such as <code>sql\scratch.sql</code>. Then run <code>python query.py sql\scratch.sql</code>.</p>
+  <div class="quiz" data-quiz="lesson-6">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-6-1"><p class="qtext" id="q-lesson-6-1">You want the number of crashes in each year. Which words do the job?</p><div class="qopts"><button type="button" class="qopt" data-ok><code>GROUP BY</code> and <code>count(*)</code></button><button type="button" class="qopt"><code>ORDER BY</code> and <code>LIMIT</code></button><button type="button" class="qopt"><code>JOIN</code> and <code>ON</code></button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden><code>GROUP BY</code> puts each year in its own bucket. <code>count(*)</code> counts what's in each one.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-6-2"><p class="qtext" id="q-lesson-6-2"><code>count(*)</code> says 370,635 but <code>count(TARE_WEIGHT)</code> says less. Why?</p><div class="qopts"><button type="button" class="qopt">One of them has a bug</button><button type="button" class="qopt" data-ok>The second one skips blank weights</button><button type="button" class="qopt">The second one only counts cars over 600 kg</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>NULL means "we don't know", and <code>count(column)</code> skips it. The gap is the 12,357 vehicles with no weight.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-6-3"><p class="qtext" id="q-lesson-6-3">As text, which one comes out bigger: '9995' or '96000'?</p><div class="qopts"><button type="button" class="qopt">'96000', because it has more digits, so it must be bigger</button><button type="button" class="qopt">They're equal, because both are text</button><button type="button" class="qopt" data-ok>'9995', because text is compared letter by letter</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Both start with 9. Then 9 beats 6, and the contest is over. Turn text into numbers before you compare.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>An SQL interview is often a live test. You get two or three tables and about five questions, and each one is harder than the last. They cover just what's in this lesson: groups, joins, NULLs, CTEs and window functions. For the next week, ask this dataset one question of your own each day.</p>
+  </div>
+{% endraw %}

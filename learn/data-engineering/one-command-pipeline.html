@@ -1,0 +1,165 @@
+---
+title: "One command"
+description: >-
+  One command does it all, from the download to the finished CSV files. If one step fails, it stops right there.
+---
+{% raw %}
+<p class="hook">Five steps, in the right order, every time. From today, it's one command.</p>
+  <p class="goal"><strong>Goal:</strong> <code>python -m pipeline.run</code> does it all, from the download to the finished CSV files. If one step fails, it stops right there.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>You now have five steps that must run in order: ingest, load, dbt build, reconcile, export. If you type them by hand, sooner or later you'll forget one. A <strong>runner</strong> is a small script that runs them for you. It times each step, and it won't carry on after a failure. This is your first real piece of automation. Lessons <a href="/learn/data-engineering/dagster/">12</a> to <a href="/learn/data-engineering/weekly-refresh/">14</a> all run this same command.</p>
+  </div>
+
+  <h2 id="1-build-it">1. Build it</h2>
+  <p>Make a file called <code>pipeline/run.py</code>:</p>
+  <figure class="code"><figcaption><span>pipeline/run.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 11: the whole pipeline in one command. It stops at the first failure.</span>
+<span class="ln"></span>
+<span class="ln">python -m pipeline.run                                      the latest portal release</span>
+<span class="ln">python -m pipeline.run --folder sample_data --name sample   CSVs you already have</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import argparse</span>
+<span class="ln">import subprocess</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln">from datetime import datetime</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import ingest, load, reconcile, settings</span>
+<span class="ln"></span>
+<span class="ln">EXPORTED = ["rpt_selection_flow", "rpt_metrics", "fct_driver_pairs"]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def step(name, action):</span>
+<span class="ln">    """Run one step with a clock around it, so the log shows where the time went."""</span>
+<span class="ln">    started = time.time()</span>
+<span class="ln">    print(f"\n[{datetime.now():%H:%M:%S}] {name}", flush=True)</span>
+<span class="ln">    action()</span>
+<span class="ln">    print(f"[{datetime.now():%H:%M:%S}] {name}: done in {time.time() - started:.1f} s", flush=True)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def dbt_build():</span>
+<span class="ln"><span class="c">    # check=True turns a failed dbt run into a Python error, which stops the pipeline here</span></span>
+<span class="ln">    subprocess.run(["dbt", "build"], cwd=settings.DBT_DIR, check=True)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def export():</span>
+<span class="ln">    """The finished tables as CSV files: what an analyst or another team picks up."""</span>
+<span class="ln">    snapshot = (settings.RAW / "LATEST").read_text().strip()</span>
+<span class="ln">    folder = settings.EXPORTS / snapshot</span>
+<span class="ln">    folder.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">        for table in EXPORTED:</span>
+<span class="ln">            target = (folder / f"{table}.csv").as_posix()</span>
+<span class="ln">            con.execute(f"copy {table} to '{target}' (header)")</span>
+<span class="ln">    print(f"  {len(EXPORTED)} tables written to {folder}")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def main(argv=None):</span>
+<span class="ln">    parser = argparse.ArgumentParser(description="Run the crash pipeline from start to finish.")</span>
+<span class="ln">    parser.add_argument("--folder", help="take the CSVs from this folder instead of the portal")</span>
+<span class="ln">    parser.add_argument("--name", default="local", help="the snapshot's name when --folder is used")</span>
+<span class="ln">    args = parser.parse_args(argv)</span>
+<span class="ln"></span>
+<span class="ln">    if args.folder:</span>
+<span class="ln">        step("ingest", lambda: ingest.from_folder(args.folder, args.name))</span>
+<span class="ln">    else:</span>
+<span class="ln">        step("ingest", ingest.from_portal)</span>
+<span class="ln">    step("load", load.load)</span>
+<span class="ln">    step("dbt build", dbt_build)</span>
+<span class="ln">    step("reconcile", reconcile.main)</span>
+<span class="ln">    step("export", export)</span>
+<span class="ln">    print("\nPipeline finished: every step passed.")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    try:</span>
+<span class="ln">        main()</span>
+<span class="ln">    except subprocess.CalledProcessError as error:</span>
+<span class="ln">        sys.exit(error.returncode)<span class="c">  # dbt has already printed what went wrong</span></span></code></pre></figure>
+  <p><code>step()</code> puts a clock around each step, so the log shows where the time goes. <code>subprocess.run([...], check=True)</code> runs dbt just as if you had typed it. If dbt fails, Python stops with an error. <code>export()</code> uses DuckDB's <code>COPY ... TO</code> to save the three finished tables as CSV files. That's the <strong>deliver</strong> step. It's what other people come and pick up.</p>
+  <p>The last lines matter more than you'd think. Every program ends with an <strong>exit code</strong>. 0 means it worked, and anything else means it failed. Robots don't read the messages you print. They only look at that number. <code>sys.exit(error.returncode)</code> passes on dbt's code, so a robot knows that the run failed.</p>
+
+  <h2 id="2-run-it">2. Run it</h2>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> from the repo's top folder</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.run</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output: the whole pipeline in 15 seconds</figcaption><pre><code>
+[00:57:28] ingest
+ckan_2026-12-14 is already here: nothing to download
+[00:57:30] ingest: done in 2.0 s
+
+[00:57:30] load
+  vehicle.csv: does not parse with escape '"', trying the next rule
+raw.accident: 203,100 rows
+raw.vehicle: 370,635 rows
+raw.person: 474,221 rows
+[00:57:33] load: done in 3.3 s
+
+[00:57:33] dbt build
+13:57:35  Running with dbt=1.12.8
+13:57:35  Registered adapter: duckdb=1.11.1
+13:57:36  Found 8 models, 18 data tests, 1 seed, 3 sources, 516 macros
+...
+13:57:39  Done. PASS=27 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=27
+[00:57:40] dbt build: done in 7.0 s
+
+[00:57:40] reconcile
+metric                            dbt (SQL)       pandas
+crashes_all                         203,100      203,100
+crashes_two_vehicles                115,016      115,016
+crashes_both_passenger               71,950       71,950
+crashes_both_tare_plausible          69,291       69,291
+crashes_one_driver_each              65,286       65,286
+crashes_model_sample                 64,109       64,109
+driver_rows                         130,572      130,572
+driver_rows_in_model                128,218      128,218
+drivers_ksi                          17,041       17,041
+drivers_killed                          366          366
+vehicle_age_missing                   1,207        1,207
+
+All 11 numbers agree.
+[00:57:43] reconcile: done in 2.6 s
+
+[00:57:43] export
+  3 tables written to C:\Users\you\projects\vic-crash-pipeline\data\exports\ckan_2026-12-14
+[00:57:43] export: done in 0.1 s
+
+Pipeline finished: every step passed.</code></pre></figure>
+  <p>Now try it on the seven practice crashes. That's what the robot in <a href="/learn/data-engineering/github-actions/">lesson 13</a> will run:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.run --folder sample_data --name sample</span>
+<span class="ln">$LASTEXITCODE</span></code></pre></figure>
+  <p>You should see <code>Pipeline finished: every step passed.</code> and then <code>0</code>. In PowerShell, <code>$LASTEXITCODE</code> shows the exit code of the last program. (On a Mac, it's <code>echo $?</code>.)</p>
+
+  <h2 id="3-what-failure-looks-like">3. What failure looks like</h2>
+  <p>Here's the runner on the practice crashes, with the join bug from <a href="/learn/data-engineering/test-every-number/">lesson 10</a> still in place:</p>
+  <figure class="out bad"><figcaption>Real output: it stops at dbt and never reaches the recount or export</figcaption><pre><code>[00:57:17] dbt build
+...
+13:57:20  27 of 27 FAIL 3 assert_metrics_match_expected .................................. [FAIL 3 in 0.02s]
+...
+13:57:20  [ERROR]: in test assert_metrics_match_expected (tests/assert_metrics_match_expected.sql)
+13:57:20    Got 3 results, configured to fail if != 0
+...
+13:57:20  Done. PASS=26 WARN=0 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=27</code></pre></figure>
+  <p>No CSV files, no upload, and <code>$LASTEXITCODE</code> is 1. Stopping is the whole point! A pipeline that carries on after a failure hands you wrong numbers with a straight face.</p>
+
+  <div class="widget" id="rn">
+    <h3>Run the runner</h3>
+    <div class="controls"><span class="lbl">What happens today</span><span class="seg" id="rn-s"><button type="button" aria-pressed="true" data-s="ok">Everything works</button><button type="button" aria-pressed="false" data-s="dbt">A dbt test fails</button><button type="button" aria-pressed="false" data-s="dl">The portal is down</button></span><button class="btn" type="button" id="rn-go">Run python -m pipeline.run</button></div>
+    <ol class="steps-list" id="rn-list"></ol>
+    <p class="wmsg" id="rn-msg" aria-live="polite"></p>
+  </div>
+  <p class="widget-cap">The times are from the real run above. The dbt failure is lesson 10's join bug on the seven practice crashes. (On the full data, dbt passes and the recount catches it.) "The portal is down" shows the three tries from <a href="/learn/data-engineering/download-the-data/">lesson 4</a> running out.</p>
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>"Fail fast, and fail loudly" is a rule on every good data team. Another rule is "one way in". The same command runs on a laptop, on a test robot and in real use, so the pipeline always acts the same way. Someone may ask, "How do you put a pipeline to work?" Start with this: one command, with an exit code that means something. Any scheduler can run that.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-11">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-11-1"><p class="qtext" id="q-lesson-11-1">A robot runs your pipeline. How does it know that the run failed?</p><div class="qopts"><button type="button" class="qopt">It reads the red error message</button><button type="button" class="qopt" data-ok>It checks the exit code</button><button type="button" class="qopt">It waits for you to call</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Messages are for people. A robot looks at one number: 0 means it worked, anything else means it didn't.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-11-2"><p class="qtext" id="q-lesson-11-2">The recount doesn't match. Why does the pipeline stop before it saves any files?</p><div class="qopts"><button type="button" class="qopt" data-ok>A wrong number is worse than no number</button><button type="button" class="qopt">To save disk space</button><button type="button" class="qopt">CSV files can't hold numbers as big as ours</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If nothing goes out, nobody can use a wrong answer by mistake.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-11-3"><p class="qtext" id="q-lesson-11-3">What's good about having one command for everything?</p><div class="qopts"><button type="button" class="qopt">It uses less memory than running each step would</button><button type="button" class="qopt">It hides the errors</button><button type="button" class="qopt" data-ok>It runs the same way on your laptop and on a robot</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>One way in means one way for it to act. Any scheduler can run a single command.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

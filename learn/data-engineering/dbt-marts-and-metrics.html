@@ -1,0 +1,251 @@
+---
+title: "Answers people can use"
+description: >-
+  Three finished tables. One has a row for each driver. One is a funnel that shows how many crashes each rule took out.
+---
+{% raw %}
+<p class="hook">This is it. By the end of this lesson, you'll have the answer to our big question.</p>
+  <p class="goal"><strong>Goal:</strong> three finished tables. One has a row for each driver. One is a <strong>funnel</strong> that shows how many crashes each rule took out. And one has the eleven numbers that matter most.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p><strong>Marts</strong> are like a shop window. They're the tables that other people look at, so they should be easy to use, even if you've never seen the raw files. A <strong>fact table</strong> has one row for each thing you measure. Ours has one row for each driver in each crash.</p>
+  </div>
+
+  <h2 id="1-one-row-per-driver">1. One row per driver</h2>
+  <p>Each driver needs the <em>other</em> car's weight. With just two cars, there's a neat trick. Take the total weight of both cars, then take away your own. What's left is the other car! A <strong>window function</strong> gives every row its crash's total, and it keeps both rows. Make a file called <code>dbt_project/models/marts/fct_driver_pairs.sql</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/marts/fct_driver_pairs.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- The analysis table: one row per driver, two per crash, for every crash that</span></span>
+<span class="ln"><span class="c">-- passes steps 1 to 4. in_model_sample marks the crashes that also pass step 5.</span></span>
+<span class="ln">with pair_crashes as (</span>
+<span class="ln">    select accident_no, passed_step_5 as in_model_sample</span>
+<span class="ln">    from {{ ref('int_crash_selection') }}</span>
+<span class="ln">    where passed_step_4</span>
+<span class="ln">),</span>
+<span class="ln"></span>
+<span class="ln">drivers as (</span>
+<span class="ln">    select accident_no, vehicle_id, injury_level</span>
+<span class="ln">    from {{ ref('stg_persons') }}</span>
+<span class="ln">    where road_user_type = 'Drivers'</span>
+<span class="ln">),</span>
+<span class="ln"></span>
+<span class="ln">pairs as (</span>
+<span class="ln">    select</span>
+<span class="ln">        v.accident_no,</span>
+<span class="ln">        v.vehicle_id,</span>
+<span class="ln">        v.accident_year as crash_year,</span>
+<span class="ln">        v.tare_weight_kg,</span>
+<span class="ln"><span class="c">        -- Two rows per crash: the crash total minus my weight = the other car's weight.</span></span>
+<span class="ln"><span class="c">        -- DuckDB adds integers up into a giant HUGEINT, so cast back to integer.</span></span>
+<span class="ln">        cast(</span>
+<span class="ln">            sum(v.tare_weight_kg) over (partition by v.accident_no) - v.tare_weight_kg</span>
+<span class="ln">            as integer</span>
+<span class="ln">        ) as partner_tare_weight_kg,</span>
+<span class="ln">        case when v.year_check = 'ok' then v.accident_year - v.year_made end as vehicle_age_years,</span>
+<span class="ln">        p.in_model_sample,</span>
+<span class="ln">        coalesce(d.injury_level in ('1', '2'), false) as is_ksi,</span>
+<span class="ln">        coalesce(d.injury_level = '1', false) as is_fatal,</span>
+<span class="ln">        v.snapshot</span>
+<span class="ln">    from {{ ref('int_vehicle_checks') }} as v</span>
+<span class="ln">    inner join pair_crashes as p</span>
+<span class="ln">        on p.accident_no = v.accident_no</span>
+<span class="ln">    inner join drivers as d</span>
+<span class="ln">        on d.accident_no = v.accident_no</span>
+<span class="ln">        and d.vehicle_id = v.vehicle_id</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">select</span>
+<span class="ln">    accident_no,</span>
+<span class="ln">    vehicle_id,</span>
+<span class="ln">    crash_year,</span>
+<span class="ln">    tare_weight_kg,</span>
+<span class="ln">    partner_tare_weight_kg,</span>
+<span class="ln">    case</span>
+<span class="ln">        when tare_weight_kg &lt; partner_tare_weight_kg then 'lighter'</span>
+<span class="ln">        when tare_weight_kg &gt; partner_tare_weight_kg then 'heavier'</span>
+<span class="ln">        else 'equal'</span>
+<span class="ln">    end as weight_role,</span>
+<span class="ln">    vehicle_age_years,</span>
+<span class="ln">    in_model_sample,</span>
+<span class="ln">    is_ksi,</span>
+<span class="ln">    is_fatal,</span>
+<span class="ln">    snapshot</span>
+<span class="ln">from pairs</span></code></pre></figure>
+  <p><code>sum(...) over (partition by v.accident_no)</code> means "for each row, add up the weights of all rows with the same crash number". And <strong>KSI</strong> is a road safety term. It stands for "killed or seriously injured", which is injury level 1 or 2.</p>
+
+  <h2 id="2-the-funnel">2. The funnel</h2>
+  <figure class="code"><figcaption><span>dbt_project/models/marts/rpt_selection_flow.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- The funnel: how many crashes are left after each step, and how many it dropped.</span></span>
+<span class="ln">with s as (</span>
+<span class="ln">    select * from {{ ref('int_crash_selection') }}</span>
+<span class="ln">),</span>
+<span class="ln"></span>
+<span class="ln">counts as (</span>
+<span class="ln">    select 0 as step_number, 'All crashes' as step, count(*) as crashes from s</span>
+<span class="ln">    union all</span>
+<span class="ln">    select 1, 'Exactly two vehicles', count(*) filter (where passed_step_1) from s</span>
+<span class="ln">    union all</span>
+<span class="ln">    select 2, 'Both passenger vehicles', count(*) filter (where passed_step_2) from s</span>
+<span class="ln">    union all</span>
+<span class="ln">    select 3, 'Both tare weights {{ var("tare_weight_min_kg") }}-{{ var("tare_weight_max_kg") }} kg',</span>
+<span class="ln">        count(*) filter (where passed_step_3) from s</span>
+<span class="ln">    union all</span>
+<span class="ln">    select 4, 'Exactly one driver per vehicle', count(*) filter (where passed_step_4) from s</span>
+<span class="ln">    union all</span>
+<span class="ln">    select 5, 'Both manufacture years usable', count(*) filter (where passed_step_5) from s</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">select</span>
+<span class="ln">    step_number,</span>
+<span class="ln">    step,</span>
+<span class="ln">    crashes,</span>
+<span class="ln">    lag(crashes) over (order by step_number) - crashes as dropped</span>
+<span class="ln">from counts</span></code></pre></figure>
+  <p><code>count(*) filter (where ...)</code> counts only the rows that pass. <code>lag(crashes)</code> reads the row above, so <code>dropped</code> tells you how many crashes each step took out. The label for step 3 uses the same variables as the rule itself, so the two can never disagree.</p>
+
+  <h2 id="3-the-eleven-big-numbers">3. The eleven big numbers</h2>
+  <figure class="code"><figcaption><span>dbt_project/models/marts/rpt_metrics.sql</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c">-- The headline numbers, one row each: what the reconciliation checks.</span></span>
+<span class="ln">with flow as (</span>
+<span class="ln">    select * from {{ ref('rpt_selection_flow') }}</span>
+<span class="ln">),</span>
+<span class="ln"></span>
+<span class="ln">pairs as (</span>
+<span class="ln">    select * from {{ ref('fct_driver_pairs') }}</span>
+<span class="ln">),</span>
+<span class="ln"></span>
+<span class="ln">metrics as (</span>
+<span class="ln">    select 'crashes_all' as metric, crashes as value from flow where step_number = 0</span>
+<span class="ln">    union all select 'crashes_two_vehicles', crashes from flow where step_number = 1</span>
+<span class="ln">    union all select 'crashes_both_passenger', crashes from flow where step_number = 2</span>
+<span class="ln">    union all select 'crashes_both_tare_plausible', crashes from flow where step_number = 3</span>
+<span class="ln">    union all select 'crashes_one_driver_each', crashes from flow where step_number = 4</span>
+<span class="ln">    union all select 'crashes_model_sample', crashes from flow where step_number = 5</span>
+<span class="ln">    union all select 'driver_rows', count(*) from pairs</span>
+<span class="ln">    union all select 'driver_rows_in_model', count(*) filter (where in_model_sample) from pairs</span>
+<span class="ln">    union all select 'drivers_ksi', count(*) filter (where is_ksi) from pairs</span>
+<span class="ln">    union all select 'drivers_killed', count(*) filter (where is_fatal) from pairs</span>
+<span class="ln">    union all</span>
+<span class="ln">    select 'vehicle_age_missing', count(*) filter (where vehicle_age_years is null) from pairs</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">select</span>
+<span class="ln">    (select max(snapshot) from {{ ref('stg_accidents') }}) as snapshot,</span>
+<span class="ln">    metric,</span>
+<span class="ln">    value</span>
+<span class="ln">from metrics</span></code></pre></figure>
+  <p>This table is long and thin. Each row has a name (<em>metric</em>) and a number (<em>value</em>). That makes it easy to compare. In <a href="/learn/data-engineering/test-every-number/">lesson 10</a>, you'll work out the same eleven numbers in a totally different way and see if they match.</p>
+
+  <h2 id="4-a-promise-about-the-table-people-use">4. A promise about the table people use</h2>
+  <p>Make a file called <code>dbt_project/models/marts/_marts.yml</code>:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/marts/_marts.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">version: 2</span>
+<span class="ln"></span>
+<span class="ln">models:</span>
+<span class="ln">  - name: fct_driver_pairs</span>
+<span class="ln">    description: One row per driver, two per crash, for crashes that pass steps 1 to 4.</span>
+<span class="ln">    config:</span>
+<span class="ln">      contract:</span>
+<span class="ln">        enforced: true</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: accident_no</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: vehicle_id</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: crash_year</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">      - name: tare_weight_kg</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: partner_tare_weight_kg</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: weight_role</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: ["lighter", "heavier", "equal"]</span>
+<span class="ln">      - name: vehicle_age_years</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">      - name: in_model_sample</span>
+<span class="ln">        data_type: boolean</span>
+<span class="ln">      - name: is_ksi</span>
+<span class="ln">        data_type: boolean</span>
+<span class="ln">      - name: is_fatal</span>
+<span class="ln">        data_type: boolean</span>
+<span class="ln">      - name: snapshot</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln"></span>
+<span class="ln">  - name: rpt_selection_flow</span>
+<span class="ln">    description: Crashes left after each selection step.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: step_number</span>
+<span class="ln">        data_tests: [unique, not_null]</span></code></pre></figure>
+  <p><code>contract: enforced: true</code> is a promise to everyone who uses this table. It will have these columns and these types, and no blanks where we say so. What if someone renames a column, or turns a number into text? Then dbt won't build it. You find out before anyone's dashboard breaks.</p>
+
+  <h2 id="5-run-everything">5. Run everything</h2>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> in dbt_project</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">dbt build</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output: 27 steps in about 2 seconds. (You'll see 24 for now. Lesson 10 adds the last three.)</figcaption><pre><code>13:56:00  Running with dbt=1.12.8
+13:56:00  Registered adapter: duckdb=1.11.1
+13:56:01  Found 8 models, 18 data tests, 1 seed, 3 sources, 516 macros
+13:56:01
+13:56:01  Concurrency: 4 threads (target='dev')
+13:56:01
+...
+13:56:03  26 of 27 START sql table model main.rpt_metrics ................................ [RUN]
+13:56:03  26 of 27 OK created sql table model main.rpt_metrics ........................... [OK in 0.04s]
+13:56:03  27 of 27 START test assert_metrics_match_expected .............................. [RUN]
+13:56:03  27 of 27 PASS assert_metrics_match_expected .................................... [PASS in 0.01s]
+13:56:03
+13:56:03  Finished running 1 seed, 5 table models, 18 data tests, 3 view models in 0 hours 0 minutes and 2.16 seconds (2.16s).
+13:56:03
+13:56:03  Completed successfully
+13:56:03
+13:56:03  Done. PASS=27 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=27</code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> from the repo's top folder</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python query.py "select * from rpt_selection_flow order by step_number"</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output, 14 December 2026 release</figcaption><pre><code>┌─────────────┬────────────────────────────────┬─────────┬─────────┐
+│ step_number │              step              │ crashes │ dropped │
+│    int32    │            varchar             │  int64  │  int64  │
+├─────────────┼────────────────────────────────┼─────────┼─────────┤
+│           0 │ All crashes                    │  203100 │    NULL │
+│           1 │ Exactly two vehicles           │  115016 │   88084 │
+│           2 │ Both passenger vehicles        │   71950 │   43066 │
+│           3 │ Both tare weights 600-3500 kg  │   69291 │    2659 │
+│           4 │ Exactly one driver per vehicle │   65286 │    4005 │
+│           5 │ Both manufacture years usable  │   64109 │    1177 │
+└─────────────┴────────────────────────────────┴─────────┴─────────┘</code></pre></figure>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">How many crashes get through each step</p><div class="chart-scroll"><svg class="bc" viewBox="0 0 720 196" role="img" aria-label="How many crashes get through each step"><text class="lab" x="160" y="23" text-anchor="end">All crashes</text><path class="bar" d="M170,12 H626.0 A4,4 0 0 1 630.0,16 V22 A4,4 0 0 1 626.0,26 H170 Z"><title>All crashes: 203,100</title></path><text class="val" x="638.0" y="23">203,100</text><text class="lab" x="160" y="53" text-anchor="end">Exactly two vehicles</text><path class="bar" d="M170,42 H426.5 A4,4 0 0 1 430.5,46 V52 A4,4 0 0 1 426.5,56 H170 Z"><title>Exactly two vehicles: 115,016</title></path><text class="val" x="438.5" y="53">115,016</text><text class="lab" x="160" y="83" text-anchor="end">Both passenger vehicles</text><path class="bar" d="M170,72 H329.0 A4,4 0 0 1 333.0,76 V82 A4,4 0 0 1 329.0,86 H170 Z"><title>Both passenger vehicles: 71,950</title></path><text class="val" x="341.0" y="83">71,950</text><text class="lab" x="160" y="113" text-anchor="end">Both tare weights in range</text><path class="bar" d="M170,102 H322.9 A4,4 0 0 1 326.9,106 V112 A4,4 0 0 1 322.9,116 H170 Z"><title>Both tare weights in range: 69,291</title></path><text class="val" x="334.9" y="113">69,291</text><text class="lab" x="160" y="143" text-anchor="end">One driver per vehicle</text><path class="bar" d="M170,132 H313.9 A4,4 0 0 1 317.9,136 V142 A4,4 0 0 1 313.9,146 H170 Z"><title>One driver per vehicle: 65,286</title></path><text class="val" x="325.9" y="143">65,286</text><text class="lab" x="160" y="173" text-anchor="end">Both years usable</text><path class="bar" d="M170,162 H311.2 A4,4 0 0 1 315.2,166 V172 A4,4 0 0 1 311.2,176 H170 Z"><title>Both years usable: 64,109</title></path><text class="val" x="323.2" y="173">64,109</text></svg></div></div><figcaption>These are the real numbers from the release of 14 December 2026. 203,100 crashes go in, and 64,109 come out. Step 1 makes the biggest cut, because many crashes don't have exactly two vehicles.</figcaption></figure>
+
+  <h2 id="6-the-answer">6. The answer</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python query.py "select weight_role, count(*) as drivers, round(avg(is_ksi::int) * 100, 1) as pct_killed_or_seriously_injured from fct_driver_pairs where in_model_sample group by weight_role order by weight_role"</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output</figcaption><pre><code>┌─────────────┬─────────┬─────────────────────────────────┐
+│ weight_role │ drivers │ pct_killed_or_seriously_injured │
+│   varchar   │  int64  │             double              │
+├─────────────┼─────────┼─────────────────────────────────┤
+│ equal       │     874 │                            13.8 │
+│ heavier     │   63672 │                             9.4 │
+│ lighter     │   63672 │                            16.6 │
+└─────────────┴─────────┴─────────────────────────────────┘</code></pre></figure>
+  <p>Here it is. In the same crash, the driver of the lighter car was killed or badly hurt 16.6% of the time. For the driver of the heavier car, it was 9.4%. A lot of careful work stands behind those two numbers. You got the right files and loaded every row. You were honest about blanks, and you only compared fair crashes. (<code>is_ksi::int</code> turns true and false into 1 and 0. So the average is the share that's true.)</p>
+
+  <h2 id="7-the-data-can-change-under-you">7. The data can change under you</h2>
+  <p>We also ran this same pipeline on the November 2026 release. The code was the same, but the numbers weren't. The government had added new crashes and fixed old ones:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Step</th><th class="r">9 Nov release</th><th class="r">14 Dec release</th><th class="r">Change</th></tr></thead>
+      <tbody id="rel-rows"></tbody>
+    </table>
+  </div>
+  <p>That's why the pipeline names each snapshot, keeps a receipt and always starts fresh. A number only means something if you know which release it came from. Now commit your dbt project.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Most teams set up their marts as a <strong>star schema</strong>. Fact tables sit in the middle. Around them are <strong>dimension</strong> tables, which describe things like a vehicle, a date or a place. You can read more in <a href="/learn/data-engineering/concepts/">Ideas you'll be asked about</a>. Promises about shared tables are called data contracts, and many teams now use them. Interviewers like to ask, "How do you stop a change from breaking someone's dashboard?" Now you know.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-9">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-9-1"><p class="qtext" id="q-lesson-9-1">How does a driver's row find the <em>other</em> car's weight?</p><div class="qopts"><button type="button" class="qopt">It asks the police</button><button type="button" class="qopt" data-ok>It takes the crash's total weight and subtracts its own</button><button type="button" class="qopt">It joins to a second table that lists all the heavy cars</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>With just two cars, total minus mine equals yours. The window function gives every row its crash's total.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-9-2"><p class="qtext" id="q-lesson-9-2">In step 0 of the funnel, "dropped" is empty. Why?</p><div class="qopts"><button type="button" class="qopt" data-ok>There's no row above it to compare with</button><button type="button" class="qopt">Nobody counted the first step</button><button type="button" class="qopt">All the crashes were dropped at that step</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden><code>lag()</code> reads the row above. The first row has nothing above it, so the answer is NULL.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-9-3"><p class="qtext" id="q-lesson-9-3">Someone changes a column from a number to text. The table has a contract. What happens?</p><div class="qopts"><button type="button" class="qopt">It builds, and a dashboard breaks on Monday</button><button type="button" class="qopt">Nothing, and nobody notices</button><button type="button" class="qopt" data-ok>dbt refuses to build it</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The contract is a promise about names and types. dbt won't break it, so you find out first.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

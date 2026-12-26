@@ -1,0 +1,576 @@
+---
+title: "Make it AI-ready"
+description: >-
+  Each run now makes two more things. One is a set of Parquet files, where a number stays a number. The other is a dataset card that people and AI tools can read.
+---
+{% raw %}
+<p class="hook">An AI can't ask you what a column means. It guesses, and it sounds very sure. So let's give our data a label.</p>
+  <p class="goal"><strong>Goal:</strong> each run now makes two more things. One is a set of Parquet files, where a number stays a number. The other is a <strong>dataset card</strong> that people and AI tools can read. If something isn't checked or explained, the pipeline won't put it out.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>Hand your <code>fct_driver_pairs</code> table to a person, and they'll ask you things. What does <code>weight_role</code> mean? Which release is this? Did anyone check these numbers? Can I share it? An AI tool can't ask. It guesses. And a guess that sounds sure is how a wrong answer gets into a report.</p>
+    <p>Think of a box of medicine. The label tells you what's inside, the batch number, the tests it passed and the warnings. <strong>AI-ready</strong> data has a label like that too. <a href="https://www.gartner.com/en/articles/ai-ready-data">Gartner</a>, a big research company, adds that you have to keep proving it, not just once. For our pipeline, that means three habits. Write the label on every run. Write it so a machine can read it. And if the proof is missing, don't put the data out.</p>
+  </div>
+
+  <h2 id="what-ai-ready-means-here">What "AI-ready" means here</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Property</th><th>The question it answers</th><th>Where you built it</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Trusted</strong></td><td>Were the numbers checked?</td><td>The dbt tests (lessons <a href="/learn/data-engineering/dbt-clean-the-raw-tables/">7</a> to <a href="/learn/data-engineering/dbt-marts-and-metrics/">9</a>), the practice crashes and the recount (<a href="/learn/data-engineering/test-every-number/">lesson 10</a>). The card is written only when they all pass.</td></tr>
+        <tr><td><strong>Versioned</strong></td><td>Which release is this, exactly?</td><td>Snapshot folders and the receipt (<a href="/learn/data-engineering/download-the-data/">lesson 4</a>). The card repeats the snapshot's name and each file's fingerprint.</td></tr>
+        <tr><td><strong>Fresh</strong></td><td>How old is it?</td><td>The weekly run (<a href="/learn/data-engineering/weekly-refresh/">lesson 14</a>). The card says when it was made and which crash dates it covers.</td></tr>
+        <tr><td><strong>Easy for machines</strong></td><td>Do numbers stay numbers?</td><td>Parquet files (this lesson). A true or false stays a true or false, and a number stays a number.</td></tr>
+        <tr><td><strong>Explained</strong></td><td>What does each column mean?</td><td>The notes in dbt's <code>.yml</code> files. From now on, you can't skip them (this lesson).</td></tr>
+        <tr><td><strong>Clear rules</strong></td><td>May I use it, and for what?</td><td>The card gives the source, the licence and the warnings (this lesson).</td></tr>
+        <tr><td><strong>Easy to reach</strong></td><td>Can tools get to it?</td><td><a href="/learn/data-engineering/azure-data-lake/">Lesson 15</a> sends the whole exports folder to your lake. So the new files get there by themselves.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 900 230" role="img" aria-label="The AI-ready step: the three finished dbt tables pass three gates (checks passed, every column described, then write), producing Parquet files, dataset_card.json and DATASET_CARD.md, used by machine learning, AI assistants, analysts and the lake.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <g data-say="The three tables from lesson 9 are finished. Are they ready to give away?">
+          <rect class="box soft" x="10" y="80" width="150" height="70" rx="10"/>
+          <text class="t b" x="85" y="108" text-anchor="middle">dbt marts</text>
+          <text class="t s" x="85" y="127" text-anchor="middle">3 finished tables</text>
+        </g>
+        <g data-say="Gate 1: did every check pass, and does the recount agree?">
+          <path class="edge" d="M160 115 H196" marker-end="url(#tip)"/>
+          <rect class="box hot" x="200" y="40" width="250" height="150" rx="10"/>
+          <text class="t b acc" x="325" y="66" text-anchor="middle">pipeline/aiready.py</text>
+          <text class="t s" x="325" y="96" text-anchor="middle">1. dbt passed and the recount agrees?</text>
+        </g>
+        <g data-say="Gate 2: does every column say what it means?">
+          <text class="t s" x="325" y="122" text-anchor="middle">2. every column has a meaning?</text>
+        </g>
+        <g data-say="Only then does it write the files. Any no stops the run.">
+          <text class="t s" x="325" y="148" text-anchor="middle">3. then write the files</text>
+          <text class="t m" x="325" y="176" text-anchor="middle">any "no" stops the run</text>
+        </g>
+        <g data-say="The data goes out as Parquet, with one card for machines and one for people.">
+          <path class="edge" d="M450 90 L486 54" marker-end="url(#tip)"/>
+          <path class="edge" d="M450 115 H486" marker-end="url(#tip)"/>
+          <path class="edge" d="M450 140 L486 176" marker-end="url(#tip)"/>
+          <rect class="box" x="490" y="30" width="170" height="44" rx="8"/>
+          <text class="t m" x="575" y="57" text-anchor="middle">3 × .parquet</text>
+          <rect class="box" x="490" y="93" width="170" height="44" rx="8"/>
+          <text class="t m" x="575" y="120" text-anchor="middle">dataset_card.json</text>
+          <rect class="box" x="490" y="156" width="170" height="44" rx="8"/>
+          <text class="t m" x="575" y="183" text-anchor="middle">DATASET_CARD.md</text>
+        </g>
+        <g data-say="Now anyone can use the numbers without asking you what they mean.">
+          <path class="edge dash" d="M664 115 H696" marker-end="url(#tip)"/>
+          <text class="t b" x="705" y="44">Who reads it</text>
+          <text class="t s" x="705" y="72">ML training (next course)</text>
+          <text class="t s" x="705" y="98">AI assistants and agents</text>
+          <text class="t s" x="705" y="124">analysts and dashboards</text>
+          <text class="t s" x="705" y="150">other engines: Spark, Polars</text>
+          <text class="t s" x="705" y="176">the lake (lesson 15)</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Three gates, then three kinds of file. Parquet holds the data. The JSON card tells machines what it means. The Markdown card tells people the same thing, and an AI helper can read it before it answers.</figcaption>
+  </figure>
+
+  <h2 id="1-explain-every-column">1. Explain every column</h2>
+  <p>In dbt, you can write a note about each table and column in the <code>.yml</code> file next to the SQL. Until now, you could skip it. Not any more! Change <code>dbt_project/models/marts/_marts.yml</code> to this. The highlighted lines are new:</p>
+  <figure class="code"><figcaption><span>dbt_project/models/marts/_marts.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">version: 2</span>
+<span class="ln"></span>
+<span class="ln add"><span class="c"># Lesson 18: every column of every table other people use has a description.</span></span>
+<span class="ln add"><span class="c"># pipeline/aiready.py refuses to publish a table with an undocumented column.</span></span>
+<span class="ln">models:</span>
+<span class="ln">  - name: fct_driver_pairs</span>
+<span class="ln">    description: One row per driver, two per crash, for crashes that pass steps 1 to 4.</span>
+<span class="ln">    config:</span>
+<span class="ln">      contract:</span>
+<span class="ln">        enforced: true</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: accident_no</span>
+<span class="ln add">        description: The police crash number. Two rows share it, one per driver.</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: vehicle_id</span>
+<span class="ln add">        description: The vehicle's letter within the crash, such as A or B.</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: crash_year</span>
+<span class="ln add">        description: The year the crash happened.</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">      - name: tare_weight_kg</span>
+<span class="ln add">        description: This vehicle's empty weight in kilograms, as recorded by police.</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: partner_tare_weight_kg</span>
+<span class="ln add">        description: The other vehicle's empty weight in kilograms.</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">        constraints: [{type: not_null}]</span>
+<span class="ln">      - name: weight_role</span>
+<span class="ln add">        description: lighter, heavier or equal, comparing this vehicle with the other one.</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln">        data_tests:</span>
+<span class="ln">          - accepted_values:</span>
+<span class="ln">              arguments:</span>
+<span class="ln">                values: ["lighter", "heavier", "equal"]</span>
+<span class="ln">      - name: vehicle_age_years</span>
+<span class="ln add">        description: Crash year minus manufacture year; empty when the year is unusable.</span>
+<span class="ln">        data_type: integer</span>
+<span class="ln">      - name: in_model_sample</span>
+<span class="ln add">        description: True when the crash also passes step 5 (both manufacture years usable).</span>
+<span class="ln">        data_type: boolean</span>
+<span class="ln">      - name: is_ksi</span>
+<span class="ln add">        description: True when this driver was killed or seriously injured (injury level 1 or 2).</span>
+<span class="ln">        data_type: boolean</span>
+<span class="ln">      - name: is_fatal</span>
+<span class="ln add">        description: True when this driver was killed (injury level 1).</span>
+<span class="ln">        data_type: boolean</span>
+<span class="ln">      - name: snapshot</span>
+<span class="ln add">        description: The source release this row came from, such as ckan_2026-12-14.</span>
+<span class="ln">        data_type: varchar</span>
+<span class="ln"></span>
+<span class="ln">  - name: rpt_selection_flow</span>
+<span class="ln add">    description: Crashes left after each selection step, and how many each step removed.</span>
+<span class="ln">    columns:</span>
+<span class="ln">      - name: step_number</span>
+<span class="ln add">        description: 0 for all crashes, then the selection steps 1 to 5 in order.</span>
+<span class="ln">        data_tests: [unique, not_null]</span>
+<span class="ln add">      - name: step</span>
+<span class="ln add">        description: What a crash must satisfy to pass this step.</span>
+<span class="ln add">      - name: crashes</span>
+<span class="ln add">        description: Crashes that pass this step and every step before it.</span>
+<span class="ln add">      - name: dropped</span>
+<span class="ln add">        description: Crashes removed by this step; empty for step 0.</span>
+<span class="ln add"></span>
+<span class="ln add">  - name: rpt_metrics</span>
+<span class="ln add">    description: The 11 headline numbers, one row each, checked against an independent recount on every run.</span>
+<span class="ln add">    columns:</span>
+<span class="ln add">      - name: snapshot</span>
+<span class="ln add">        description: The source release the numbers come from.</span>
+<span class="ln add">      - name: metric</span>
+<span class="ln add">        description: The name of the number, such as crashes_all or drivers_ksi.</span>
+<span class="ln add">      - name: value</span>
+<span class="ln add">        description: The number itself.</span></code></pre></figure>
+  <p>Explain it the way you would to a new person at work. What's the unit (kilograms)? What values can it have (<em>lighter, heavier or equal</em>)? When can it be empty? "Weight" is a poor note. "This vehicle's empty weight in kilograms, as recorded by police" is a good one.</p>
+
+  <h2 id="2-the-ai-ready-step">2. The AI-ready step</h2>
+  <p>Make a file called <code>pipeline/aiready.py</code>:</p>
+  <figure class="code"><figcaption><span>pipeline/aiready.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 18: make the finished tables AI-ready.</span>
+<span class="ln"></span>
+<span class="ln">Writes, next to the CSV exports:</span>
+<span class="ln">  &lt;table&gt;.parquet      typed, compressed copies that any engine or model can read</span>
+<span class="ln">  dataset_card.json    what the data is, for machines: schema, meanings, lineage, licence, checks</span>
+<span class="ln">  DATASET_CARD.md      the same card for people, and for AI assistants to read before answering</span>
+<span class="ln"></span>
+<span class="ln">python -m pipeline.aiready</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import json</span>
+<span class="ln">from datetime import UTC, datetime</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import ingest, reconcile, settings</span>
+<span class="ln"></span>
+<span class="ln">TABLES = ["fct_driver_pairs", "rpt_selection_flow", "rpt_metrics"]</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># What each headline number means. An AI that knows the definitions can't</span></span>
+<span class="ln"><span class="c"># confuse "drivers killed" with "crashes with a death".</span></span>
+<span class="ln">METRICS = {</span>
+<span class="ln">    "crashes_all": "Every crash in the release.",</span>
+<span class="ln">    "crashes_two_vehicles": "Crashes with exactly two vehicles (step 1).",</span>
+<span class="ln">    "crashes_both_passenger": "Of those, crashes where both are passenger vehicles (step 2).",</span>
+<span class="ln">    "crashes_both_tare_plausible": "Of those, crashes where both tare weights are within the limits (step 3).",</span>
+<span class="ln">    "crashes_one_driver_each": "Of those, crashes with exactly one driver recorded per vehicle (step 4).",</span>
+<span class="ln">    "crashes_model_sample": "Of those, crashes where both manufacture years are usable (step 5).",</span>
+<span class="ln">    "driver_rows": "Rows in fct_driver_pairs: two drivers for each crash passing steps 1 to 4.",</span>
+<span class="ln">    "driver_rows_in_model": "Driver rows whose crash also passes step 5.",</span>
+<span class="ln">    "drivers_ksi": "Driver rows where the driver was killed or seriously injured.",</span>
+<span class="ln">    "drivers_killed": "Driver rows where the driver was killed.",</span>
+<span class="ln">    "vehicle_age_missing": "Driver rows with no usable vehicle age.",</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">SOURCE = {</span>
+<span class="ln">    "dataset": "Victoria road crash data",</span>
+<span class="ln">    "publisher": "Department of Transport and Planning, State of Victoria",</span>
+<span class="ln">    "url": "https://opendata.transport.vic.gov.au/dataset/victoria-road-crash-data",</span>
+<span class="ln">    "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",</span>
+<span class="ln">    "licence_url": "https://creativecommons.org/licenses/by/4.0/",</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">CAVEATS = [</span>
+<span class="ln">    "Police-reported injury crashes only; the newest months are incomplete when a release is published.",</span>
+<span class="ln">    "The selection rules are this project's own choices for fair two-car comparisons; they are not official.",</span>
+<span class="ln">    "These are derived figures, not official statistics, and the publisher does not endorse them.",</span>
+<span class="ln">    "Rows describe crashes, not people's identities; do not use them to make decisions about individuals.",</span>
+<span class="ln">]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def dbt_docs():</span>
+<span class="ln">    """Table and column descriptions, as dbt read them from the .yml files."""</span>
+<span class="ln">    manifest = json.loads((settings.DBT_DIR / "target" / "manifest.json").read_text())</span>
+<span class="ln">    docs = {}</span>
+<span class="ln">    for node in manifest["nodes"].values():</span>
+<span class="ln">        if node["resource_type"] == "model" and node["name"] in TABLES:</span>
+<span class="ln">            columns = {name: c.get("description", "") for name, c in node["columns"].items()}</span>
+<span class="ln">            docs[node["name"]] = {"description": node.get("description", ""), "columns": columns}</span>
+<span class="ln">    return docs</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def undocumented(docs, actual):</span>
+<span class="ln">    """Every table.column that exists in the warehouse but has no description."""</span>
+<span class="ln">    missing = []</span>
+<span class="ln">    for table, columns in actual.items():</span>
+<span class="ln">        described = docs.get(table, {}).get("columns", {})</span>
+<span class="ln">        missing += [f"{table}.{c}" for c in columns if not described.get(c, "").strip()]</span>
+<span class="ln">    return missing</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def dbt_checks():</span>
+<span class="ln">    """What the last dbt build did, from the results file it leaves behind."""</span>
+<span class="ln">    results = json.loads((settings.DBT_DIR / "target" / "run_results.json").read_text())["results"]</span>
+<span class="ln">    statuses = [r["status"] for r in results]</span>
+<span class="ln">    tests = sum(r["unique_id"].startswith("test.") for r in results)</span>
+<span class="ln">    return {"steps": len(statuses), "tests": tests, "all_passed": all(s in ("pass", "success") for s in statuses)}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def card_markdown(card):</span>
+<span class="ln">    """The card as Markdown: easy for a person to read and for an AI assistant to take in."""</span>
+<span class="ln">    lines = [f"# {card['title']}", "", card["summary"], "",</span>
+<span class="ln">             f"Snapshot `{card['snapshot']}`, built {card['created']}. "</span>
+<span class="ln">             f"Crashes from {card['coverage']['first_crash']} to {card['coverage']['last_crash']}.", "",</span>
+<span class="ln">             "## Source and licence", "",</span>
+<span class="ln">             f"{card['source']['dataset']}, {card['source']['publisher']}, {card['source']['url']}, "</span>
+<span class="ln">             f"under {card['source']['licence']}. Credit the source whenever you share results.", "",</span>
+<span class="ln">             "## Checks this release passed", "",</span>
+<span class="ln">             f"- dbt: {card['checks']['dbt']['tests']} tests and {card['checks']['dbt']['steps']} steps, all passed",</span>
+<span class="ln">             f"- Independent pandas recount: all {card['checks']['recount_metrics']} metrics agree", "",</span>
+<span class="ln">             "## Tables", ""]</span>
+<span class="ln">    for t in card["tables"]:</span>
+<span class="ln">        lines += [f"### {t['name']} ({t['rows']:,} rows)", "", t["description"], "",</span>
+<span class="ln">                  "| Column | Type | Meaning |", "|---|---|---|"]</span>
+<span class="ln">        lines += [f"| `{c['name']}` | {c['type']} | {c['description']} |" for c in t["columns"]]</span>
+<span class="ln">        lines += [""]</span>
+<span class="ln">    lines += ["## Metrics", "", "| Metric | Value | Meaning |", "|---|---:|---|"]</span>
+<span class="ln">    lines += [f"| `{m}` | {v['value']:,} | {v['definition']} |" for m, v in card["metrics"].items()]</span>
+<span class="ln">    lines += ["", "## Caveats", ""] + [f"- {c}" for c in card["caveats"]]</span>
+<span class="ln">    return "\n".join(lines) + "\n"</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def write():</span>
+<span class="ln">    snapshot = (settings.RAW / "LATEST").read_text().strip()</span>
+<span class="ln">    folder = settings.EXPORTS / snapshot</span>
+<span class="ln">    folder.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">    # 1. Only trustworthy numbers get a card.</span></span>
+<span class="ln">    checks = dbt_checks()</span>
+<span class="ln">    if not checks["all_passed"]:</span>
+<span class="ln">        raise ValueError("The last dbt build did not pass, so no card is written.")</span>
+<span class="ln">    different = [m for m, sql_value, pandas_value in reconcile.compare() if sql_value != pandas_value]</span>
+<span class="ln">    if different:</span>
+<span class="ln">        raise ValueError(f"The recount disagrees on {different}, so no card is written.")</span>
+<span class="ln"></span>
+<span class="ln">    docs = dbt_docs()</span>
+<span class="ln">    with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">        actual = {t: [(r[0], r[1]) for r in con.execute(f"describe {t}").fetchall()] for t in TABLES}</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">        # 2. Nothing goes out undocumented.</span></span>
+<span class="ln">        missing = undocumented(docs, {t: [name for name, _ in cols] for t, cols in actual.items()})</span>
+<span class="ln">        if missing:</span>
+<span class="ln">            raise ValueError(f"Describe these columns in the dbt .yml files first: {missing}")</span>
+<span class="ln"></span>
+<span class="ln">        metrics = dict(con.execute("select metric, value from rpt_metrics").fetchall())</span>
+<span class="ln">        undefined = sorted(set(metrics) - set(METRICS))</span>
+<span class="ln">        if undefined:</span>
+<span class="ln">            raise ValueError(f"Define these metrics in METRICS first: {undefined}")</span>
+<span class="ln"></span>
+<span class="ln">        first, last = con.execute("select min(accident_date), max(accident_date) from stg_accidents").fetchone()</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">        # 3. Typed Parquet copies, one per table.</span></span>
+<span class="ln">        tables = []</span>
+<span class="ln">        for t in TABLES:</span>
+<span class="ln">            path = folder / f"{t}.parquet"</span>
+<span class="ln">            con.execute(f"copy (select * from {t}) to '{path.as_posix()}' (format parquet)")</span>
+<span class="ln">            rows = con.execute(f"select count(*) from {t}").fetchone()[0]</span>
+<span class="ln">            tables.append({</span>
+<span class="ln">                "name": t,</span>
+<span class="ln">                "description": docs[t]["description"],</span>
+<span class="ln">                "rows": rows,</span>
+<span class="ln">                "file": path.name,</span>
+<span class="ln">                "sha256": ingest.fingerprint(path),</span>
+<span class="ln">                "columns": [{"name": n, "type": ty, "description": docs[t]["columns"][n]} for n, ty in actual[t]],</span>
+<span class="ln">            })</span>
+<span class="ln">            print(f"  {path.name}: {rows:,} rows")</span>
+<span class="ln"></span>
+<span class="ln">    receipt = json.loads((settings.RAW / snapshot / "manifest.json").read_text())</span>
+<span class="ln">    card = {</span>
+<span class="ln">        "title": "Victorian two-car crash comparisons",</span>
+<span class="ln">        "summary": "Drivers in two-vehicle crashes between passenger vehicles, with each vehicle's and "</span>
+<span class="ln">                   "the other vehicle's tare weight and whether the driver was killed or seriously injured.",</span>
+<span class="ln">        "snapshot": snapshot,</span>
+<span class="ln">        "created": datetime.now(UTC).isoformat(timespec="seconds"),</span>
+<span class="ln">        "source": SOURCE,</span>
+<span class="ln">        "source_files": receipt["files"],</span>
+<span class="ln">        "coverage": {"first_crash": str(first), "last_crash": str(last)},</span>
+<span class="ln">        "lineage": "portal CSVs -&gt; raw tables (DuckDB) -&gt; dbt staging -&gt; intermediate -&gt; marts",</span>
+<span class="ln">        "checks": {"dbt": checks, "recount_metrics": len(metrics), "recount_agrees": True},</span>
+<span class="ln">        "tables": tables,</span>
+<span class="ln">        "metrics": {m: {"value": metrics[m], "definition": METRICS[m]} for m in METRICS if m in metrics},</span>
+<span class="ln">        "caveats": CAVEATS,</span>
+<span class="ln">    }</span>
+<span class="ln">    (folder / "dataset_card.json").write_text(json.dumps(card, indent=2))</span>
+<span class="ln">    (folder / "DATASET_CARD.md").write_text(card_markdown(card))</span>
+<span class="ln">    print(f"  dataset_card.json and DATASET_CARD.md: {len(tables)} tables, "</span>
+<span class="ln">          f"{sum(len(t['columns']) for t in tables)} columns documented")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    write()</span></code></pre></figure>
+  <p>Start reading at <code>write()</code>. It goes through three gates, in order.</p>
+  <ol>
+    <li><strong>Gate 1: only checked numbers get a card.</strong> When dbt finishes, it leaves two files in <code>dbt_project/target</code>. <code>run_results.json</code> says how each model and test went. <code>manifest.json</code> describes the whole project, with your notes. <code>dbt_checks()</code> reads the first one. Then the recount from lesson 10 runs again. If anything failed, no card gets written.</li>
+    <li><strong>Gate 2: nothing goes out without a note.</strong> <code>undocumented()</code> looks at the columns that are really in the warehouse, using <code>describe</code>. Then it looks for your notes on them. Say you add a column to the SQL and forget the <code>.yml</code> file. The run stops, and the error names the column. It's the same if you add a new number and don't explain it in <code>METRICS</code>.</li>
+    <li><strong>Gate 3: then it makes the files.</strong> DuckDB's <code>copy ... (format parquet)</code> saves each table as Parquet. The card gathers what a reader needs. It has the source, the licence, the fingerprints and the dates. It shows where each table came from, and which checks passed. It explains every column and all 11 numbers. And it lists the warnings.</li>
+  </ol>
+  <p>Why make two cards? JSON is for programs. A script can load it and check that <code>is_ksi</code> still means what it meant last month. Markdown is for people. It's also the easiest thing to paste into an AI helper before you ask about the data.</p>
+
+  <div class="widget" id="pg">
+    <h3>Try to get past the gates</h3>
+    <p class="wsub">Untick a box to break something. Then press the button.</p>
+    <div class="veh"><label><input type="checkbox" id="pg-a" checked> Every dbt test passed</label><label><input type="checkbox" id="pg-b" checked> The recount agrees</label><label><input type="checkbox" id="pg-c" checked> Every column has a note</label></div>
+    <div class="controls"><button class="btn" type="button" id="pg-go">Write the card</button></div>
+    <pre class="screen" id="pg-out" aria-live="polite">Press the button.</pre>
+    <p class="wmsg" id="pg-msg"></p>
+  </div>
+  <h2 id="3-add-it-to-the-one-command">3. Add it to the one command</h2>
+  <p>In <code>pipeline/run.py</code>, the new step runs right after the CSV export and before the upload. So your lake gets the new files too:</p>
+  <figure class="code"><figcaption><span>pipeline/run.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln add">"""Lessons 11, 15 and 18: the whole pipeline in one command. It stops at the first failure.</span>
+<span class="ln"></span>
+<span class="ln">python -m pipeline.run                                      the latest portal release</span>
+<span class="ln">python -m pipeline.run --folder sample_data --name sample   CSVs you already have</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import argparse</span>
+<span class="ln">import subprocess</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln">from datetime import datetime</span>
+<span class="ln"></span>
+<span class="ln">import duckdb</span>
+<span class="ln"></span>
+<span class="ln add">from pipeline import aiready, cloud, ingest, load, reconcile, settings</span>
+<span class="ln"></span>
+<span class="ln">EXPORTED = ["rpt_selection_flow", "rpt_metrics", "fct_driver_pairs"]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def step(name, action):</span>
+<span class="ln">    """Run one step with a clock around it, so the log shows where the time went."""</span>
+<span class="ln">    started = time.time()</span>
+<span class="ln">    print(f"\n[{datetime.now():%H:%M:%S}] {name}", flush=True)</span>
+<span class="ln">    action()</span>
+<span class="ln">    print(f"[{datetime.now():%H:%M:%S}] {name}: done in {time.time() - started:.1f} s", flush=True)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def dbt_build():</span>
+<span class="ln"><span class="c">    # check=True turns a failed dbt run into a Python error, which stops the pipeline here</span></span>
+<span class="ln">    subprocess.run(["dbt", "build"], cwd=settings.DBT_DIR, check=True)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def export():</span>
+<span class="ln">    """The finished tables as CSV files: what an analyst or another team picks up."""</span>
+<span class="ln">    snapshot = (settings.RAW / "LATEST").read_text().strip()</span>
+<span class="ln">    folder = settings.EXPORTS / snapshot</span>
+<span class="ln">    folder.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    with duckdb.connect(str(settings.WAREHOUSE), read_only=True) as con:</span>
+<span class="ln">        for table in EXPORTED:</span>
+<span class="ln">            target = (folder / f"{table}.csv").as_posix()</span>
+<span class="ln">            con.execute(f"copy {table} to '{target}' (header)")</span>
+<span class="ln">    print(f"  {len(EXPORTED)} tables written to {folder}")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def main(argv=None):</span>
+<span class="ln">    parser = argparse.ArgumentParser(description="Run the crash pipeline from start to finish.")</span>
+<span class="ln">    parser.add_argument("--folder", help="take the CSVs from this folder instead of the portal")</span>
+<span class="ln">    parser.add_argument("--name", default="local", help="the snapshot's name when --folder is used")</span>
+<span class="ln">    args = parser.parse_args(argv)</span>
+<span class="ln"></span>
+<span class="ln">    if args.folder:</span>
+<span class="ln">        step("ingest", lambda: ingest.from_folder(args.folder, args.name))</span>
+<span class="ln">    else:</span>
+<span class="ln">        step("ingest", ingest.from_portal)</span>
+<span class="ln">    step("load", load.load)</span>
+<span class="ln">    step("dbt build", dbt_build)</span>
+<span class="ln">    step("reconcile", reconcile.main)</span>
+<span class="ln">    step("export", export)</span>
+<span class="ln add">    step("AI-ready outputs", aiready.write)<span class="c">  # lesson 18: Parquet and a dataset card</span></span>
+<span class="ln">    if cloud.configured():<span class="c">  # lesson 15: only when an Azure storage account is set</span></span>
+<span class="ln">        step("upload to Azure", cloud.upload)</span>
+<span class="ln">    print("\nPipeline finished: every step passed.")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    try:</span>
+<span class="ln">        main()</span>
+<span class="ln">    except subprocess.CalledProcessError as error:</span>
+<span class="ln">        sys.exit(error.returncode)<span class="c">  # dbt has already printed what went wrong</span></span></code></pre></figure>
+
+  <h2 id="4-test-the-gates">4. Test the gates</h2>
+  <p>Make a file called <code>tests/test_aiready.py</code>. The first test checks that the gate catches a missing note, and a blank one too. The second checks that all 11 numbers are explained. The third checks that the card names the source and lists every column:</p>
+  <figure class="code"><figcaption><span>tests/test_aiready.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 18: the AI-ready card never hides a gap."""</span>
+<span class="ln"></span>
+<span class="ln">from pipeline import aiready</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_undocumented_names_every_missing_description():</span>
+<span class="ln">    docs = {"t": {"columns": {"a": "The first column.", "b": "  "}}}</span>
+<span class="ln">    assert aiready.undocumented(docs, {"t": ["a", "b", "c"]}) == ["t.b", "t.c"]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_every_headline_number_has_a_definition():</span>
+<span class="ln">    expected = ["crashes_all", "crashes_two_vehicles", "crashes_both_passenger", "crashes_both_tare_plausible",</span>
+<span class="ln">                "crashes_one_driver_each", "crashes_model_sample", "driver_rows", "driver_rows_in_model",</span>
+<span class="ln">                "drivers_ksi", "drivers_killed", "vehicle_age_missing"]</span>
+<span class="ln">    assert sorted(aiready.METRICS) == sorted(expected)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def test_card_markdown_credits_the_source_and_lists_every_column():</span>
+<span class="ln">    card = {</span>
+<span class="ln">        "title": "T", "summary": "S", "snapshot": "sample", "created": "2026-12-22T00:00:00+00:00",</span>
+<span class="ln">        "coverage": {"first_crash": "2020-03-01", "last_crash": "2020-03-07"},</span>
+<span class="ln">        "source": aiready.SOURCE,</span>
+<span class="ln">        "checks": {"dbt": {"tests": 18, "steps": 27}, "recount_metrics": 11},</span>
+<span class="ln">        "tables": [{"name": "t", "rows": 2, "description": "D",</span>
+<span class="ln">                    "columns": [{"name": "x", "type": "INTEGER", "description": "An x."}]}],</span>
+<span class="ln">        "metrics": {"crashes_all": {"value": 7, "definition": "Every crash."}},</span>
+<span class="ln">        "caveats": ["C"],</span>
+<span class="ln">    }</span>
+<span class="ln">    text = aiready.card_markdown(card)</span>
+<span class="ln">    assert "CC BY 4.0" in text and "| `x` | INTEGER | An x. |" in text</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pytest -q</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output: lesson 10's four tests and these three</figcaption><pre><code>.......                                                                  [100%]
+7 passed in 0.89s</code></pre></figure>
+
+  <h2 id="5-run-it">5. Run it</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pipeline.run</span></code></pre></figure>
+  <figure class="out"><figcaption>The end of the real output (full December 2026 release)</figcaption><pre><code>All 11 numbers agree.
+[01:26:32] reconcile: done in 2.6 s
+
+[01:26:32] export
+  3 tables written to C:\Users\you\projects\vic-crash-pipeline\data\exports\ckan_2026-12-14
+[01:26:32] export: done in 0.1 s
+
+[01:26:32] AI-ready outputs
+  fct_driver_pairs.parquet: 130,572 rows
+  rpt_selection_flow.parquet: 6 rows
+  rpt_metrics.parquet: 11 rows
+  dataset_card.json and DATASET_CARD.md: 3 tables, 18 columns documented
+[01:26:35] AI-ready outputs: done in 2.8 s
+
+Pipeline finished: every step passed.</code></pre></figure>
+  <p>Look in <code>data\exports\ckan_2026-12-14</code>. Next to the three CSVs, you'll find three Parquet files, <code>dataset_card.json</code> and <code>DATASET_CARD.md</code>. Now compare the sizes for <code>fct_driver_pairs</code>. The CSV is 9.6 MB. The Parquet file is about 1.2 MB. That's <strong>eight times smaller</strong>, and it knows the type of each column! Open <code>DATASET_CARD.md</code> in VS Code and press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> to see it nicely laid out:</p>
+  <figure class="out"><figcaption>DATASET_CARD.md (shortened)</figcaption><pre><code># Victorian two-car crash comparisons
+
+Drivers in two-vehicle crashes between passenger vehicles, with each vehicle's and the other vehicle's tare weight and whether the driver was killed or seriously injured.
+
+Snapshot `ckan_2026-12-14`, built 2026-12-21T14:26:50+00:00. Crashes from 2012-01-01 to 2026-04-29.
+
+## Source and licence
+
+Victoria road crash data, Department of Transport and Planning, State of Victoria, https://opendata.transport.vic.gov.au/dataset/victoria-road-crash-data, under Creative Commons Attribution 4.0 International (CC BY 4.0). Credit the source whenever you share results.
+
+## Checks this release passed
+
+- dbt: 18 tests and 27 steps, all passed
+- Independent pandas recount: all 11 metrics agree
+...
+
+### fct_driver_pairs (130,572 rows)
+
+One row per driver, two per crash, for crashes that pass steps 1 to 4.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `accident_no` | VARCHAR | The police crash number. Two rows share it, one per driver. |
+| `vehicle_id` | VARCHAR | The vehicle's letter within the crash, such as A or B. |
+| `crash_year` | INTEGER | The year the crash happened. |
+| `tare_weight_kg` | INTEGER | This vehicle's empty weight in kilograms, as recorded by police. |
+| `partner_tare_weight_kg` | INTEGER | The other vehicle's empty weight in kilograms. |
+| `weight_role` | VARCHAR | lighter, heavier or equal, comparing this vehicle with the other one. |
+| `vehicle_age_years` | INTEGER | Crash year minus manufacture year; empty when the year is unusable. |
+| `in_model_sample` | BOOLEAN | True when the crash also passes step 5 (both manufacture years usable). |
+...
+## Caveats
+
+- Police-reported injury crashes only; the newest months are incomplete when a release is published.
+- The selection rules are this project's own choices for fair two-car comparisons; they are not official.
+- These are derived figures, not official statistics, and the publisher does not endorse them.
+- Rows describe crashes, not people's identities; do not use them to make decisions about individuals.</code></pre></figure>
+
+  <h2 id="6-use-the-parquet-file-anywhere">6. Use the Parquet file anywhere</h2>
+  <p>Now any tool can read your results. It doesn't need your warehouse or your dbt project, and it doesn't have to guess the types. Start <code>python</code> in the repo folder and try this:</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> in the interactive prompt</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">import duckdb</span>
+<span class="ln">f = "data/exports/ckan_2026-12-14/fct_driver_pairs.parquet"</span>
+<span class="ln">duckdb.sql(f"""select weight_role, count(*) as drivers, round(100 * avg(is_ksi::int), 1) as pct_ksi</span>
+<span class="ln">from '{f}' where in_model_sample group by weight_role order by weight_role""").show()</span>
+<span class="ln">duckdb.sql(f"select column_name, column_type from (describe select * from '{f}')").show()</span></code></pre></figure>
+  <figure class="out"><figcaption>Real output: lesson 9's answer, from one file</figcaption><pre><code>┌─────────────┬─────────┬─────────┐
+│ weight_role │ drivers │ pct_ksi │
+│   varchar   │  int64  │ double  │
+├─────────────┼─────────┼─────────┤
+│ equal       │     874 │    13.8 │
+│ heavier     │   63672 │     9.4 │
+│ lighter     │   63672 │    16.6 │
+└─────────────┴─────────┴─────────┘</code></pre></figure>
+  <figure class="out"><figcaption>And the types that travel inside the file</figcaption><pre><code>┌────────────────────────┬─────────────┐
+│      column_name       │ column_type │
+│        varchar         │   varchar   │
+├────────────────────────┼─────────────┤
+│ accident_no            │ VARCHAR     │
+│ vehicle_id             │ VARCHAR     │
+│ crash_year             │ INTEGER     │
+│ tare_weight_kg         │ INTEGER     │
+│ partner_tare_weight_kg │ INTEGER     │
+│ weight_role            │ VARCHAR     │
+│ vehicle_age_years      │ INTEGER     │
+│ in_model_sample        │ BOOLEAN     │
+│ is_ksi                 │ BOOLEAN     │
+│ is_fatal               │ BOOLEAN     │
+│ snapshot               │ VARCHAR     │
+└────────────────────────┴─────────────┘
+  11 rows                    2 columns</code></pre></figure>
+  <p>You can open the same file in pandas (<code>pd.read_parquet(f)</code>), Polars, Spark and the big cloud warehouses, and the types stay the same. That's why data engineers so often use Parquet to hand data to data scientists.</p>
+
+  <h2 id="7-break-it-on-purpose">7. Break it on purpose</h2>
+  <p>In <code>_marts.yml</code>, delete the note under <code>is_fatal</code>. Then run <code>python -m pipeline.run</code> again:</p>
+  <figure class="out bad"><figcaption>The last lines of the real output</figcaption><pre><code>ValueError: Describe these columns in the dbt .yml files first: ['fct_driver_pairs.is_fatal']
+exit 1</code></pre></figure>
+  <p>dbt and the recount still pass. But the run stops before it writes a single file, with exit code 1. So the weekly run would go red, and your lake would keep last week's card. Put the note back and run it again.</p>
+
+  <h2 id="8-browse-the-website-that-dbt-makes">8. Browse the website that dbt makes</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">cd dbt_project</span>
+<span class="ln">dbt docs generate</span>
+<span class="ln">dbt docs serve</span></code></pre></figure>
+  <p>dbt can turn your notes into a small website. It opens in your browser. You'll see every model, every column with its meaning, and a map from the raw tables to the marts. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop it. Then <code>cd ..</code> takes you back to the repo folder.</p>
+
+  <h2 id="9-give-the-card-to-an-ai-helper">9. Give the card to an AI helper</h2>
+  <p>Do this before you ask an AI helper about the data. Paste in <code>DATASET_CARD.md</code> and tell it to answer from the card. Now try a few tricky questions. <em>"Is drivers_killed a count of crashes or of drivers?"</em> <em>"Which column says whether the driver was killed?"</em> <em>"May I publish a chart of this, and what must I say?"</em> With the card, it can look up the answer. Without it, all it has is the column names, so it has to guess.</p>
+  <p>Commit it all, with a message like <em>Publish Parquet and a dataset card with every run</em>.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Big companies do the same, on a bigger scale. A <strong>data catalog</strong> holds notes, owners and maps for every table. You'll hear of Unity Catalog, Microsoft Purview and DataHub. A <strong>semantic layer</strong> explains each number once, so two dashboards can't count "drivers killed" in two ways. And AI helpers now often reach company data through <strong>MCP</strong> servers. dbt has one. It lets an AI read a project's models and see how they connect (<a href="https://docs.getdbt.com/docs/dbt-ai/about-mcp">dbt docs</a>). In an interview, someone may ask, "How would you make data AI-ready?" Say: "On every run, my pipeline writes a card that a machine can read. It holds the columns, the source, the licence and the checks. And it won't put out a column that nobody has explained."</p>
+  </div>
+  <div class="note">
+    <p class="note-label">Next: the machine learning course</p>
+    <p>The <a href="/learn/machine-learning/">Crash ML Tutorial</a> picks up right here. It turns your driver table into facts that a model can learn from. Then you train the model, test it and put it to work.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-18">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-18-1"><p class="qtext" id="q-lesson-18-1">The recount doesn't match. Why not write the card anyway, with a warning on it?</p><div class="qopts"><button type="button" class="qopt">Warnings cost money</button><button type="button" class="qopt" data-ok>People trust a card that's there, and nobody reads small print</button><button type="button" class="qopt">A JSON file has no place where you could write a warning</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A failed run is loud, and last week's good card stays in place. A quiet warning gets missed.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-18-2"><p class="qtext" id="q-lesson-18-2">Why hand over Parquet files when you already have a CSV?</p><div class="qopts"><button type="button" class="qopt" data-ok>They're smaller here, and they remember what type each column is</button><button type="button" class="qopt">CSV files stop working after a year</button><button type="button" class="qopt">They're easier for a person to open and read by eye</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The Parquet file was eight times smaller. And a true or false arrives as a true or false, not as a word.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-18-3"><p class="qtext" id="q-lesson-18-3">What does the card give an AI helper that the table can't?</p><div class="qopts"><button type="button" class="qopt">More rows to read</button><button type="button" class="qopt">More rows to read, and a faster way to load them</button><button type="button" class="qopt" data-ok>What the columns mean, and what the data may be used for</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>With only column names, an AI has to guess. With the card, it can look things up.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

@@ -1,0 +1,127 @@
+---
+title: "A Python project"
+description: >-
+  A private box of Python tools, just for this project. You'll also start a pipeline folder, and its first file will say where everything lives.
+---
+{% raw %}
+<p class="hook">You ask for 12 tools and get 127. Here's how to keep them all in one tidy box.</p>
+  <p class="goal"><strong>Goal:</strong> a private box of Python tools, just for this project. You'll also start a <code>pipeline</code> folder, and its first file will say where everything lives.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p>Python can do a lot on its own. But for data work we lean on <strong>packages</strong>. They're free add-ons that other people wrote, like DuckDB (a database) and dbt (a tool for SQL). A <strong>virtual environment</strong> is a private shelf for one project's packages. So two projects can use different versions of the same tool without a fight. <code>requirements.txt</code> is the shopping list for that shelf. It names the exact version of each tool, so anyone who uses the list gets the same ones you tested with.</p>
+  </div>
+
+  <h2 id="1-make-the-box-and-switch-it-on">1. Make the box and switch it on</h2>
+<figure class="code"><figcaption><span>PowerShell <span class="sep" aria-hidden="true"></span> in the vic-crash-pipeline folder</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m venv .venv</span>
+<span class="ln">.\.venv\Scripts\Activate.ps1</span></code></pre></figure>
+  <p>Your prompt now starts with <code>(.venv)</code>. That's how you know it's on. Do this each time you open a new terminal for this project.</p>
+  <div class="note careful">
+    <p class="note-label">"running scripts is disabled on this system"</p>
+    <p>Windows blocks script files to keep you safe. Tell it to allow scripts that you made yourself. You only do this once: run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> and answer <code>Y</code>. Then try the activate line again.</p>
+  </div>
+  <p class="mac"><b>Mac:</b> <code>python3 -m venv .venv</code> then <code>source .venv/bin/activate</code>.</p>
+
+  <h2 id="2-the-shopping-list">2. The shopping list</h2>
+  <p>Create <code>requirements.txt</code>:</p>
+  <figure class="code"><figcaption><span>requirements.txt</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># The exact versions this guide was tested with (December 2026).</span></span>
+<span class="ln">requests==2.34.2</span>
+<span class="ln">duckdb==2.0.1</span>
+<span class="ln">pandas==3.1.2</span>
+<span class="ln">numpy==2.5.5</span>
+<span class="ln">dbt-core==1.12.8</span>
+<span class="ln">dbt-duckdb==1.11.1</span>
+<span class="ln">pytest==9.2.0</span>
+<span class="ln">dagster==1.13.32</span>
+<span class="ln">dagster-webserver==1.13.32</span>
+<span class="ln">dagster-dbt==0.29.32</span>
+<span class="ln"><span class="c"># Lesson 15 (optional): Azure</span></span>
+<span class="ln">azure-identity==1.27.1</span>
+<span class="ln">azure-storage-blob==12.31.1</span></code></pre></figure>
+  <p>The <code>==</code> fixes the exact version. Without it, a new install next year could bring newer tools that act in other ways. Then "it worked last month" becomes a mystery. Now install everything:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m pip install -r requirements.txt</span>
+<span class="ln">python -m pip check</span></code></pre></figure>
+<figure class="out"><figcaption>The end of the real output (shortened)</figcaption><pre><code>Successfully installed Babel-2.19.0 Mako-1.4.3 MarkupSafe-3.0.4 PyJWT-2.15.1 agate-1.9.1 ... zipp-4.1.2
+No broken requirements found.</code></pre></figure>
+  <p>You asked for 12 packages and got 127! Each one brings the packages it needs, and those bring more. It takes a minute or two and fills about 670 MB. At the end, <code>pip check</code> makes sure they all fit together.</p>
+
+  <h2 id="3-the-projects-shape">3. The project's shape</h2>
+  <p>When you finish the course, your repo will look like this. Don't make it all now. Each lesson adds its own part.</p>
+<figure class="out"><figcaption>vic-crash-pipeline/</figcaption><pre><code>vic-crash-pipeline/
+├── .github/workflows/      lessons 13 and 14: the robots
+├── databricks/             lesson 17: the Spark notebook
+├── dbt_project/            lessons 7 to 10: the SQL models and tests
+├── infra/                  part 10 (S3): Terraform
+├── other_stacks/           part 10: the same pipeline in other tools
+├── pipeline/               the Python package
+│   ├── __init__.py         (empty: it marks the folder as a package)
+│   ├── settings.py         this lesson: where everything lives
+│   ├── ingest.py           lesson 4: download
+│   ├── load.py             lesson 5: load the warehouse
+│   ├── reconcile.py        lesson 10: the independent recount
+│   ├── run.py              lesson 11: the whole pipeline, one command
+│   ├── defs.py             lesson 12: Dagster
+│   ├── cloud.py            lesson 15: Azure
+│   └── aiready.py          lesson 18: Parquet and the dataset card
+├── sample_data/            7 hand-made crashes for fast tests
+├── tests/                  lessons 10 and 18: Python tests
+├── query.py                lesson 6: ask the warehouse anything
+├── Dockerfile              part 10 (S3): the pipeline in a box
+├── .dockerignore
+├── requirements.txt
+├── .gitignore
+└── README.md</code></pre></figure>
+
+  <h2 id="4-your-first-file-settings">4. Your first file: settings</h2>
+  <p>Make a folder called <code>pipeline</code>. Put an empty file in it called <code>__init__.py</code>. Then add this file:</p>
+  <figure class="code"><figcaption><span>pipeline/settings.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Lesson 3: where everything lives. Every other file imports its paths from here."""</span>
+<span class="ln"></span>
+<span class="ln">from pathlib import Path</span>
+<span class="ln"></span>
+<span class="ln">ROOT = Path(__file__).resolve().parent.parent<span class="c">  # the repo folder</span></span>
+<span class="ln">DATA = ROOT / "data"<span class="c">  # downloads and the database: never committed to git</span></span>
+<span class="ln">RAW = DATA / "raw"<span class="c">  # one sub-folder per snapshot (release)</span></span>
+<span class="ln">WAREHOUSE = DATA / "warehouse.duckdb"<span class="c">  # the whole database is this one file</span></span>
+<span class="ln">EXPORTS = DATA / "exports"<span class="c">  # finished tables, as CSV files for other people</span></span>
+<span class="ln">DBT_DIR = ROOT / "dbt_project"</span>
+<span class="ln"></span>
+<span class="ln">TABLES = ["accident", "vehicle", "person"]</span></code></pre></figure>
+  <p>Every other file asks this one where things are. So if you ever move the database, you change one line, not twenty. <code>Path(__file__)</code> means "the place where this file is". That's why the settings work on any computer, wherever the repo lives.</p>
+
+  <h2 id="5-python-in-ten-minutes">5. Python in ten minutes</h2>
+  <p>New to Python? This is all you need for the course. Type <code>python</code> to start it, and you'll see <code>&gt;&gt;&gt;</code>. Paste this in and press <kbd>Enter</kbd> twice:</p>
+<figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> try it in the interactive prompt</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">tables = ["accident", "vehicle", "person"]        <span class="c">  # a list: things in order</span></span>
+<span class="ln">rows = {"accident": 203100, "vehicle": 370635, "person": 474221} <span class="c">  # a dict: name -&gt; value</span></span>
+<span class="ln"></span>
+<span class="ln">for table in tables:                               <span class="c">  # repeat for each item</span></span>
+<span class="ln">    print(f"{table}: {rows[table]:,} rows")        <span class="c">  # f-string: {} inserts a value</span></span>
+<span class="ln"></span>
+<span class="ln">def share(part, whole):                            <span class="c">  # a function: reusable steps</span></span>
+<span class="ln">    """What fraction part is of whole, as a percentage."""</span>
+<span class="ln">    return round(100 * part / whole, 1)</span>
+<span class="ln"></span>
+<span class="ln">print(share(64109, 203100))</span></code></pre></figure>
+<figure class="out"><figcaption>Real output</figcaption><pre><code>accident: 203,100 rows
+vehicle: 370,635 rows
+person: 474,221 rows
+31.6</code></pre></figure>
+  <p>You just met a list, a dictionary, a loop and a function. You also met an f-string, which drops values into text. (<code>:,</code> puts the commas in big numbers.) Type <code>exit()</code> to leave. Two more ideas show up in every file. <code>import</code> borrows code from a package or another file. And the spaces at the start of a line matter. Four spaces tell Python, "this line belongs inside the loop or function above".</p>
+
+  <h2 id="6-commit">6. Commit</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">git add .</span>
+<span class="ln">git commit -m "Set up the Python project"</span>
+<span class="ln">git push</span></code></pre></figure>
+  <p><code>git status</code> should not list <code>.venv</code>. If it doesn't, your <code>.gitignore</code> is doing its job.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>Fixed versions let anyone get the same answer again. The same code and the same tools give the same result on your laptop, on a friend's, and on a server. Teams call that <strong>reproducible</strong>. They may use tools like uv, Poetry or pip-tools to keep the list, but the idea is the same.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-3">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-3-1"><p class="qtext" id="q-lesson-3-1">Your prompt doesn't start with <code>(.venv)</code>, and <code>import duckdb</code> fails. Why?</p><div class="qopts"><button type="button" class="qopt">DuckDB has been deleted from the internet</button><button type="button" class="qopt" data-ok>The environment isn't switched on in this terminal</button><button type="button" class="qopt">Your laptop is too old for this version of DuckDB</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Run <code>.\.venv\Scripts\Activate.ps1</code> in the project folder. You need to do it in each new terminal.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-3-2"><p class="qtext" id="q-lesson-3-2">What do the two equals signs in <code>duckdb==2.0.1</code> do?</p><div class="qopts"><button type="button" class="qopt" data-ok>They ask for that exact version and no other</button><button type="button" class="qopt">They ask for the newest version, whatever it is</button><button type="button" class="qopt">They install it twice, to be safe</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>With exact versions, everyone who uses your list gets the same tools that you tested with.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-3-3"><p class="qtext" id="q-lesson-3-3">Why do the other files ask <code>settings.py</code> where things are?</p><div class="qopts"><button type="button" class="qopt">It makes the code run faster</button><button type="button" class="qopt">Python can only read a path from a file with that name</button><button type="button" class="qopt" data-ok>If something moves, you change one line, not twenty</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>One place to change means no two files can disagree about where the data is.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}

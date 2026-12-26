@@ -1,0 +1,22 @@
+<nav class="outline" id="outline" aria-label="{{ course.short }} lessons">
+  <button class="outline__fold" type="button" aria-expanded="false" aria-controls="outline-list" hidden><span class="outline__now"><b>{{ entry.code }}</b> {{ entry.title }}</span><span class="outline__more">All lessons</span></button>
+  <div class="outline__list" id="outline-list">
+    <a class="outline__home" href="{{ course.url }}">{{ course.title }}</a>
+    <ol class="route-list">
+      <li><a href="{{ course.url }}{{ course.intro.page }}/"{% if here == course.intro.page %} aria-current="page"{% endif %}><i class="stop is-go">{{ course.intro.code }}</i><span>{{ course.intro.title }}</span></a></li>
+      {% for s in course.stages %}{% for m in s.modules %}
+      <li class="route-list__part">{{ m.name }}</li>
+      {% for l in m.lessons %}<li><a href="{{ course.url }}{{ l.page }}/" data-id="{{ l.was | default: l.page }}"{% if here == l.page %} aria-current="page"{% endif %}><i class="stop">{{ l.code }}</i><span>{{ l.title }}<small>{{ l.time | replace: " hours", " h" | replace: " hour", " h" | replace: " minutes", " min" }}</small></span></a></li>
+      {% endfor %}{% endfor %}{% endfor %}
+    </ol>
+    <p class="outline__part">Look things up</p>
+    <ul class="outline__ref">
+      {% for r in course.ref %}<li><a href="{{ course.url }}{{ r.page }}/"{% if here == r.page %} aria-current="page"{% endif %}>{{ r.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</nav>
+<script>
+  // Bring the lesson you're on into view in the list, before the page is painted
+  (function () { var l = document.getElementById("outline-list"), a = l.querySelector('[aria-current="page"]'); if (a && l.scrollHeight > l.clientHeight) l.scrollTop += a.getBoundingClientRect().top - l.getBoundingClientRect().top - l.clientHeight / 3; })();
+</script>

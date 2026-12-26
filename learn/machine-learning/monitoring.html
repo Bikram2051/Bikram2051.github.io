@@ -1,0 +1,125 @@
+---
+title: "Watch it age"
+description: >-
+  You'll write the report that a model's owner reads every month. Does it still rank drivers well? Are its numbers still honest? Has the data changed?
+---
+{% raw %}
+<p class="hook">The data looked fine. The alarms stayed quiet. And the model was still wrong.</p>
+  <p class="goal">You'll write the report that a model's owner reads every month. Does it still rank drivers well? Are its numbers still honest? Has the data changed? Then you'll fix the problem it finds, without training again.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>A model never changes after training. The world does. Cars get heavier each year. New roads and new rules change who gets hurt. A model frozen in 2022 slowly falls out of step, like a nurse who trained ten years ago and never read a new file. There are two kinds of change to watch:</p>
+  <ul>
+    <li><strong>The facts change.</strong> This is called input drift. We measure it with a score called <strong>PSI</strong> (Population Stability Index). Split the training years into ten bands, then see how differently this year falls into them. Under 0.1 is steady. From 0.1 to 0.25, keep an eye on it. Over 0.25, act.</li>
+    <li><strong>The results change.</strong> This is called outcome drift. We measure it by comparing the average guess with what really happened, year by year. But the real results come in later than the reports. So this check always runs late, and every team has to live with that.</li>
+  </ul>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">KSI rate by year: what happened, what the model expected</p><div class="chart-scroll"><svg id="c-years" class="lc" viewBox="0 0 720 300" role="img" aria-label="KSI rate by year: what happened, what the model expected"><line class="grid" x1="64" x2="570" y1="258.0" y2="258.0"/><text class="axis" x="56" y="262.0" text-anchor="end">8.0%</text><line class="grid" x1="64" x2="570" y1="214.4" y2="214.4"/><text class="axis" x="56" y="218.4" text-anchor="end">10.0%</text><line class="grid" x1="64" x2="570" y1="170.7" y2="170.7"/><text class="axis" x="56" y="174.7" text-anchor="end">12.0%</text><line class="grid" x1="64" x2="570" y1="127.1" y2="127.1"/><text class="axis" x="56" y="131.1" text-anchor="end">14.0%</text><line class="grid" x1="64" x2="570" y1="83.5" y2="83.5"/><text class="axis" x="56" y="87.5" text-anchor="end">16.0%</text><line class="grid" x1="64" x2="570" y1="39.8" y2="39.8"/><text class="axis" x="56" y="43.8" text-anchor="end">18.0%</text><text class="axis" x="64.0" y="278" text-anchor="middle">2012</text><text class="axis" x="141.8" y="278" text-anchor="middle">2014</text><text class="axis" x="219.7" y="278" text-anchor="middle">2016</text><text class="axis" x="297.5" y="278" text-anchor="middle">2018</text><text class="axis" x="375.4" y="278" text-anchor="middle">2020</text><text class="axis" x="453.2" y="278" text-anchor="middle">2022</text><text class="axis" x="531.1" y="278" text-anchor="middle">2024</text><text class="axis" x="570.0" y="278" text-anchor="middle">2025</text><text class="axis ttl" x="64" y="296">share of drivers killed or seriously injured</text><path class="s s2" d="M64.0,164.8 L102.9,180.8 L141.8,171.6 L180.8,158.1 L219.7,126.7 L258.6,78.9 L297.5,42.9 L336.5,85.9 L375.4,106.1 L414.3,151.5 L453.2,200.8 L492.2,181.2 L531.1,199.7 L570.0,199.1"/><circle class="p s2" cx="64.0" cy="164.8" r="4.5"><title>actual, 2012: 12.3%</title></circle><circle class="p s2" cx="102.9" cy="180.8" r="4.5"><title>actual, 2,013: 11.5%</title></circle><circle class="p s2" cx="141.8" cy="171.6" r="4.5"><title>actual, 2014: 12.0%</title></circle><circle class="p s2" cx="180.8" cy="158.1" r="4.5"><title>actual, 2,015: 12.6%</title></circle><circle class="p s2" cx="219.7" cy="126.7" r="4.5"><title>actual, 2016: 14.0%</title></circle><circle class="p s2" cx="258.6" cy="78.9" r="4.5"><title>actual, 2,017: 16.2%</title></circle><circle class="p s2" cx="297.5" cy="42.9" r="4.5"><title>actual, 2018: 17.9%</title></circle><circle class="p s2" cx="336.5" cy="85.9" r="4.5"><title>actual, 2,019: 15.9%</title></circle><circle class="p s2" cx="375.4" cy="106.1" r="4.5"><title>actual, 2020: 15.0%</title></circle><circle class="p s2" cx="414.3" cy="151.5" r="4.5"><title>actual, 2,021: 12.9%</title></circle><circle class="p s2" cx="453.2" cy="200.8" r="4.5"><title>actual, 2022: 10.6%</title></circle><circle class="p s2" cx="492.2" cy="181.2" r="4.5"><title>actual, 2,023: 11.5%</title></circle><circle class="p s2" cx="531.1" cy="199.7" r="4.5"><title>actual, 2024: 10.7%</title></circle><circle class="p s2" cx="570.0" cy="199.1" r="4.5"><title>actual, 2025: 10.7%</title></circle><text class="dl s2" x="580.0" y="194.1">actual</text><path class="s s1" d="M64.0,133.0 L102.9,132.8 L141.8,133.9 L180.8,136.9 L219.7,136.0 L258.6,132.5 L297.5,131.0 L336.5,134.9 L375.4,143.5 L414.3,142.4 L453.2,137.1 L492.2,133.2 L531.1,139.3 L570.0,139.5"/><circle class="p s1" cx="64.0" cy="133.0" r="4.5"><title>model, 2012: 13.7%</title></circle><circle class="p s1" cx="102.9" cy="132.8" r="4.5"><title>model, 2,013: 13.7%</title></circle><circle class="p s1" cx="141.8" cy="133.9" r="4.5"><title>model, 2014: 13.7%</title></circle><circle class="p s1" cx="180.8" cy="136.9" r="4.5"><title>model, 2,015: 13.6%</title></circle><circle class="p s1" cx="219.7" cy="136.0" r="4.5"><title>model, 2016: 13.6%</title></circle><circle class="p s1" cx="258.6" cy="132.5" r="4.5"><title>model, 2,017: 13.8%</title></circle><circle class="p s1" cx="297.5" cy="131.0" r="4.5"><title>model, 2018: 13.8%</title></circle><circle class="p s1" cx="336.5" cy="134.9" r="4.5"><title>model, 2,019: 13.6%</title></circle><circle class="p s1" cx="375.4" cy="143.5" r="4.5"><title>model, 2020: 13.2%</title></circle><circle class="p s1" cx="414.3" cy="142.4" r="4.5"><title>model, 2,021: 13.3%</title></circle><circle class="p s1" cx="453.2" cy="137.1" r="4.5"><title>model, 2022: 13.5%</title></circle><circle class="p s1" cx="492.2" cy="133.2" r="4.5"><title>model, 2,023: 13.7%</title></circle><circle class="p s1" cx="531.1" cy="139.3" r="4.5"><title>model, 2024: 13.4%</title></circle><circle class="p s1" cx="570.0" cy="139.5" r="4.5"><title>model, 2025: 13.4%</title></circle><text class="dl s1" x="580.0" y="143.5">model</text><path class="s s1 dash" d="M492.2,197.8 L531.1,202.6 L570.0,202.6"/><circle class="p s1 dash" cx="492.2" cy="197.8" r="4.5"><title>model, shifted, 2,023: 10.8%</title></circle><circle class="p s1 dash" cx="531.1" cy="202.6" r="4.5"><title>model, shifted, 2024: 10.5%</title></circle><circle class="p s1 dash" cx="570.0" cy="202.6" r="4.5"><title>model, shifted, 2025: 10.5%</title></circle><text class="dl s1 dash" x="580.0" y="218.6">model, shifted</text></svg></div></div><figcaption>The model learned one average from 2012 to 2022, about 13.5%. But since 2018, the real rate has fallen to about 11%. The dashed line shows the fix. It moves every guess down by the same amount, learned from 2022 alone.</figcaption></figure>
+  <div class="widget" id="yr">
+    <h3>Walk through the years</h3>
+    <p class="wsub">Slide through time. Is the model's guess close to what really happened?</p>
+    <div class="controls"><label class="lbl" for="yr-r">Year</label><input type="range" id="yr-r" min="2012" max="2025" value="2018"><b id="yr-v">2018</b></div>
+    <div class="controls"><label><input type="checkbox" id="yr-f"> Use the fix we learned from 2022</label></div>
+    <div id="yr-bars"></div>
+    <p class="wmsg" id="yr-msg" aria-live="polite"></p>
+  </div>
+
+  <h2 id="the-code">The code</h2>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\monitor.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""Is the model in service still good? Drift and performance, year by year.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.monitor</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import joblib</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">from sklearn.metrics import roc_auc_score</span>
+<span class="ln"></span>
+<span class="ln">from ml.data import FEATURES, TARGET, load_features</span>
+<span class="ln">from ml.train import MODEL_DIR</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def psi(reference, current, bins=10):</span>
+<span class="ln">    """Population Stability Index: how far a column's spread has moved from the reference.</span>
+<span class="ln">    Rule of thumb: under 0.1 stable, 0.1 to 0.25 keep an eye on it, over 0.25 act."""</span>
+<span class="ln">    edges = np.unique(np.quantile(reference, np.linspace(0, 1, bins + 1)))</span>
+<span class="ln">    edges[0], edges[-1] = -np.inf, np.inf</span>
+<span class="ln">    ref = np.histogram(reference, edges)[0] / len(reference)</span>
+<span class="ln">    cur = np.histogram(current, edges)[0] / len(current)</span>
+<span class="ln">    ref, cur = np.clip(ref, 1e-6, None), np.clip(cur, 1e-6, None)</span>
+<span class="ln">    return float(np.sum((cur - ref) * np.log(cur / ref)))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def logit(p):</span>
+<span class="ln">    return np.log(p / (1 - p))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">model = joblib.load(MODEL_DIR / "ksi_model.joblib")</span>
+<span class="ln">df = load_features()</span>
+<span class="ln">df = df[df.crash_year &lt;= 2025].copy()<span class="c">  # 2026 is not complete yet</span></span>
+<span class="ln">df["risk"] = model.predict_proba(df[FEATURES])[:, 1]</span>
+<span class="ln">reference = df[df.crash_year &lt;= 2022]<span class="c">  # the years the model learned from</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 1. One row per year: is it still ranking well, still honest, still seeing the same data?</span></span>
+<span class="ln">print("               KSI rate          ranking   drift (PSI) against 2012-2022")</span>
+<span class="ln">print("year  drivers  actual predicted  AUC       tare weight  vehicle age  risk score")</span>
+<span class="ln">for year in range(2018, 2026):</span>
+<span class="ln">    g = df[df.crash_year == year]</span>
+<span class="ln">    print(f"{year} {len(g):8,} {g[TARGET].mean():7.1%} {g.risk.mean():8.1%} {roc_auc_score(g[TARGET], g.risk):7.3f}"</span>
+<span class="ln">          f" {psi(reference.tare_weight_kg, g.tare_weight_kg):13.3f}"</span>
+<span class="ln">          f" {psi(reference.vehicle_age_years, g.vehicle_age_years):12.3f}"</span>
+<span class="ln">          f" {psi(reference.risk, g.risk):11.3f}")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># 2. A fix that keeps the ranking: move every prediction's log-odds by the same amount,</span></span>
+<span class="ln"><span class="c">#    chosen so the newest year the model trained on (2022) averages out right.</span></span>
+<span class="ln">last = df[df.crash_year == 2022]</span>
+<span class="ln">shift = 0.0</span>
+<span class="ln">for _ in range(20):<span class="c">  # Newton's method: a few steps to the shift that fixes 2022's average</span></span>
+<span class="ln">    q = 1 / (1 + np.exp(-(logit(last.risk) + shift)))</span>
+<span class="ln">    shift -= (q.mean() - last[TARGET].mean()) / np.mean(q * (1 - q))</span>
+<span class="ln">live = df[df.crash_year &gt;= 2023]</span>
+<span class="ln">fixed = 1 / (1 + np.exp(-(logit(live.risk) + shift)))</span>
+<span class="ln">print(f"\nlog-odds shift learned from 2022: {shift:+.3f}")</span>
+<span class="ln">print(f"2023-2025 actual {live[TARGET].mean():.1%}: predicted {live.risk.mean():.1%} before, {fixed.mean():.1%} after")</span>
+<span class="ln">print(f"AUC {roc_auc_score(live[TARGET], live.risk):.3f} before, {roc_auc_score(live[TARGET], fixed):.3f} after "</span>
+<span class="ln">      "(a shift never changes the ranking)")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.monitor</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>               KSI rate          ranking   drift (PSI) against 2012-2022
+year  drivers  actual predicted  AUC       tare weight  vehicle age  risk score
+2018    7,582   17.9%    13.8%   0.707         0.006        0.003       0.001
+2019    9,176   15.9%    13.6%   0.722         0.010        0.002       0.002
+2020    7,400   15.0%    13.2%   0.706         0.020        0.005       0.003
+2021    9,382   12.9%    13.3%   0.700         0.027        0.015       0.003
+2022   10,098   10.6%    13.5%   0.707         0.036        0.020       0.002
+2023   10,386   11.5%    13.7%   0.695         0.050        0.027       0.001
+2024   10,066   10.7%    13.4%   0.707         0.059        0.037       0.004
+2025   10,450   10.7%    13.4%   0.704         0.079        0.036       0.008
+
+log-odds shift learned from 2022: -0.297
+2023-2025 actual 11.0%: predicted 13.5% before, 10.6% after
+AUC 0.702 before, 0.702 after (a shift never changes the ranking)</code></pre></figure>
+  <p>This table tells a real story. Read it row by row:</p>
+  <ul>
+    <li><strong>The order still holds.</strong> AUC stays between 0.695 and 0.722 every year. The model sorts drivers by risk as well as it ever did.</li>
+    <li><strong>The numbers have drifted.</strong> The model says about 13.5% every year. That's the average it learned from 2012 to 2022. But the truth fell from 17.9% in 2018 to about 11% from 2022 on. So around 2018, the model guessed too low. Now it guesses too high, by about 2.5 points.</li>
+    <li><strong>The facts barely moved.</strong> Every PSI is under 0.1. The biggest change is in car weight, because cars keep getting heavier. It went from 0.006 in 2018 to 0.079 in 2025, which still counts as steady.</li>
+  </ul>
+  <p>Now put those three together. This is the most important point of the lesson: <strong>if you had only watched the facts, you'd have thought all was well.</strong> What changed was the result. The same kind of crash now hurts fewer people. You only see that when you compare guesses with real results.</p>
+
+  <h2 id="a-fix-that-keeps-the-order">A fix that keeps the order</h2>
+  <p>The order is good. Only the level is off. So we move every guess by the same amount, and pick that amount so that 2022 comes out right. That's the newest year the model learned from. This fix is called <strong>recalibration</strong>. It uses nothing from the test years. And since every driver moves together, the order can't change, so the AUC can't either. The output proves both. The average guess for 2023 to 2025 drops from 13.5% to 10.6%, and the truth is 11.0%. The AUC stays at 0.702.</p>
+  <aside class="note plain">
+    <p class="note-label">What a real team would do next</p>
+    <p>First, use the shift. It's one number, saved with the model. Next, train again on newer years, so the level keeps up with the world. Then test the new model against the old one on the same years. It gets the <code>champion</code> label only if it passes. And set alerts. If the guesses are off by more than 2 points, or any PSI goes above 0.25, someone gets a message.</p>
+  </aside>
+
+  <div class="quiz" data-quiz="lesson-13">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-13-1"><p class="qtext" id="q-lesson-13-1">Every PSI is under 0.1, but the guesses are 2.5 points too high. How can both be true?</p><div class="qopts"><button type="button" class="qopt" data-ok>The facts stayed the same, but fewer people got hurt</button><button type="button" class="qopt">PSI is always wrong</button><button type="button" class="qopt">The model has slowly forgotten what it learned in training</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>PSI only watches the facts. The results changed, and you only see that when you compare guesses with what really happened.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-13-2"><p class="qtext" id="q-lesson-13-2">Why do we learn the fix from 2022, and not from 2023 to 2025?</p><div class="qopts"><button type="button" class="qopt">2022 had more crashes than all of the other years put together</button><button type="button" class="qopt" data-ok>2023 to 2025 is our test, so we can't touch it</button><button type="button" class="qopt">The later years were lost</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>If you use the test years to fix the model, you have no honest test left. 2022 is the newest year the model may learn from.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-13-3"><p class="qtext" id="q-lesson-13-3">We move every guess by the same amount. Why doesn't the AUC change?</p><div class="qopts"><button type="button" class="qopt">We were lucky</button><button type="button" class="qopt">The AUC only changes once a year, in December</button><button type="button" class="qopt" data-ok>The order of the drivers stays the same</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>Everyone moves together, like people on an escalator. The one at the top is still at the top.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Tools like Evidently, Arize and WhyLabs make these tables on a schedule and send the alerts. The big clouds have their own. But no tool can tell you what the numbers mean. You can: "The facts were steady, but fewer people got hurt. So we shifted the numbers and planned a retrain." That's the kind of thinking people hire ML engineers for.</p>
+  </aside>
+{% endraw %}

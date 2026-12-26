@@ -1,0 +1,68 @@
+---
+title: "A robot checks every push"
+description: >-
+  Each time you push, GitHub sets up a fresh computer and installs your project. It runs the pipeline on the practice crashes, then runs every test.
+---
+{% raw %}
+<p class="hook">"It works on my laptop" isn't good enough. Meet the robot that checks on a brand-new computer.</p>
+  <p class="goal"><strong>Goal:</strong> each time you push, GitHub sets up a fresh computer and installs your project. It runs the pipeline on the practice crashes, then runs every test. You get a green tick or a red cross.</p>
+
+  <div class="note plain">
+    <p class="note-label">In plain English</p>
+    <p><strong>Continuous integration</strong>, or CI, means every change gets checked by a machine as soon as you push it. GitHub's robot for this is called <strong>GitHub Actions</strong>. You describe the job in a <strong>YAML</strong> file, which is made of lines like <code>name: value</code>. Then GitHub runs it on a brand-new computer, called a <strong>runner</strong>. Why does brand new matter? Maybe your project only works because of something left on your laptop. If so, CI will find out.</p>
+  </div>
+
+  <h2 id="1-build-it">1. Build it</h2>
+  <p>Make the folders <code>.github\workflows</code>. Don't miss the dot at the start! Then add this file:</p>
+  <figure class="code"><figcaption><span>.github/workflows/ci.yml</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln"><span class="c"># Lesson 13: on every push and pull request, run the whole pipeline on the</span></span>
+<span class="ln"><span class="c"># 7 sample crashes, then every Python test. A red cross on GitHub = something broke.</span></span>
+<span class="ln">name: ci</span>
+<span class="ln">on: [push, pull_request]</span>
+<span class="ln"></span>
+<span class="ln">jobs:</span>
+<span class="ln">  build:</span>
+<span class="ln">    runs-on: ubuntu-latest</span>
+<span class="ln">    steps:</span>
+<span class="ln">      - uses: actions/checkout@v4</span>
+<span class="ln">      - uses: actions/setup-python@v5</span>
+<span class="ln">        with:</span>
+<span class="ln">          python-version: "3.13"</span>
+<span class="ln">          cache: pip</span>
+<span class="ln">      - name: Install</span>
+<span class="ln">        run: pip install -r requirements.txt</span>
+<span class="ln">      - name: Run the pipeline on the 7 sample crashes</span>
+<span class="ln">        run: python -m pipeline.run --folder sample_data --name sample</span>
+<span class="ln">      - name: Python tests</span>
+<span class="ln">        run: python -m pytest -q</span></code></pre></figure>
+  <p><code>on: [push, pull_request]</code> is the <strong>trigger</strong>. It says when to run. A <strong>job</strong> is a list of <strong>steps</strong> that run in order on one runner. <code>uses:</code> borrows a step that someone else made, like "get my code" or "install Python". <code>run:</code> is a command, just as you'd type it. If any step ends with an exit code that isn't 0, the job stops and goes red. That's why the exit codes in <a href="/learn/data-engineering/one-command-pipeline/">lesson 11</a> matter.</p>
+
+  <h2 id="2-push-and-watch">2. Push and watch</h2>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">git add .</span>
+<span class="ln">git commit -m "Run the pipeline and tests on every push"</span>
+<span class="ln">git push</span></code></pre></figure>
+  <p>On github.com, open the <span class="ui">Actions</span> tab of your repo. The run takes two or three minutes, and most of that is installing packages. Click it to watch it live. When it's done, a green tick shows up next to your commit all over GitHub. You can see the same thing in VS Code, in the GitHub Actions view (step 8 of the VS Code part).</p>
+  <p>What if a change breaks something, like the join bug from <a href="/learn/data-engineering/test-every-number/">lesson 10</a>? The log shows the same lines you saw on your laptop (<code>FAIL 3 assert_metrics_match_expected</code>). Then GitHub adds its own line, <code>Error: Process completed with exit code 1.</code>, and a red cross. On a pull request, the cross is right there on the page, before anyone clicks merge.</p>
+
+  <div class="widget" id="rb">
+    <h3>Be the pull request</h3>
+    <p class="wsub">Pick a change and push it. Will the robot let you merge?</p>
+    <div class="controls"><span class="seg" id="rb-c"><button type="button" aria-pressed="true" data-c="good">A good change</button><button type="button" aria-pressed="false" data-c="bad">The join bug</button></span><button class="btn" type="button" id="rb-push">git push</button></div>
+    <ol class="steps-list" id="rb-steps"></ol>
+    <div class="controls"><button class="btn" type="button" id="rb-merge" disabled>Merge pull request</button><button class="btn ghost" type="button" id="rb-fix" hidden>Fix the join and push again</button></div>
+    <p class="wmsg" id="rb-msg" aria-live="polite"></p>
+  </div>
+  <h2 id="3-lock-the-door-to-main-optional">3. Lock the door to main (optional)</h2>
+  <p>A <strong>ruleset</strong> can say "nothing gets into <code>main</code> unless CI passes". Go to <span class="ui">Settings › Rules › Rulesets › New branch ruleset</span>. Pick the default branch, tick <span class="ui">Require status checks to pass</span>, and add <code>build</code>. On a private repo this needs GitHub Pro, which students get free through the GitHub Student Developer Pack. On a public repo it's free for everyone. Step 10 of the VS Code part shows each click.</p>
+
+  <div class="note work">
+    <p class="note-label">At work</p>
+    <p>You'll find CI on nearly every software team. Data teams often do just what you did here: they run dbt on a small set of practice data, and then their tests. The next step is called <strong>CD</strong>. It sends out new code by itself once the checks pass. <a href="/learn/data-engineering/weekly-refresh/">Lesson 14</a> gives you a taste: the same robot, on a timer, making real results.</p>
+  </div>
+  <div class="quiz" data-quiz="lesson-13">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-13-1"><p class="qtext" id="q-lesson-13-1">Why does the robot use the 7 practice crashes and not the real data?</p><div class="qopts"><button type="button" class="qopt" data-ok>It's quick, needs no website, and we know the answers</button><button type="button" class="qopt">The real data is secret, so GitHub isn't allowed to see it</button><button type="button" class="qopt">Seven is all that GitHub allows</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>A test should be fast and should never fail because a website is down. The recount checks the real data on each real run.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-13-2"><p class="qtext" id="q-lesson-13-2">It works on your laptop, but the robot says <code>ModuleNotFoundError</code>. What's the likely cause?</p><div class="qopts"><button type="button" class="qopt">GitHub is having a bad day</button><button type="button" class="qopt" data-ok>You installed a package by hand and didn't add it to <code>requirements.txt</code></button><button type="button" class="qopt">Your laptop is too new, so GitHub's computers can't copy what it does</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>The robot starts with an empty computer. It only installs what's on the list.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-13-3"><p class="qtext" id="q-lesson-13-3">When does the check run?</p><div class="qopts"><button type="button" class="qopt">Once a night</button><button type="button" class="qopt">Only when you click the button to ask for it</button><button type="button" class="qopt" data-ok>On every push and every pull request</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>That's what <code>on: [push, pull_request]</code> means. You don't have to remember it.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+{% endraw %}
