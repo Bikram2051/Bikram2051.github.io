@@ -25,6 +25,7 @@ It is a Jekyll site, built by GitHub Pages on every push to `main`. No build ste
 | `assets/js/learn.js` | The dashboard tabs, your progress and the search |
 | `assets/js/motion.js`, `assets/js/scenes.js` | Figures that move, and the two on the Learn page |
 | `assets/js/courses/` | The "try it" boxes of each course |
+| `assets/learn/` | Files that lessons 17 and 18 of the machine learning course use: a copy of the course's words from December 2026, and the tiny language model trained on them. The numbers in those two lessons belong to these exact files, so leave them as they are |
 | `assets/js/charts.js` | Small SVG chart helpers (dot plot, line chart), no libraries |
 | `assets/js/crash.js` | Charts for the case study |
 

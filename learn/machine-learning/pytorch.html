@@ -151,7 +151,8 @@ script: ml-pytorch
 <span class="ln"></span>
 <span class="ln">mixed = train_test_split(flat, digits.target, test_size=382, random_state=0)</span>
 <span class="ln">line.fit(mixed[0], mixed[2])</span>
-<span class="ln">print(f"\nlogistic regression, if we shuffle the writers together: {line.score(mixed[1], mixed[3]):.1%}")</span>
+<span class="ln">too_good = line.score(mixed[1], mixed[3])</span>
+<span class="ln">print(f"\nlogistic regression, if we shuffle the writers together: {too_good:.1%}")</span>
 <span class="ln"></span>
 <span class="ln">print("\nmodel                    weights   right on new forms")</span>
 <span class="ln">for name, (size, score) in results.items():</span>

@@ -2,10 +2,10 @@
 title: "Start here: Machine Learning"
 heading: Start here
 description: >-
-  Your vic-crash-pipeline repo is about to grow an ml folder of 17 small files. You'll type each one.
+  Your vic-crash-pipeline repo is about to grow an ml folder of 22 small files. You'll type each one.
 ---
 {% raw %}
-  <p class="goal">Your <code>vic-crash-pipeline</code> repo is about to grow an <code>ml</code> folder of 17 small files. You'll type each one. Together they train a model on crashes from 2012 to 2022, then test it on 2023 to 2025. If the model isn't good enough, they refuse to ship it. If it is, it answers questions over the web and runs on Dagster after your pipeline. It even tells you when the world has changed.</p>
+  <p class="goal">Your <code>vic-crash-pipeline</code> repo is about to grow an <code>ml</code> folder of 22 small files. You'll type each one. Together they train a model on crashes from 2012 to 2022, then test it on 2023 to 2025. If the model isn't good enough, they refuse to ship it. If it is, it answers questions over the web and runs on Dagster after your pipeline. It even tells you when the world has changed.</p>
   <p>You can start from zero. <a href="/learn/machine-learning/a-line-that-learns/">Lesson 1</a> assumes you've never trained a model. You'll write the learning loop yourself, in about 15 lines of numpy. Only then will you use a library. Once you've watched a model learn by hand, every library is just a faster way to do the same thing. Job interviews test this too. They don't ask "which function did you call?" They ask "what does it do, and how do you know it worked?"</p>
 
   <h2 id="before-you-start">Before you start</h2>
@@ -23,12 +23,12 @@ description: >-
         <tr><td><span class="sign"><a href="/learn/machine-learning/features-table/">S0</a></span></td><td><strong>Get the data ready.</strong> Add the ML tools and one new dbt table. Every lesson learns from that table.</td><td>About 1 hour</td></tr>
         <tr><td><span class="sign">L1–8</span></td><td><strong>Learn how machines learn.</strong> You go from a straight line to a neural network, and you score each one fairly.</td><td>1 to 2 hours each</td></tr>
         <tr><td><span class="sign">L9–13</span></td><td><strong>Ship it.</strong> A pass mark, a training diary, a web API, tests on every push, Dagster, and a yearly health check.</td><td>1 to 2 hours each</td></tr>
-        <tr><td><span class="sign">L14–16</span></td><td><strong>Go beyond one table.</strong> Find groups with no labels, forecast the months ahead, and read handwriting with PyTorch.</td><td>1 to 2 hours each</td></tr>
-        <tr><td><span class="sign">J</span> <span class="sign">Q</span></td><td><strong>Get hired.</strong> What this work proves, what to learn next, and 21 interview questions with answers.</td><td>Reading, any time</td></tr>
+        <tr><td><span class="sign">L14–18</span></td><td><strong>Go beyond one table.</strong> Find groups with no labels, forecast the months ahead, read handwriting with PyTorch, build a tiny language model, and make one answer from your own documents.</td><td>1 to 2 hours each</td></tr>
+        <tr><td><span class="sign">J</span> <span class="sign">Q</span></td><td><strong>Get hired.</strong> What this work proves, what to learn next, and 24 interview questions with answers.</td><td>Reading, any time</td></tr>
       </tbody>
     </table>
   </div>
-  <p>At two lessons a week, you'll finish in about nine weeks. Tick <strong>Done</strong> at the top or the end of each part. The progress bar remembers your ticks in this browser.</p>
+  <p>At two lessons a week, you'll finish in about ten weeks. Tick <strong>Done</strong> at the top or the end of each part. The progress bar remembers your ticks in this browser.</p>
 
   <h2 id="the-big-idea-a-model-is-like-a-nurse-in-training">The big idea: a model is like a nurse in training</h2>
   <p>Think of a new nurse at a hospital door. To learn, the nurse reads thousands of old files. Each file lists what was known when the patient came in: age, signs, how they got there. It also says how things turned out. Slowly, the nurse learns which facts mean trouble. Then comes the real test: new patients, and nobody knows yet how they'll do. Machine learning is the same story, but with sums in place of years on the job. Keep this table close. When a word feels strange later, find its row.</p>

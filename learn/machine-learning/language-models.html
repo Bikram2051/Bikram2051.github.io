@@ -1,0 +1,385 @@
+---
+title: "How a language model works"
+description: >-
+  You'll build a tiny language model from nothing and train it on the words of this course. You'll see tokens, attention and temperature, and why big models make things up.
+script: ml-language-models
+---
+{% raw %}
+<p class="hook">"The bran choose save sec1 again tyiv Data." That's a language model on its first day. A minute later it writes whole sentences. You'll build it, and you'll know why the big ones still make things up.</p>
+  <p class="goal"><strong>Goal:</strong> you'll build a tiny language model from nothing and train it on the words of this very course. You'll see tokens, attention and temperature with your own eyes. It takes about a minute to train, on an ordinary computer.</p>
+
+  <h2 id="the-idea-in-plain-words">The idea in plain words</h2>
+  <p>A language model does one thing. It reads some text and guesses the next bit. Then it adds its guess to the text, and guesses again. That's all. Your phone does a small version of it above the keyboard.</p>
+  <p>The label is free, too. For every place in a text, the right answer is simply the next word. Nobody has to write labels by hand, so anything ever written can be training data. That's why these models could get so big.</p>
+  <figure class="diagram">
+    <div class="canvas">
+      <svg viewBox="0 0 720 276" role="img" aria-label="How a language model picks the next token. The text You can run the is four tokens. Each becomes a list of numbers. The last token looks back at the others: 7 percent at You, 26 percent at can, 66 percent at run. After two blocks, every possible next token gets a chance. Same is the likeliest at 11.7 percent. It is added to the text and the loop starts again.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path class="tip-end" d="M0 0 10 5 0 10z"/></marker></defs>
+        <g data-say="The text so far, cut into four tokens." data-each data-plain>
+          <text class="t s" x="16" y="24">the text so far</text><rect class="box" x="16" y="34" width="86" height="34" rx="6"></rect><text class="t b" x="59.0" y="56" text-anchor="middle">You</text><rect class="box" x="112" y="34" width="86" height="34" rx="6"></rect><text class="t b" x="155.0" y="56" text-anchor="middle">can</text><rect class="box" x="208" y="34" width="86" height="34" rx="6"></rect><text class="t b" x="251.0" y="56" text-anchor="middle">run</text><rect class="box" x="304" y="34" width="86" height="34" rx="6"></rect><text class="t b" x="347.0" y="56" text-anchor="middle">the</text>
+        </g>
+        <g data-say="Every token turns into a list of 96 numbers, which the model learned. Here are the first 12 of each." data-plain>
+          <path class="edge" d="M59.0,68 V92" marker-end="url(#tip)"></path><rect class="box soft" x="16" y="94" width="86" height="28" rx="5"></rect><rect x="19.0" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.60"></rect><rect x="25.7" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.84"></rect><rect x="32.4" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.24"></rect><rect x="39.1" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.42"></rect><rect x="45.8" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.48"></rect><rect x="52.5" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.54"></rect><rect x="59.2" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.24"></rect><rect x="65.9" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:1.00"></rect><rect x="72.6" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.24"></rect><rect x="79.3" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:1.00"></rect><rect x="86.0" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.18"></rect><rect x="92.7" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.48"></rect><path class="edge" d="M155.0,68 V92" marker-end="url(#tip)"></path><rect class="box soft" x="112" y="94" width="86" height="28" rx="5"></rect><rect x="115.0" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.48"></rect><rect x="121.7" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.24"></rect><rect x="128.4" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.36"></rect><rect x="135.1" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.60"></rect><rect x="141.8" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.96"></rect><rect x="148.5" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.24"></rect><rect x="155.2" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.36"></rect><rect x="161.9" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.60"></rect><rect x="168.6" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.12"></rect><rect x="175.3" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.36"></rect><rect x="182.0" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.96"></rect><rect x="188.7" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.48"></rect><path class="edge" d="M251.0,68 V92" marker-end="url(#tip)"></path><rect class="box soft" x="208" y="94" width="86" height="28" rx="5"></rect><rect x="211.0" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.60"></rect><rect x="217.7" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.42"></rect><rect x="224.4" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.66"></rect><rect x="231.1" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.54"></rect><rect x="237.8" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.72"></rect><rect x="244.5" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.12"></rect><rect x="251.2" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.42"></rect><rect x="257.9" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.30"></rect><rect x="264.6" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.78"></rect><rect x="271.3" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.30"></rect><rect x="278.0" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.60"></rect><rect x="284.7" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.12"></rect><path class="edge" d="M347.0,68 V92" marker-end="url(#tip)"></path><rect class="box soft" x="304" y="94" width="86" height="28" rx="5"></rect><rect x="307.0" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.18"></rect><rect x="313.7" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.48"></rect><rect x="320.4" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.36"></rect><rect x="327.1" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.54"></rect><rect x="333.8" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.18"></rect><rect x="340.5" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.48"></rect><rect x="347.2" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.72"></rect><rect x="353.9" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.42"></rect><rect x="360.6" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.24"></rect><rect x="367.3" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.78"></rect><rect x="374.0" y="98" width="5.9" height="20" style="fill:var(--series-1);fill-opacity:0.66"></rect><rect x="380.7" y="98" width="5.9" height="20" style="fill:var(--series-2);fill-opacity:0.78"></rect>
+        </g>
+        <g data-say="Attention. The last token looks back and asks: which of you matter for what comes next? Mostly run, says this one." data-still>
+          <path d="M347.0,124 C347.0,198 59.0,198 59.0,126" style="fill:none;stroke:var(--series-2);stroke-width:1.8;stroke-opacity:0.49"></path><text class="t b" x="59.0" y="142" text-anchor="middle" style="paint-order:stroke;stroke:var(--wash);stroke-width:5">7%</text><path d="M347.0,124 C347.0,188 155.0,188 155.0,126" style="fill:none;stroke:var(--series-2);stroke-width:3.5;stroke-opacity:0.59"></path><text class="t b" x="155.0" y="142" text-anchor="middle" style="paint-order:stroke;stroke:var(--wash);stroke-width:5">26%</text><path d="M347.0,124 C347.0,178 251.0,178 251.0,126" style="fill:none;stroke:var(--series-2);stroke-width:7.1;stroke-opacity:0.81"></path><text class="t b" x="251.0" y="142" text-anchor="middle" style="paint-order:stroke;stroke:var(--wash);stroke-width:5">66%</text>
+        </g>
+        <g data-say="Then it thinks about what it found, with two layers of sums, like in lesson 8. Our model does all this twice.">
+          <rect class="box hot" x="112" y="212" width="278" height="40" rx="7"></rect>
+          <text class="t b" x="251" y="237" text-anchor="middle">look back, then think. Two rounds</text>
+        </g>
+        <g data-say="Out comes a chance for every one of the 1,101 tokens. The likeliest here is same." data-plain>
+          <path class="edge" d="M392,232 H440 V150 H470" marker-end="url(#tip)"></path>
+          <text class="t s" x="480" y="84">what comes next?</text><text class="t b" x="536" y="112" text-anchor="end">same</text><rect x="544" y="100" width="105" height="15" rx="2" style="fill:var(--series-2)"></rect><text class="t s" x="655" y="112">11.7%</text><text class="t" x="536" y="138" text-anchor="end">model</text><rect x="544" y="126" width="23" height="15" rx="2" style="fill:var(--series-1)"></rect><text class="t s" x="573" y="138">2.6%</text><text class="t" x="536" y="164" text-anchor="end">whole</text><rect x="544" y="152" width="16" height="15" rx="2" style="fill:var(--series-1)"></rect><text class="t s" x="566" y="164">1.8%</text><text class="t" x="536" y="190" text-anchor="end">real</text><rect x="544" y="178" width="16" height="15" rx="2" style="fill:var(--series-1)"></rect><text class="t s" x="566" y="190">1.8%</text>
+        </g>
+        <g data-say="Roll the dice, add the winner to the text, and go round again. That is all a language model does.">
+          <path class="edge acc" d="M590,94 V50 H490" marker-end="url(#tip)"></path>
+          <rect class="box warnbox" x="400" y="34" width="86" height="34" rx="6"></rect><text class="t b" x="443.0" y="56" text-anchor="middle">same</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Every number here is real. The shares come from one of the eight looks inside the model you'll train below, and the chances are its own.</figcaption>
+  </figure>
+
+  <h2 id="tokens">First, cut the text into tokens</h2>
+  <p>A network needs numbers, not words. One number for every word sounds right, but then a new word breaks it. One number for every letter never breaks, but the text gets very long. So language models use something in between: <strong>tokens</strong>. Common words stay whole. Rare words fall into pieces.</p>
+  <p>The way to find good pieces is lovely and simple. Start with letters. Find the pair that sits side by side most often, and glue it together. Repeat. It's called <strong>byte pair encoding</strong>.</p>
+  <p>You need some text first. This gets a copy of the words of both courses, about 170,000 letters:</p>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">Invoke-WebRequest https://bikrambhattarai.com/assets/learn/course-text.txt -OutFile data\course-text.txt</span></code></pre></figure>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l17_tokens.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 17, part 1: cut text into tokens, the way language models do.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l17_tokens</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import re</span>
+<span class="ln">from collections import Counter</span>
+<span class="ln">from pathlib import Path</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def read_course():</span>
+<span class="ln">    """The words of this course, without the lines that name each section."""</span>
+<span class="ln">    lines = Path("data/course-text.txt").read_text(encoding="utf-8").splitlines()</span>
+<span class="ln">    return "\n".join(line for line in lines if not line.startswith("## "))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def split_words(text):</span>
+<span class="ln">    """'the cat, twice' becomes 'the', ' cat', ',', ' twice'. The space travels with its word."""</span>
+<span class="ln">    return re.findall(r" ?\w+| ?[^\w\s]+|\s", text)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def glue(parts, pair):</span>
+<span class="ln">    """Join every place where these two pieces sit side by side."""</span>
+<span class="ln">    joined, i = [], 0</span>
+<span class="ln">    while i &lt; len(parts):</span>
+<span class="ln">        if tuple(parts[i : i + 2]) == pair:</span>
+<span class="ln">            joined.append(parts[i] + parts[i + 1])</span>
+<span class="ln">            i += 2</span>
+<span class="ln">        else:</span>
+<span class="ln">            joined.append(parts[i])</span>
+<span class="ln">            i += 1</span>
+<span class="ln">    return joined</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def learn_merges(text, how_many):</span>
+<span class="ln">    """Byte pair encoding: start with letters, then glue the most common pair, again and again."""</span>
+<span class="ln">    counts = Counter(split_words(text))</span>
+<span class="ln">    words = {word: list(word) for word in counts}</span>
+<span class="ln">    merges = []</span>
+<span class="ln">    for _ in range(how_many):</span>
+<span class="ln">        pairs = Counter()</span>
+<span class="ln">        for word, parts in words.items():</span>
+<span class="ln">            for pair in zip(parts, parts[1:]):</span>
+<span class="ln">                pairs[pair] += counts[word]</span>
+<span class="ln">        best = max(pairs, key=lambda p: (pairs[p], p))<span class="c">  # the most common pair, ties broken by letter</span></span>
+<span class="ln">        merges.append(best)</span>
+<span class="ln">        words = {word: glue(parts, best) for word, parts in words.items()}</span>
+<span class="ln">    return merges</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def encode(text, merges):</span>
+<span class="ln">    done = {}<span class="c">  # each different word is worked out once</span></span>
+<span class="ln">    for word in set(split_words(text)):</span>
+<span class="ln">        parts = list(word)</span>
+<span class="ln">        for pair in merges:</span>
+<span class="ln">            if len(parts) &gt; 1:</span>
+<span class="ln">                parts = glue(parts, pair)</span>
+<span class="ln">        done[word] = parts</span>
+<span class="ln">    return [part for word in split_words(text) for part in done[word]]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    text = read_course()</span>
+<span class="ln">    print(f"{len(text):,} letters, {len(split_words(text)):,} words and marks")</span>
+<span class="ln">    merges = learn_merges(text, 1000)</span>
+<span class="ln">    print("first joins:", [a + b for a, b in merges[:12]])</span>
+<span class="ln">    print("last joins: ", [a + b for a, b in merges[-8:]])</span>
+<span class="ln">    for how_many in (0, 100, 300, 1000):</span>
+<span class="ln">        tokens = encode(text, merges[:how_many])</span>
+<span class="ln">        print(f"{how_many:5d} joins: {len(tokens):7,} tokens, {len(set(tokens)):5,} different ones")</span>
+<span class="ln">    for line in ("The pipeline checks its own answers.", "Unbelievably good spaghetti"):</span>
+<span class="ln">        print(encode(line, merges))</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l17_tokens</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>171,728 letters, 41,149 words and marks
+first joins: [' t', ' a', 'he', ' i', ' the', 'er', 'es', 'ou', 'on', ' s', ' c', ' w']
+last joins:  [' hel', ' history', ' got', ' everyone', ' compare', ' average', ' To', ' How']
+    0 joins: 171,728 tokens,   101 different ones
+  100 joins: 103,033 tokens,   201 different ones
+  300 joins:  79,239 tokens,   401 different ones
+ 1000 joins:  57,331 tokens, 1,069 different ones
+['The', ' pipeline', ' checks', ' its', ' own', ' answers', '.']
+['U', 'n', 'b', 'el', 'i', 'e', 'v', 'ab', 'ly', ' good', ' sp', 'ag', 'he', 't', 't', 'i']</code></pre></figure>
+  <p>The first thing it glues is a space and a <em>t</em>. A few steps later, it has found <em>the</em>. By the end it knows <em>everyone</em>, <em>history</em> and <em>average</em>, and nobody told it what a word is. After 1,000 joins, the text is a third as long.</p>
+  <div class="widget" id="tk">
+    <h3>Cut your own sentence</h3>
+    <div class="controls"><label class="lbl" for="tk-in">Type something</label><input class="tk-field" type="text" id="tk-in" maxlength="120" autocomplete="off" value="The pipeline checks its own answers."></div>
+    <div class="controls"><button class="btn ghost" type="button" data-text="The pipeline checks its own answers.">From the course</button><button class="btn ghost" type="button" data-text="Unbelievably good spaghetti">Not from the course</button><button class="btn ghost" type="button" data-text="How many r's are in strawberry?">Strawberry</button></div>
+    <p class="tok-list" id="tk-out" aria-live="polite"></p>
+    <div class="readout"><span>letters <b id="tk-n"></b></span><span>tokens <b id="tk-t"></b></span></div>
+    <p class="wmsg" id="tk-msg"></p>
+  </div>
+  <p class="widget-cap">These are the tokens from this lesson. A dot in the middle stands for a space. The small number is all the model ever sees. That is a big part of why chatbots are bad at counting the letters in a word: they never saw them.</p>
+
+  <h2 id="the-model">Now the model</h2>
+  <p>It's built like the famous ones, only smaller. Look for four parts as you read:</p>
+  <ul>
+    <li><strong>Embedding.</strong> A table with 96 numbers for every token. The model learns them. Tokens that live in the same kind of sentence end up with similar numbers.</li>
+    <li><strong>Attention.</strong> Every token asks a question, and every earlier token makes an offer. Where they fit, information flows. The line with <code>no peeking ahead</code> hides the future, or it would just copy the answer.</li>
+    <li><strong>Thinking.</strong> Two layers with ReLU in the middle. You wrote this by hand in <a href="/learn/machine-learning/neural-network-by-hand/">lesson 8</a>.</li>
+    <li><strong>A score for every token.</strong> Turn the scores into chances, pick one, go again.</li>
+  </ul>
+  <p>Attention plus thinking is one block. Stack the blocks and you have a <strong>transformer</strong>, the T in GPT.</p>
+  <figure class="code"><figcaption><span>Python <span class="sep" aria-hidden="true"></span> ml\l17_tiny_gpt.py</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">"""ML lesson 17, part 2: a tiny language model, trained on the words of this course.</span>
+<span class="ln"></span>
+<span class="ln">python -m ml.l17_tiny_gpt</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln">import math</span>
+<span class="ln">from collections import Counter</span>
+<span class="ln">from pathlib import Path</span>
+<span class="ln"></span>
+<span class="ln">import torch</span>
+<span class="ln">from torch import nn</span>
+<span class="ln">from torch.nn import functional as F</span>
+<span class="ln"></span>
+<span class="ln">from ml.l17_tokens import encode, learn_merges, read_course</span>
+<span class="ln"></span>
+<span class="ln">torch.manual_seed(0)</span>
+<span class="ln">CONTEXT, WIDTH, HEADS, LAYERS = 48, 96, 4, 2<span class="c">  # how far back it looks, and how big it is</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="c"># Text -&gt; tokens -&gt; numbers. One paragraph in ten is held back for the exam.</span></span>
+<span class="ln">paragraphs = [p + "\n" for p in read_course().split("\n") if p]</span>
+<span class="ln">merges = learn_merges("".join(paragraphs), 1000)</span>
+<span class="ln">vocab = sorted(set("".join(paragraphs)) | {a + b for a, b in merges})</span>
+<span class="ln">number = {token: i for i, token in enumerate(vocab)}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def numbers(some):</span>
+<span class="ln">    return torch.tensor([number[t] for t in encode("".join(some), merges)])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">train = numbers([p for i, p in enumerate(paragraphs) if i % 10])</span>
+<span class="ln">exam = numbers(paragraphs[::10])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class Block(nn.Module):</span>
+<span class="ln">    """Look back at the tokens so far (attention), then think about it (two layers, as in lesson 8)."""</span>
+<span class="ln"></span>
+<span class="ln">    def __init__(self):</span>
+<span class="ln">        super().__init__()</span>
+<span class="ln">        self.ask = nn.Linear(WIDTH, WIDTH, bias=False)<span class="c">  # what is this token looking for?</span></span>
+<span class="ln">        self.offer = nn.Linear(WIDTH, WIDTH, bias=False)<span class="c">  # what does each earlier token have?</span></span>
+<span class="ln">        self.say = nn.Linear(WIDTH, WIDTH, bias=False)<span class="c">  # what does it pass on if it's picked?</span></span>
+<span class="ln">        self.mix = nn.Linear(WIDTH, WIDTH)</span>
+<span class="ln">        self.think = nn.Sequential(</span>
+<span class="ln">            nn.Linear(WIDTH, 4 * WIDTH), nn.ReLU(), nn.Linear(4 * WIDTH, WIDTH)</span>
+<span class="ln">        )</span>
+<span class="ln">        self.norm1, self.norm2, self.drop = nn.LayerNorm(WIDTH), nn.LayerNorm(WIDTH), nn.Dropout(0.2)</span>
+<span class="ln">        self.register_buffer("future", torch.ones(CONTEXT, CONTEXT).triu(1).bool())</span>
+<span class="ln"></span>
+<span class="ln">    def attention(self, x):</span>
+<span class="ln">        batch, length, _ = x.shape</span>
+<span class="ln">        cut = lambda y: y.view(batch, length, HEADS, -1).transpose(1, 2)<span class="c">  # four small looks, not one</span></span>
+<span class="ln">        ask, offer, say = cut(self.ask(x)), cut(self.offer(x)), cut(self.say(x))</span>
+<span class="ln">        match = ask @ offer.transpose(2, 3) / math.sqrt(WIDTH / HEADS)<span class="c">  # how well does each one fit?</span></span>
+<span class="ln">        match = match.masked_fill(self.future[:length, :length], -math.inf)<span class="c">  # no peeking ahead</span></span>
+<span class="ln">        shares = match.softmax(dim=-1)<span class="c">  # now they add up to 1</span></span>
+<span class="ln">        return self.mix((shares @ say).transpose(1, 2).reshape(batch, length, WIDTH))</span>
+<span class="ln"></span>
+<span class="ln">    def forward(self, x):</span>
+<span class="ln">        x = x + self.drop(self.attention(self.norm1(x)))</span>
+<span class="ln">        return x + self.drop(self.think(self.norm2(x)))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class TinyGPT(nn.Module):</span>
+<span class="ln">    def __init__(self):</span>
+<span class="ln">        super().__init__()</span>
+<span class="ln">        self.what = nn.Embedding(len(vocab), WIDTH)<span class="c">  # a list of 96 numbers for every token</span></span>
+<span class="ln">        self.where = nn.Embedding(CONTEXT, WIDTH)<span class="c">  # and one for every place in the line</span></span>
+<span class="ln">        nn.init.normal_(self.what.weight, std=0.02)<span class="c">  # start small, or the first guesses are wild</span></span>
+<span class="ln">        nn.init.normal_(self.where.weight, std=0.02)</span>
+<span class="ln">        self.blocks = nn.Sequential(*(Block() for _ in range(LAYERS)))</span>
+<span class="ln">        self.norm = nn.LayerNorm(WIDTH)</span>
+<span class="ln"></span>
+<span class="ln">    def forward(self, tokens):</span>
+<span class="ln">        x = self.what(tokens) + self.where(torch.arange(tokens.shape[1]))</span>
+<span class="ln">        return self.norm(self.blocks(x)) @ self.what.weight.T<span class="c">  # a score for every possible next token</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def windows(data, starts):</span>
+<span class="ln">    x = torch.stack([data[s : s + CONTEXT] for s in starts])</span>
+<span class="ln">    y = torch.stack([data[s + 1 : s + CONTEXT + 1] for s in starts])<span class="c">  # the label is the next token</span></span>
+<span class="ln">    return x, y</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def exam_loss(model):</span>
+<span class="ln">    model.eval()</span>
+<span class="ln">    x, y = windows(exam, range(0, len(exam) - CONTEXT, CONTEXT))</span>
+<span class="ln">    with torch.no_grad():</span>
+<span class="ln">        return F.cross_entropy(model(x).flatten(0, 1), y.flatten()).item()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def next_token(model, tokens, temperature):</span>
+<span class="ln">    model.eval()</span>
+<span class="ln">    with torch.no_grad():</span>
+<span class="ln">        scores = model(torch.tensor([tokens[-CONTEXT:]]))[0, -1]</span>
+<span class="ln">    if temperature == 0:</span>
+<span class="ln">        return scores.argmax().item()<span class="c">  # always the safest one</span></span>
+<span class="ln">    return torch.multinomial((scores / temperature).softmax(dim=0), 1).item()<span class="c">  # a loaded dice</span></span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def write(model, start, temperature, length=40):</span>
+<span class="ln">    tokens = [number[t] for t in encode(start, merges)]</span>
+<span class="ln">    for _ in range(length):</span>
+<span class="ln">        tokens.append(next_token(model, tokens, temperature))</span>
+<span class="ln">    return "".join(vocab[t] for t in tokens).replace("\n", " / ")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    print(f"{len(vocab):,} tokens to choose from")</span>
+<span class="ln">    print(f"{len(train):,} tokens to learn from, {len(exam):,} in the exam\n")</span>
+<span class="ln"></span>
+<span class="ln"><span class="c">    # Three rivals that need no network: guess, count tokens, count which token follows which.</span></span>
+<span class="ln">    ones, pairs = Counter(train.tolist()), Counter(zip(train.tolist(), train.tolist()[1:]))</span>
+<span class="ln">    alone = lambda b: (ones[b] + 1) / (len(train) + len(vocab))</span>
+<span class="ln">    after = lambda a, b: 0.8 * pairs[a, b] / max(ones[a], 1) + 0.2 * alone(b)</span>
+<span class="ln">    marks = exam.tolist()</span>
+<span class="ln">    print(f"loss if you guess        {math.log(len(vocab)):.2f}")</span>
+<span class="ln">    print(f"loss if you count tokens {-sum(math.log(alone(b)) for b in marks) / len(marks):.2f}")</span>
+<span class="ln">    by_pairs = -sum(math.log(after(a, b)) for a, b in zip(marks, marks[1:])) / len(marks)</span>
+<span class="ln">    print(f"loss if you count pairs  {by_pairs:.2f}\n")</span>
+<span class="ln"></span>
+<span class="ln">    model = TinyGPT()</span>
+<span class="ln">    print(f"a tiny GPT with {sum(p.numel() for p in model.parameters()):,} weights")</span>
+<span class="ln">    optimiser = torch.optim.AdamW(model.parameters(), lr=0.003, weight_decay=0.1)</span>
+<span class="ln">    for step in range(1001):</span>
+<span class="ln">        if step % 200 == 0:</span>
+<span class="ln">            sample = write(model, "The", 0.7, 12)</span>
+<span class="ln">            print(f"  step {step:4d}: exam loss {exam_loss(model):.2f}   {sample!r}")</span>
+<span class="ln">        for group in optimiser.param_groups:</span>
+<span class="ln">            group["lr"] = 0.003 * (1 - step / 1000)<span class="c">  # big steps first, tiny ones at the end</span></span>
+<span class="ln">        model.train()</span>
+<span class="ln">        x, y = windows(train, torch.randint(len(train) - CONTEXT, (32,)))</span>
+<span class="ln">        loss = F.cross_entropy(model(x).flatten(0, 1), y.flatten())</span>
+<span class="ln">        optimiser.zero_grad()</span>
+<span class="ln">        loss.backward()</span>
+<span class="ln">        optimiser.step()</span>
+<span class="ln"></span>
+<span class="ln">    print("\nwhat comes after 'The model'?")</span>
+<span class="ln">    start = torch.tensor([[number[t] for t in encode("The model", merges)]])</span>
+<span class="ln">    chances = model.eval()(start)[0, -1].softmax(dim=0)</span>
+<span class="ln">    for chance, i in zip(*chances.topk(5)):</span>
+<span class="ln">        print(f"  {vocab[i]!r:12} {chance:.0%}")</span>
+<span class="ln"></span>
+<span class="ln">    print("\nwhose 96 numbers are most alike?")</span>
+<span class="ln">    lists = F.normalize(model.what.weight.detach(), dim=1)</span>
+<span class="ln">    for word in (" three", " table"):</span>
+<span class="ln">        alike = (lists @ lists[number[word]]).topk(4).indices[1:]<span class="c">  # the first one is the word itself</span></span>
+<span class="ln">        print(f"  {word!r}: {[vocab[i] for i in alike]}")</span>
+<span class="ln"></span>
+<span class="ln">    print("\nthe same start, more and more luck")</span>
+<span class="ln">    for temperature in (0, 0.7, 1.5):</span>
+<span class="ln">        print(f"  temperature {temperature}: {write(model, 'A pipeline', temperature)}")</span>
+<span class="ln">    folder = Path("data/models")</span>
+<span class="ln">    folder.mkdir(parents=True, exist_ok=True)</span>
+<span class="ln">    torch.save(model.state_dict(), folder / "tiny_gpt.pt")</span></code></pre></figure>
+<figure class="code"><figcaption><span>PowerShell</span><button class="copy" type="button">Copy</button></figcaption><pre><code><span class="ln">python -m ml.l17_tiny_gpt</span></code></pre></figure>
+  <figure class="out"><figcaption>You should see</figcaption><pre><code>1,101 tokens to choose from
+51,333 tokens to learn from, 5,772 in the exam
+
+loss if you guess        7.00
+loss if you count tokens 6.08
+loss if you count pairs  4.45
+
+a tiny GPT with 333,600 weights
+  step    0: exam loss 7.02   'The bran choose save sec1 again tyiv Data* group bu'
+  step  200: exam loss 5.10   'The_ / What this write the same test. The ml'
+  step  400: exam loss 4.72   "The it. You's run the pass. At be"
+  step  600: exam loss 4.50   'The check. They put it in a file with its same job'
+  step  800: exam loss 4.39   'The model is a chance. / Add last pipeline is'
+  step 1000: exam loss 4.34   'The move the model can see what you only what happens'
+
+what comes after 'The model'?
+  ' is'        27%
+  ','          9%
+  ' can'       7%
+  '.'          4%
+  ' that'      2%
+
+whose 96 numbers are most alike?
+  ' three': [' two', ' five', ' an']
+  ' table': [' model', ' tool', ' warehouse']
+
+the same start, more and more luck
+  temperature 0: A pipeline is a new file. / A model is a new file is a newerrors, and the same files are a newerrors. The model can read the same files in the same
+  temperature 0.7: A pipeline file, because a testing one each time. / The command says what you'll find the cloud. The API that you run in the bra, which is called gestues.
+  temperature 1.5: A pipeline roearts each lesson take. "" join needs about viter" ender". We know when people go sign-act the share called gutersust We type. One M</code></pre></figure>
+  <p>Training took about a minute on our computer, with no graphics card. Yours will write other words than ours, because tiny differences in the sums lead to a different roll of the dice. The losses should land close to these.</p>
+
+  <h2 id="what-it-says">What it says</h2>
+  <p>Watch the samples. At step 0 it throws tokens on the page. By step 600, it writes words, spaces and full stops in the right places. By step 1,000, it sounds like a sleepy version of this course. Nobody taught it spelling or grammar. It only ever learned to guess the next token.</p>
+  <p>It even learned some meaning. Which lists of 96 numbers are most like the one for <em>three</em>? The ones for <em>two</em> and <em>five</em>. For <em>table</em>, it's <em>model</em>, <em>tool</em> and <em>warehouse</em>. It never saw a table. It saw which words turn up in the same places.</p>
+  <p>The <strong>loss</strong> is how surprised the model is by the real next token, on paragraphs it never studied. A pure guess scores 7.00. Now be honest, as always: simply counting which token follows which scores 4.45. Our network gets 4.34. That's better, but only just. Why?</p>
+  <figure class="chart"><div class="chart-card"><p class="chart-title">More text, fewer surprises</p><div class="chart-scroll"><svg id="c-text" class="lc" viewBox="0 0 720 300" role="img" aria-label="More text, fewer surprises"><line class="grid" x1="64" x2="560" y1="258.0" y2="258.0"/><text class="axis" x="56" y="262.0" text-anchor="end">4.00</text><line class="grid" x1="64" x2="560" y1="183.0" y2="183.0"/><text class="axis" x="56" y="187.0" text-anchor="end">4.50</text><line class="grid" x1="64" x2="560" y1="108.0" y2="108.0"/><text class="axis" x="56" y="112.0" text-anchor="end">5.00</text><line class="grid" x1="64" x2="560" y1="33.0" y2="33.0"/><text class="axis" x="56" y="37.0" text-anchor="end">5.50</text><text class="axis" x="64.0" y="278" text-anchor="middle">13</text><text class="axis" x="233.7" y="278" text-anchor="middle">26</text><text class="axis" x="560.0" y="278" text-anchor="middle">51</text><text class="axis ttl" x="64" y="296">thousand tokens to learn from. Up: exam loss, lower is better</text><path class="s s2 dash" d="M64.0,69.0 L233.7,138.0 L560.0,190.5"/><circle class="p s2 dash" cx="64.0" cy="69.0" r="4.5"><title>count pairs, 13: 5.26</title></circle><circle class="p s2 dash" cx="233.7" cy="138.0" r="4.5"><title>count pairs, 26: 4.80</title></circle><circle class="p s2 dash" cx="560.0" cy="190.5" r="4.5"><title>count pairs, 51: 4.45</title></circle><text class="dl s2 dash" x="570.0" y="182.5">count pairs</text><path class="s s1" d="M64.0,52.5 L233.7,127.5 L560.0,207.0"/><circle class="p s1" cx="64.0" cy="52.5" r="4.5"><title>tiny GPT, 13: 5.37</title></circle><circle class="p s1" cx="233.7" cy="127.5" r="4.5"><title>tiny GPT, 26: 4.87</title></circle><circle class="p s1" cx="560.0" cy="207.0" r="4.5"><title>tiny GPT, 51: 4.34</title></circle><text class="dl s1" x="570.0" y="223.0">tiny GPT</text></svg></div></div><figcaption>We trained the same model on a quarter, on half and on all of the text, and took its best score each time. With little text, plain counting wins. Only the full text puts the network in front.</figcaption></figure>
+  <p>It doesn't have enough to read. Our model has 333,600 weights and 51,000 tokens to learn from. <a href="https://arxiv.org/pdf/2005.14165">GPT-3</a>, from 2020, had 175 billion weights and read 300 billion tokens. The idea is the same as yours. What changed the world was the amount.</p>
+
+  <h2 id="temperature">Temperature: how much luck?</h2>
+  <p>The model gives you chances, and you decide how to pick. <strong>Temperature</strong> 0 always takes the likeliest token. That's safe, and it soon goes in circles: "a new file is a new". A high temperature gives odd tokens a chance too. It's more surprising, and soon it's nonsense. Most apps sit somewhere in between, and close to 0 when the facts matter.</p>
+  <div class="widget" id="lm">
+    <h3>Let your model write</h3>
+    <div><p class="wsub" id="lm-note">This is the model from this lesson, all 333,600 weights. It runs in your browser, and nothing you type leaves it. The download is 0.35 MB.</p><button class="btn" type="button" id="lm-wake">Wake it up</button></div>
+    <div id="lm-box" hidden>
+      <div class="controls"><label class="lbl" for="lm-in">Start with</label><input class="tk-field" type="text" id="lm-in" maxlength="80" autocomplete="off" value="The model"></div>
+      <div class="controls"><label class="lbl" for="lm-t">Temperature</label><input type="range" id="lm-t" min="0" max="2" step="0.1" value="0.7"><b id="lm-tv">0.7</b></div>
+      <p class="lm-out" id="lm-out"></p>
+      <p class="lm-head">What could come next? Tap one, or let it roll the dice.</p>
+      <div id="lm-next"></div>
+      <div class="controls"><button class="btn" type="button" id="lm-one">Next token</button><button class="btn" type="button" id="lm-write">Write 30 tokens</button><button class="btn ghost" type="button" id="lm-again">Start again</button></div>
+    </div>
+  </div>
+  <p class="widget-cap">We stored each weight in one byte instead of four. The exam loss stayed at 4.34. Big models are often shrunk the same way, and it's called quantisation.</p>
+
+  <h2 id="why-they-make-things-up">Why they make things up</h2>
+  <p>Ask your model about a pipeline and it answers in the voice of this course, with commas and confidence, and it's wrong. Nothing in the training said "be right". It said "be likely". A big model has read far more, so what's likely is far more often true. But the goal it was trained on is the same. When it doesn't know, it still writes what an answer would <em>sound</em> like. People call that a <strong>hallucination</strong>.</p>
+  <p>Chatbots get two more rounds of training after this one. First they study good answers to questions. Then people mark their answers, and the model learns which ones we prefer. That makes them helpful and polite. It doesn't give them a way to look something up. In the <a href="/learn/machine-learning/ask-your-documents/">next lesson</a>, you'll build that.</p>
+
+  <aside class="note careful">
+    <p class="note-label">What you train on matters</p>
+    <p>This text is ours, so we can use it and share it. Be as careful with your own projects. A model can repeat pieces of what it read, word for word. Never train on private messages, customer data or other people's work without the right to do so.</p>
+  </aside>
+  <aside class="note plain">
+    <p class="note-label">Want to go further?</p>
+    <p>Swap in a text of your own: your notes, your essays, or an old book with no copyright left. Then change one number at a time, such as <code>WIDTH</code>, <code>LAYERS</code> or <code>CONTEXT</code>, and see if the exam loss goes down. If the training loss falls while the exam loss climbs, you know the name for that from lesson 5.</p>
+  </aside>
+
+  <div class="quiz" data-quiz="lesson-17">
+    <p class="note-label"><span>Quick quiz</span><span class="qcount"></span></p>
+    <div class="qq" role="group" aria-labelledby="q-lesson-17-1"><p class="qtext" id="q-lesson-17-1">What is a language model trained to do?</p><div class="qopts"><button type="button" class="qopt">Look up facts and check them</button><button type="button" class="qopt" data-ok>Guess the next token</button><button type="button" class="qopt">Translate every word into a number and back</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>That's the only goal. Spelling, grammar and a lot of knowledge come along because they help with the guess.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-17-2"><p class="qtext" id="q-lesson-17-2">Why do rare words fall into several tokens?</p><div class="qopts"><button type="button" class="qopt" data-ok>The pieces were glued by how often they sit together, and rare words were never glued</button><button type="button" class="qopt">The model finds them boring</button><button type="button" class="qopt">To hide them from the model</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>It starts with letters and glues the most common pairs. What's rare stays in pieces, and nothing ever breaks.</p></div>
+    <div class="qq" role="group" aria-labelledby="q-lesson-17-3"><p class="qtext" id="q-lesson-17-3">You want an answer that's the same every time. What do you change?</p><div class="qopts"><button type="button" class="qopt">Use a longer context</button><button type="button" class="qopt">Add more layers</button><button type="button" class="qopt" data-ok>Set the temperature to 0</button></div><p class="qfb" aria-live="polite"></p><p class="qwhy" hidden>At 0, it always takes the likeliest token. It's steadier. That doesn't make it true.</p></div>
+    <div class="qend" aria-live="polite"></div>
+  </div>
+  <aside class="note work">
+    <p class="note-label">At work</p>
+    <p>Almost nobody trains a language model from nothing. You'll call a ready one, or fine-tune a small one. But the people who know this lesson ask better questions. How many tokens does this cost? Does the text fit in the context? Why did it stop in the middle? And how do we know that it's right?</p>
+  </aside>
+{% endraw %}

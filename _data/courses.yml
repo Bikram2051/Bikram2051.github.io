@@ -108,15 +108,16 @@
   before: Do lessons 1 to 12 of Data Engineering first.
   summary: >-
     You teach a model to read crash reports and say how likely each driver was to be killed or badly
-    hurt. First you write the learning loop by hand. Then you use the tools that real teams use.
+    hurt. First you write the learning loop by hand. Then you use the tools that real teams use. By the end, you've built a small language model too.
   finish:
     - A model you scored fairly, on years it had never seen
     - An answer when someone asks why it said that
     - A web API, tests, and a gate that a worse model can't get through
     - A yearly check that shows when the model is getting old
     - A network in PyTorch that reads handwriting
+    - A tiny language model, and a search that finds answers in your own documents
   tools: Python, numpy, scikit-learn, PyTorch, MLflow, FastAPI, Dagster
-  time: "9"
+  time: "10"
   time_label: weeks, at two lessons a week
   start: Start machine learning
   intro: { page: start-here, was: start, code: GO, title: "Start here", time: "15 minutes" }
@@ -161,6 +162,8 @@
             - { page: clustering, code: L14, title: "Find groups nobody labelled", time: "1 hour" }
             - { page: time-series, code: L15, title: "Forecast next year", time: "1 to 2 hours" }
             - { page: pytorch, code: L16, title: "Read handwriting with PyTorch", time: "1 to 2 hours" }
+            - { page: language-models, code: L17, title: "How a language model works", time: "2 hours" }
+            - { page: ask-your-documents, code: L18, title: "Ask your own documents", time: "2 hours" }
         - name: Part 7, get hired
           lessons:
             - { page: from-project-to-job, was: hired, code: J, title: "From project to job", time: "reading" }

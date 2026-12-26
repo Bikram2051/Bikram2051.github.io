@@ -29,6 +29,7 @@ description: >-
         <tr><td><code>mat1 and mat2 shapes cannot be multiplied</code></td><td>A picture went into <code>nn.Linear</code> while it was still 8 by 8</td><td>Put <code>nn.Flatten()</code> in front of the first <code>nn.Linear</code></td></tr>
         <tr><td><code>size mismatch for 0.weight</code> when loading a network</td><td>The saved weights belong to a network of another shape</td><td>Build the same network as in training, then load the weights</td></tr>
         <tr><td><code>Can't call numpy() on Tensor that requires grad</code></td><td>The tensor still remembers how it was made</td><td><code>.detach().numpy()</code></td></tr>
+        <tr><td><code>No such file or directory: 'data/course-text.txt'</code></td><td>The words of the course aren't there yet</td><td>Run the download line in <a href="/learn/machine-learning/language-models/">lesson 17</a> from your repo folder</td></tr>
         <tr><td>Your numbers are a little different from ours</td><td>There's a newer release</td><td>That's fine. Check the snapshot name in the model card</td></tr>
       </tbody>
     </table>
